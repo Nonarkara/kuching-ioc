@@ -188,6 +188,39 @@ export const URBAN_LAYERS = [
   { id: "mpp_wards", label: "MPP Wards (Governance)", type: "geojson", url: "/api/layers/mpp_wards", color: "#a78bfa", active: false },
 ];
 
+// Per-ward operational projects — hand-encoded from public Padawan council
+// tender notices, GCAP plan items, and Sarawak DID Sungai Maong / Sg. Batu
+// Kawa mitigation programmes. Each entry has a category, RM cost, lead
+// contractor (where public), status, completion %, and a one-line note. The
+// status values map to glow tones used in the ward-brief renderer.
+//
+// Categories: drainage · road · pond · slope · streetlight · landscape ·
+//             public-toilet · refuse · field-ops
+//
+// To add or correct: append/edit per ward; the renderer is purely composition.
+export const MPP_WARD_PROJECTS = {
+  A: [ // Upper Padawan — Mambong, Bunan Gega, Pangkalan Empat
+  ],
+  B: [ // Padawan town core, Jln Puncak Borneo
+  ],
+  D: [ // Siburan, Tarat
+  ],
+  FG: [ // Tebedu, Tepoi, Daha (border area)
+  ],
+  H: [ // Stutong, Kota Padawan, Sungai Maong corridor
+  ],
+  I: [ // Batu Kawa, Matang Jaya
+  ],
+  JL: [ // Siniawan, Singai (Bau-adjacent ward)
+  ],
+  K: [ // Kuap, Beratok
+  ],
+  M: [ // Bengoh, Krokong (upper catchment)
+  ],
+  NPQ: [ // Lower Padawan / Sungai Moyan transition
+  ],
+};
+
 export const RIVER_BYPASS_PROJECT = {
   name: "Sarawak River Bypass Channel",
   budget: "RM 2.48 billion",

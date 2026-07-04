@@ -92,14 +92,14 @@ export const AIRPORT_FALLBACK_ROUTES = [
 ];
 
 export const FALLBACK_NEWS = [
-  { title: "MBKS rodding works clear Jalan Pecky drains while securing funds for full upgrade", source: "MBKS / DayakDaily", publishedAt: "2026-03-27T00:00:00.000Z", lane: "Drainage", sentiment: "neutral", isOfficial: true, language: "en", languageBadge: "OFF" },
-  { title: "DBKU conducts emergency drill for traffic wardens across Kuching North", source: "DBKU", publishedAt: "2026-02-11T00:00:00.000Z", lane: "Traffic", sentiment: "positive", isOfficial: true, language: "en", languageBadge: "OFF" },
-  { title: "MBKS and DBKU asked to find an ideal spot for a night market", source: "Borneo Post", publishedAt: "2026-02-12T00:00:00.000Z", lane: "Public realm", sentiment: "positive", isOfficial: false, language: "en", languageBadge: "EN" },
-  { title: "Padawan infrastructure upgrade tenders issued for Kampung Telaga Air and Desa Wira", source: "MPP", publishedAt: "2026-03-10T00:00:00.000Z", lane: "Infrastructure", sentiment: "positive", isOfficial: true, language: "en", languageBadge: "OFF" },
-  { title: "Sarawak to build integrated waste management facility in Kuching", source: "Borneo Post", publishedAt: "2026-03-15T00:00:00.000Z", lane: "Environment", sentiment: "positive", isOfficial: false, language: "en", languageBadge: "EN" },
-  { title: "Banjir kilat melanda kawasan rendah berhampiran Batu Kawa selepas hujan lebat", source: "DayakDaily", publishedAt: "2026-03-22T00:00:00.000Z", lane: "Flooding", sentiment: "negative", isOfficial: false, language: "ms", languageBadge: "BM" },
-  { title: "MPP launches community composting programme across 6 wards", source: "MPP", publishedAt: "2026-03-20T00:00:00.000Z", lane: "Sustainability", sentiment: "positive", isOfficial: true, language: "en", languageBadge: "OFF" },
-  { title: "Tourism arrivals to Kuching up 12% in Q1 compared to last year", source: "Bernama", publishedAt: "2026-04-01T00:00:00.000Z", lane: "Tourism", sentiment: "positive", isOfficial: false, language: "en", languageBadge: "EN" },
+  { title: "MBKS rodding works clear Jalan Pecky drains while securing funds for full upgrade", source: "MBKS / DayakDaily", publishedAt: "2026-03-27T00:00:00.000Z", lane: "Drainage", isOfficial: true, language: "en", languageBadge: "OFF" },
+  { title: "DBKU conducts emergency drill for traffic wardens across Kuching North", source: "DBKU", publishedAt: "2026-02-11T00:00:00.000Z", lane: "Traffic", isOfficial: true, language: "en", languageBadge: "OFF" },
+  { title: "MBKS and DBKU asked to find an ideal spot for a night market", source: "Borneo Post", publishedAt: "2026-02-12T00:00:00.000Z", lane: "Public realm", isOfficial: false, language: "en", languageBadge: "EN" },
+  { title: "Padawan infrastructure upgrade tenders issued for Kampung Telaga Air and Desa Wira", source: "MPP", publishedAt: "2026-03-10T00:00:00.000Z", lane: "Infrastructure", isOfficial: true, language: "en", languageBadge: "OFF" },
+  { title: "Sarawak to build integrated waste management facility in Kuching", source: "Borneo Post", publishedAt: "2026-03-15T00:00:00.000Z", lane: "Environment", isOfficial: false, language: "en", languageBadge: "EN" },
+  { title: "Banjir kilat melanda kawasan rendah berhampiran Batu Kawa selepas hujan lebat", source: "DayakDaily", publishedAt: "2026-03-22T00:00:00.000Z", lane: "Flooding", isOfficial: false, language: "ms", languageBadge: "BM" },
+  { title: "MPP launches community composting programme across 6 wards", source: "MPP", publishedAt: "2026-03-20T00:00:00.000Z", lane: "Sustainability", isOfficial: true, language: "en", languageBadge: "OFF" },
+  { title: "Tourism arrivals to Kuching up 12% in Q1 compared to last year", source: "Bernama", publishedAt: "2026-04-01T00:00:00.000Z", lane: "Tourism", isOfficial: false, language: "en", languageBadge: "EN" },
 ];
 
 export const FALLBACK_TRENDS = [
@@ -110,6 +110,27 @@ export const FALLBACK_TRENDS = [
   { id: "malaysia-budget", title: "Malaysia Budget 2027", trafficLabel: "200K+", trafficValue: 200000, locality: { label: "Malaysia", tone: "neutral", score: 1 } },
   { id: "epl-results", title: "EPL Results", trafficLabel: "500K+", trafficValue: 500000, locality: { label: "Global", tone: "muted", score: 0 } },
 ];
+
+export const ECONOMY_FALLBACK = {
+  status: "fallback",
+  base: "MYR",
+  pairs: [
+    { code: "USD", rate: 0.2174, label: "US Dollar" },
+    { code: "SGD", rate: 0.2891, label: "Singapore Dollar" },
+    { code: "GBP", rate: 0.1720, label: "British Pound" },
+    { code: "EUR", rate: 0.1990, label: "Euro" },
+    { code: "CNY", rate: 1.5800, label: "Chinese Yuan" },
+    { code: "THB", rate: 7.4200, label: "Thai Baht" },
+    { code: "IDR", rate: 3380,   label: "Indonesian Rupiah" },
+    { code: "JPY", rate: 32.80,  label: "Japanese Yen" },
+  ],
+  macro: {
+    gdpGrowthPct: 4.4,
+    sarawakGdpBnMyr: 138.2,
+    cpiInflationPct: 1.8,
+    unemploymentPct: 3.3,
+  },
+};
 
 export const WEATHER_FALLBACK = {
   status: "fallback",
@@ -163,7 +184,78 @@ export const URBAN_LAYERS = [
   { id: "flood_risk", label: "Flood Risk (GCAP)", type: "geojson", url: "/api/layers/flood_risk", color: "#f87171", active: false },
   { id: "drainage", label: "Drainage (OSM)", type: "geojson", url: "/api/layers/drainage", color: "#60a5fa", active: false },
   { id: "transit", label: "Transit Network", type: "geojson", url: "/api/layers/transit", color: "#fbbf24", active: false },
+  { id: "flood_zones", label: "Flood Zones (Historical)", type: "geojson", url: "/api/layers/flood_zones", color: "#ef4444", active: false },
+  { id: "mpp_wards", label: "MPP Wards (Governance)", type: "geojson", url: "/api/layers/mpp_wards", color: "#a78bfa", active: false },
+  { id: "growth", label: "Growth 2017→24 (AlphaEarth)", type: "image", color: "#f59e0b", active: false },
+  { id: "impervious", label: "Impervious Surface 2024 (AlphaEarth)", type: "image", color: "#f59e0b", active: false },
 ];
+
+// Per-ward operational projects — hand-encoded from public Padawan council
+// tender notices, GCAP plan items, and Sarawak DID Sungai Maong / Sg. Batu
+// Kawa mitigation programmes. Each entry has a category, RM cost, lead
+// contractor (where public), status, completion %, and a one-line note. The
+// status values map to glow tones used in the ward-brief renderer.
+//
+// Categories: drainage · road · pond · slope · streetlight · landscape ·
+//             public-toilet · refuse · field-ops
+//
+// To add or correct: append/edit per ward; the renderer is purely composition.
+export const MPP_WARD_PROJECTS = {
+  A: [ // Upper Padawan — Mambong, Bunan Gega, Pangkalan Empat
+  ],
+  B: [ // Padawan town core, Jln Puncak Borneo
+  ],
+  D: [ // Siburan, Tarat
+  ],
+  FG: [ // Tebedu, Tepoi, Daha (border area)
+  ],
+  H: [ // Stutong, Kota Padawan, Sungai Maong corridor
+  ],
+  I: [ // Batu Kawa, Matang Jaya
+  ],
+  JL: [ // Siniawan, Singai (Bau-adjacent ward)
+  ],
+  K: [ // Kuap, Beratok
+  ],
+  M: [ // Bengoh, Krokong (upper catchment)
+  ],
+  NPQ: [ // Lower Padawan / Sungai Moyan transition
+  ],
+};
+
+export const WARD_TENSION = {
+  A: { score: 42, topIssue: "Streetlight outages", trend: "stable", tone: "neutral" },
+  B: { score: 65, topIssue: "Drainage blockage", trend: "rising", tone: "watch" },
+  D: { score: 30, topIssue: "Stray dogs", trend: "falling", tone: "neutral" },
+  FG: { score: 20, topIssue: "Road shoulder wear", trend: "stable", tone: "good" },
+  H: { score: 88, topIssue: "Traffic congestion / Flash flood risk", trend: "rising", tone: "alert" },
+  I: { score: 92, topIssue: "Peatland fire risk / Water ponding", trend: "critical", tone: "alert" },
+  JL: { score: 15, topIssue: "Heritage maintenance", trend: "stable", tone: "good" },
+  K: { score: 45, topIssue: "Illegal dumping", trend: "rising", tone: "neutral" },
+  M: { score: 25, topIssue: "Slope stability", trend: "falling", tone: "good" },
+  NPQ: { score: 60, topIssue: "Tidal backflow", trend: "stable", tone: "watch" },
+};
+
+export const CCTV_FEEDS = [
+  { id: "cam-batu-kawa", label: "Batu Kawa Bridge", feedUrl: "https://cctv.sarawak.gov.my/feed/bk1", status: "live", condition: "Heavy traffic, no ponding" },
+  { id: "cam-satok", label: "Satok Market", feedUrl: "https://cctv.sarawak.gov.my/feed/stk", status: "live", condition: "Clear" },
+  { id: "cam-river", label: "Sarawak River (Barrage)", feedUrl: "https://cctv.sarawak.gov.my/feed/brg", status: "live", condition: "Water level rising, gates open" },
+  { id: "cam-airport", label: "KCH Airport Road", feedUrl: "https://cctv.sarawak.gov.my/feed/kch", status: "degraded", condition: "Intermittent feed" }
+];
+
+export const RIVER_BYPASS_PROJECT = {
+  name: "Sarawak River Bypass Channel",
+  budget: "RM 2.48 billion",
+  anchor: "Batu Kawa → Salak River (South China Sea)",
+  lengthKm: 8,
+  phases: [
+    { id: 1, label: "Design & Land Acquisition", period: "2025–2026", status: "active" },
+    { id: 2, label: "Main Excavation & Lining", period: "2027–2030", status: "planned" },
+    { id: 3, label: "Commissioning & Handover", period: "2031–2033", status: "planned" },
+  ],
+  benefit: "Diverts 60% excess Sarawak River flow, protecting Batu Kawa, Matang, and Kuching South.",
+  batu_kawa_mitigation: { budget: "RM 58.5M", ponds: 4, targetHa: 58, completion: 2027 },
+};
 
 // i18n translations
 export const TRANSLATIONS = {
@@ -181,6 +273,25 @@ export const TRANSLATIONS = {
     airport: "Airport // KCH", flightTracker: "Flight Tracker",
     landUse: "Land Use", floodRisk: "Flood Risk", drainage: "Drainage", officialStats: "Official Stats",
     growthRing: "Growth Ring", urbanSprawl: "Urban Sprawl",
+    governance: "Municipal Governance", councillors: "Councillors // MPP 2025–2028",
+    chairman: "Chairman", deputy: "Deputy Chairman", ward: "Ward", portfolio: "Portfolio",
+    phone: "Contact", allZones: "All Zones",
+    localityExplorer: "Locality Explorer // Padawan", locality: "Locality", code: "Code",
+    stateConstituency: "State Seat", parliamentConstituency: "Parliament Seat",
+    residential: "Residential", commercial: "Commercial", industrial: "Industrial", exempted: "Exempted",
+    totalLocalities: "Total Localities", stateSeats: "State Seats", parliamentSeats: "Parliament Seats",
+    filterBy: "Filter by", searchLocality: "Search locality or code…",
+    allWards: "All Wards", allConstituencies: "All Constituencies", allPropertyTypes: "All Types",
+    showingResults: "Showing", of: "of",
+    forecast: "Forecast // TimesFM", forecastSub: "14-day outlook · p10–p90 band",
+    forecastBaseline: "BASELINE", forecastStale: "STALE",
+    forecastIdle: "Forecast engine idle — run scripts/forecast/forecast_runner.py to populate the 14-day outlook.",
+    forecastSeries_river_discharge: "River Discharge",
+    forecastSeries_rainfall: "Rainfall",
+    forecastSeries_aqi: "Air Quality (US AQI)",
+    forecastSeries_pm25: "PM2.5",
+    floodMatrix: "Flood Risk // AMC + TimesFM",
+    citizenReports: "Citizen Reports // Field Intel",
   },
   ms: {
     title: "Pusat Operasi Pintar Greater Kuching",
@@ -196,6 +307,25 @@ export const TRANSLATIONS = {
     airport: "Lapangan Terbang // KCH", flightTracker: "Pengesan Penerbangan",
     landUse: "Guna Tanah", floodRisk: "Risiko Banjir", drainage: "Saliran", officialStats: "Statistik Rasmi",
     growthRing: "Gelang Pertumbuhan", urbanSprawl: "Serakan Bandar",
+    governance: "Tadbir Urus Perbandaran", councillors: "Ahli Majlis // MPP 2025–2028",
+    chairman: "Pengerusi", deputy: "Timbalan Pengerusi", ward: "Zon", portfolio: "Portfolio",
+    phone: "Hubungan", allZones: "Semua Zon",
+    localityExplorer: "Penjelajah Kawasan // Padawan", locality: "Kawasan", code: "Kod",
+    stateConstituency: "DUN", parliamentConstituency: "Parlimen",
+    residential: "Kediaman", commercial: "Komersial", industrial: "Perindustrian", exempted: "Dikecualikan",
+    totalLocalities: "Jumlah Kawasan", stateSeats: "Kerusi DUN", parliamentSeats: "Kerusi Parlimen",
+    filterBy: "Tapis mengikut", searchLocality: "Cari kawasan atau kod…",
+    allWards: "Semua Zon", allConstituencies: "Semua Kawasan", allPropertyTypes: "Semua Jenis",
+    showingResults: "Menunjukkan", of: "daripada",
+    forecast: "Ramalan // TimesFM", forecastSub: "Pandangan 14-hari · jalur p10–p90",
+    forecastBaseline: "ASAS", forecastStale: "LAPUK",
+    forecastIdle: "Enjin ramalan terbiar — jalankan scripts/forecast/forecast_runner.py untuk hasilkan pandangan 14-hari.",
+    forecastSeries_river_discharge: "Aliran Sungai",
+    forecastSeries_rainfall: "Hujan",
+    forecastSeries_aqi: "Kualiti Udara (US AQI)",
+    forecastSeries_pm25: "PM2.5",
+    floodMatrix: "Risiko Banjir // AMC + TimesFM",
+    citizenReports: "Laporan Awam // Maklumat Lapangan",
   },
   zh: {
     title: "大古晋智能运营中心",
@@ -211,6 +341,25 @@ export const TRANSLATIONS = {
     airport: "机场 // KCH", flightTracker: "航班追踪",
     landUse: "土地利用", floodRisk: "洪水风险", drainage: "排水系统", officialStats: "官方统计",
     growthRing: "增长环", urbanSprawl: "城市扩张",
+    governance: "市政治理", councillors: "议员名录 // MPP 2025–2028",
+    chairman: "主席", deputy: "副主席", ward: "选区", portfolio: "职务",
+    phone: "联络", allZones: "全部选区",
+    localityExplorer: "地点浏览 // 巴达旺", locality: "地点", code: "代码",
+    stateConstituency: "州议席", parliamentConstituency: "国会议席",
+    residential: "住宅", commercial: "商业", industrial: "工业", exempted: "豁免",
+    totalLocalities: "地点总数", stateSeats: "州议席", parliamentSeats: "国会议席",
+    filterBy: "筛选", searchLocality: "搜索地点或代码…",
+    allWards: "全部选区", allConstituencies: "全部选区", allPropertyTypes: "全部类型",
+    showingResults: "显示", of: "共",
+    forecast: "预报 // TimesFM", forecastSub: "14日展望 · p10–p90 区间",
+    forecastBaseline: "基线", forecastStale: "过时",
+    forecastIdle: "预报引擎空闲 — 运行 scripts/forecast/forecast_runner.py 生成 14 日展望。",
+    forecastSeries_river_discharge: "河道流量",
+    forecastSeries_rainfall: "降雨量",
+    forecastSeries_aqi: "空气质量 (US AQI)",
+    forecastSeries_pm25: "PM2.5",
+    floodMatrix: "洪水风险 // AMC + TimesFM",
+    citizenReports: "市民报告 // 实地情报",
   },
 };
 

@@ -1,0 +1,291 @@
+{
+  "generatedAt": "2026-04-23T04:44:46.156292Z",
+  "source": "MPP Resident Councillors System 2025-2028",
+  "sourceFile": "MPP RESIDENT COUNCILLORS SYSTEM 2025.docx",
+  "term": "2025-2028",
+  "chairman": {
+    "title": "Cr.",
+    "name": "Tan Kai",
+    "phone": "",
+    "role": "Chairman",
+    "coverage": "All zones"
+  },
+  "deputy": {
+    "title": "Cr.",
+    "name": "Mahmud Bin Dato Sri Haji Ibrahim",
+    "phone": "",
+    "role": "Deputy Chairman",
+    "coverage": "All zones"
+  },
+  "wards": [
+    {
+      "code": "A",
+      "codeGroup": [
+        "A"
+      ],
+      "label": "Ward 1",
+      "area": "Upper Padawan",
+      "councillorCount": 2,
+      "councillors": [
+        {
+          "title": "Cr.",
+          "name": "Mark Kellon anak Awo",
+          "phone": ""
+        },
+        {
+          "title": "Cr.",
+          "name": "Stephen Jatu anak Sawet",
+          "phone": ""
+        }
+      ]
+    },
+    {
+      "code": "B",
+      "codeGroup": [
+        "B"
+      ],
+      "label": "Ward 2",
+      "area": "Upper Padawan: Biperoh & Bengoh",
+      "councillorCount": 4,
+      "councillors": [
+        {
+          "title": "Cr.",
+          "name": "Felix Ngui",
+          "phone": ""
+        },
+        {
+          "title": "Cr.",
+          "name": "Tito Grabo anak Teyok",
+          "phone": ""
+        },
+        {
+          "title": "Cr.",
+          "name": "Niput anak Ahip",
+          "phone": ""
+        },
+        {
+          "title": "Cr.",
+          "name": "Roselin anak Lasek",
+          "phone": ""
+        }
+      ]
+    },
+    {
+      "code": "D",
+      "codeGroup": [
+        "D"
+      ],
+      "label": "Ward 3",
+      "area": "Mambong & Puncak Borneo",
+      "councillorCount": 2,
+      "councillors": [
+        {
+          "title": "Cr.",
+          "name": "Walter anak Suhai",
+          "phone": ""
+        },
+        {
+          "title": "Lt. Kol.",
+          "name": "Monday anak Juhid",
+          "phone": ""
+        }
+      ]
+    },
+    {
+      "code": "FG",
+      "codeGroup": [
+        "F",
+        "G"
+      ],
+      "label": "Ward 4",
+      "area": "Kota Padawan, Kuap, Landeh & Batu 10-15 Kuching-Serian Road",
+      "councillorCount": 4,
+      "councillors": [
+        {
+          "title": "Cr.",
+          "name": "Lim Lian Kee",
+          "phone": ""
+        },
+        {
+          "title": "Cr.",
+          "name": "Shamsudin bin Unai",
+          "phone": ""
+        },
+        {
+          "title": "Cr.",
+          "name": "Norolhadi bin Dolla Sabari",
+          "phone": ""
+        },
+        {
+          "title": "Cr.",
+          "name": "Wilarmy Geniron Jebron",
+          "phone": ""
+        }
+      ]
+    },
+    {
+      "code": "H",
+      "codeGroup": [
+        "H"
+      ],
+      "label": "Ward 5",
+      "area": "3rd Mile Maong Bazaar, Arang, Semeba & Kung Phin",
+      "councillorCount": 3,
+      "councillors": [
+        {
+          "title": "Cr.",
+          "name": "Gerald Goh Teck Joo",
+          "phone": ""
+        },
+        {
+          "title": "Cr.",
+          "name": "Alvin Chong Nyuk Fah",
+          "phone": ""
+        },
+        {
+          "title": "Cr.",
+          "name": "Leng Chai anak Mendu",
+          "phone": ""
+        }
+      ]
+    },
+    {
+      "code": "I",
+      "codeGroup": [
+        "I"
+      ],
+      "label": "Ward 6",
+      "area": "Kota Sentosa & Batu Kitang",
+      "councillorCount": 3,
+      "councillors": [
+        {
+          "title": "Sr. Cr.",
+          "name": "Chen Chee Joong",
+          "phone": ""
+        },
+        {
+          "title": "Cr.",
+          "name": "Philip Liaw Kian Sin",
+          "phone": ""
+        },
+        {
+          "title": "Cr.",
+          "name": "Mohamad Fauzi bin Ali",
+          "phone": ""
+        }
+      ]
+    },
+    {
+      "code": "JL",
+      "codeGroup": [
+        "J",
+        "L"
+      ],
+      "label": "Ward 7",
+      "area": "Batu Kawah & Datuk Stephen Yong Road",
+      "councillorCount": 4,
+      "councillors": [
+        {
+          "title": "Cr.",
+          "name": "Samsudin bin Sapri",
+          "phone": ""
+        },
+        {
+          "title": "Cr.",
+          "name": "Gary Yeo Shin Huat",
+          "phone": ""
+        },
+        {
+          "title": "Cr.",
+          "name": "Phang Kit Lung",
+          "phone": ""
+        },
+        {
+          "title": "Cr.",
+          "name": "Bassiron bin Haji Latep",
+          "phone": ""
+        }
+      ]
+    },
+    {
+      "code": "K",
+      "codeGroup": [
+        "K"
+      ],
+      "label": "Ward 8",
+      "area": "Matang",
+      "councillorCount": 3,
+      "councillors": [
+        {
+          "title": "Cr.",
+          "name": "Jamilah binti Rakim",
+          "phone": ""
+        },
+        {
+          "title": "Cr.",
+          "name": "Madhi bin Tomi",
+          "phone": ""
+        },
+        {
+          "title": "Cr.",
+          "name": "Lee Yen Huei",
+          "phone": ""
+        }
+      ]
+    },
+    {
+      "code": "M",
+      "codeGroup": [
+        "M"
+      ],
+      "label": "Ward 9",
+      "area": "Batu Kawah Township, Stapok & Sunny Hill Batu Kawah",
+      "councillorCount": 3,
+      "councillors": [
+        {
+          "title": "Ir. Dr. Cr.",
+          "name": "Jackie Sim Hui Hui",
+          "phone": ""
+        },
+        {
+          "title": "Cr.",
+          "name": "Aaron Tay Kok Tung",
+          "phone": ""
+        },
+        {
+          "title": "Cr.",
+          "name": "Ronnie Hii Ru Wei",
+          "phone": ""
+        }
+      ]
+    },
+    {
+      "code": "NPQ",
+      "codeGroup": [
+        "N",
+        "P",
+        "Q"
+      ],
+      "label": "Ward 10",
+      "area": "Telaga Air, Sibu Laut & Kawasan Kpg. Tg. Bako",
+      "councillorCount": 2,
+      "councillors": [
+        {
+          "title": "Cr.",
+          "name": "Sebeki bin Jen",
+          "phone": ""
+        },
+        {
+          "title": "Cr.",
+          "name": "Othman bin Ibrahim",
+          "phone": ""
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "wards": 10,
+    "councillors": 32
+  },
+  "notes": "Ward codes align 1:1 with the prefixes used in the MPP Locality Listing (A, B, D, F+G, H, I, J+L, K, M, N+P+Q). Chairman and Deputy cover all zones."
+}

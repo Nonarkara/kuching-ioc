@@ -1,7 +1,6 @@
 {
   "generatedAt": "2026-04-23T04:46:47.171479Z",
-  "source": "MPP Locality Listing and Property Usage with State and Parliament Constituency",
-  "sourceFile": "Locality Listing and Property Usage with State and Parliament Constituency.xlsx",
+  "source": "Public demo locality directory. Property-usage counts are withheld.",
   "items": [
     {
       "no": 1,
@@ -11993,12 +11992,6 @@
     "stateConstituencies": 9,
     "parliamentConstituencies": 5
   },
-  "sheetTotals": {
-    "residential": null,
-    "commercial": null,
-    "industrial": null,
-    "exempted": null
-  },
   "breakdowns": {
     "byWard": {
       "A": 20,
@@ -12090,5 +12083,6 @@
         "count": 56
       }
     }
-  }
+  },
+  "propertyUsage": "withheld"
 }

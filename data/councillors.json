@@ -1,19 +1,18 @@
 {
   "generatedAt": "2026-04-23T04:44:46.156292Z",
-  "source": "MPP Resident Councillors System 2025-2028",
-  "sourceFile": "MPP RESIDENT COUNCILLORS SYSTEM 2025.docx",
+  "source": "Public demo roster for the 2025-2028 term. Personal contact numbers are withheld.",
   "term": "2025-2028",
   "chairman": {
     "title": "Cr.",
     "name": "Tan Kai",
-    "phone": "",
+    "phone": null,
     "role": "Chairman",
     "coverage": "All zones"
   },
   "deputy": {
     "title": "Cr.",
     "name": "Mahmud Bin Dato Sri Haji Ibrahim",
-    "phone": "",
+    "phone": null,
     "role": "Deputy Chairman",
     "coverage": "All zones"
   },
@@ -30,12 +29,12 @@
         {
           "title": "Cr.",
           "name": "Mark Kellon anak Awo",
-          "phone": ""
+          "phone": null
         },
         {
           "title": "Cr.",
           "name": "Stephen Jatu anak Sawet",
-          "phone": ""
+          "phone": null
         }
       ]
     },
@@ -51,22 +50,22 @@
         {
           "title": "Cr.",
           "name": "Felix Ngui",
-          "phone": ""
+          "phone": null
         },
         {
           "title": "Cr.",
           "name": "Tito Grabo anak Teyok",
-          "phone": ""
+          "phone": null
         },
         {
           "title": "Cr.",
           "name": "Niput anak Ahip",
-          "phone": ""
+          "phone": null
         },
         {
           "title": "Cr.",
           "name": "Roselin anak Lasek",
-          "phone": ""
+          "phone": null
         }
       ]
     },
@@ -82,12 +81,12 @@
         {
           "title": "Cr.",
           "name": "Walter anak Suhai",
-          "phone": ""
+          "phone": null
         },
         {
           "title": "Lt. Kol.",
           "name": "Monday anak Juhid",
-          "phone": ""
+          "phone": null
         }
       ]
     },
@@ -104,22 +103,22 @@
         {
           "title": "Cr.",
           "name": "Lim Lian Kee",
-          "phone": ""
+          "phone": null
         },
         {
           "title": "Cr.",
           "name": "Shamsudin bin Unai",
-          "phone": ""
+          "phone": null
         },
         {
           "title": "Cr.",
           "name": "Norolhadi bin Dolla Sabari",
-          "phone": ""
+          "phone": null
         },
         {
           "title": "Cr.",
           "name": "Wilarmy Geniron Jebron",
-          "phone": ""
+          "phone": null
         }
       ]
     },
@@ -135,17 +134,17 @@
         {
           "title": "Cr.",
           "name": "Gerald Goh Teck Joo",
-          "phone": ""
+          "phone": null
         },
         {
           "title": "Cr.",
           "name": "Alvin Chong Nyuk Fah",
-          "phone": ""
+          "phone": null
         },
         {
           "title": "Cr.",
           "name": "Leng Chai anak Mendu",
-          "phone": ""
+          "phone": null
         }
       ]
     },
@@ -161,17 +160,17 @@
         {
           "title": "Sr. Cr.",
           "name": "Chen Chee Joong",
-          "phone": ""
+          "phone": null
         },
         {
           "title": "Cr.",
           "name": "Philip Liaw Kian Sin",
-          "phone": ""
+          "phone": null
         },
         {
           "title": "Cr.",
           "name": "Mohamad Fauzi bin Ali",
-          "phone": ""
+          "phone": null
         }
       ]
     },
@@ -188,22 +187,22 @@
         {
           "title": "Cr.",
           "name": "Samsudin bin Sapri",
-          "phone": ""
+          "phone": null
         },
         {
           "title": "Cr.",
           "name": "Gary Yeo Shin Huat",
-          "phone": ""
+          "phone": null
         },
         {
           "title": "Cr.",
           "name": "Phang Kit Lung",
-          "phone": ""
+          "phone": null
         },
         {
           "title": "Cr.",
           "name": "Bassiron bin Haji Latep",
-          "phone": ""
+          "phone": null
         }
       ]
     },
@@ -219,17 +218,17 @@
         {
           "title": "Cr.",
           "name": "Jamilah binti Rakim",
-          "phone": ""
+          "phone": null
         },
         {
           "title": "Cr.",
           "name": "Madhi bin Tomi",
-          "phone": ""
+          "phone": null
         },
         {
           "title": "Cr.",
           "name": "Lee Yen Huei",
-          "phone": ""
+          "phone": null
         }
       ]
     },
@@ -245,17 +244,17 @@
         {
           "title": "Ir. Dr. Cr.",
           "name": "Jackie Sim Hui Hui",
-          "phone": ""
+          "phone": null
         },
         {
           "title": "Cr.",
           "name": "Aaron Tay Kok Tung",
-          "phone": ""
+          "phone": null
         },
         {
           "title": "Cr.",
           "name": "Ronnie Hii Ru Wei",
-          "phone": ""
+          "phone": null
         }
       ]
     },
@@ -273,12 +272,12 @@
         {
           "title": "Cr.",
           "name": "Sebeki bin Jen",
-          "phone": ""
+          "phone": null
         },
         {
           "title": "Cr.",
           "name": "Othman bin Ibrahim",
-          "phone": ""
+          "phone": null
         }
       ]
     }
@@ -287,5 +286,6 @@
     "wards": 10,
     "councillors": 32
   },
-  "notes": "Ward codes align 1:1 with the prefixes used in the MPP Locality Listing (A, B, D, F+G, H, I, J+L, K, M, N+P+Q). Chairman and Deputy cover all zones."
+  "notes": "Ward codes align 1:1 with the prefixes used in the MPP Locality Listing (A, B, D, F+G, H, I, J+L, K, M, N+P+Q). Chairman and Deputy cover all zones.",
+  "contacts": "withheld"
 }

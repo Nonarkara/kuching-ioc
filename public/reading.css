@@ -1079,3 +1079,75 @@ body::before { display: none !important; }
 .dashboard-shell summary { padding-block: 5px; }
 .dashboard-shell .councillor-phone,
 .dashboard-shell .mpp-contact-link { display: inline-block; padding-block: 5px; }
+
+/* ======================================================================
+   BOTTOM EDGE, MEASURED (23 Nov 2026, 1920x1000). The owner found two thirds
+   of the bottom bars empty. Cause: the blanket "44px target" rule above sized
+   the tray tabs and the footer button to 44px, so the tab row was 45px for
+   seven short tabs and the footer 51px for one 15px line; a later rule then
+   pinned the tray at 150px, leaving the pane a 105px keyhole onto 915px of
+   content; and the telemetry heartbeat had its own full-width row. Now:
+   one 26px footer row (heartbeat, disclaimer, KEYS, SHARE BRIEF), a 26px
+   tab strip, and a tray tall enough to show its first block whole, with the
+   Outlook pane laid across the width instead of stacked down it. Label plus
+   padding, never a slab (MSH 11.12).
+   ====================================================================== */
+.dashboard-shell .bottom-bar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: nowrap;
+  padding: 2px 12px; min-height: 0; font-size: 11px; line-height: 1.3;
+}
+.dashboard-shell .bottom-bar .telemetry-strip {
+  flex: 1 1 0; min-width: 0; height: auto; padding: 0; border: 0; background: none; align-self: center;
+}
+.dashboard-shell .bottom-bar .bottom-disclaimer {
+  flex: 0 1 auto; min-width: 0; padding: 0; font-size: 11px; line-height: 1.3;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.dashboard-shell .bottom-bar .help-hint,
+.dashboard-shell .bottom-bar .action-btn {
+  flex: 0 0 auto; min-height: 24px; padding: 2px 10px; font-size: 11px; line-height: 1.3; width: auto;
+}
+@media screen and (min-width: 1041px) {
+  .dashboard-shell {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: "head head head" "board board board" "foot foot foot";
+  }
+  .dashboard-shell .tray-tab { min-height: 26px; font-size: 12px; line-height: 1; padding: 0 12px; }
+  .dashboard-shell .tray-collapse-btn { min-height: 26px; padding: 0 8px; }
+  .dashboard-shell .col-map .deep-tray { flex: 0 0 clamp(200px, 26vh, 300px); min-height: 0; max-height: none; }
+  .dashboard-shell .col-map.hero-map-active .deep-tray { flex-basis: 27px !important; min-height: 27px !important; max-height: 27px !important; }
+  .dashboard-shell .tray-pane[data-pane="outlook"]:not([hidden]) {
+    display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); align-content: start;
+  }
+  .dashboard-shell .tray-pane[data-pane="outlook"] .rain-regime { grid-template-columns: minmax(0, 1fr) minmax(90px, 130px); }
+  .dashboard-shell .tray-pane[data-pane="outlook"] > :where(.rain-regime, .haze-source, .tide-panel):empty { display: none; }
+  .dashboard-shell .tray-pane[data-pane="outlook"] > :where(.delta-strip, .zone-head, .outlook-grid) { grid-column: 1 / -1; }
+}
+@media screen and (max-width: 1040px) {
+  .dashboard-shell .bottom-bar { flex-wrap: wrap; }
+  .dashboard-shell .bottom-bar .telemetry-strip { flex: 1 0 100%; }
+  .dashboard-shell .bottom-bar .bottom-disclaimer { flex: 1 1 0; white-space: normal; }
+}
+
+/* Story rows: the label column was 104px and "OBSERVATION" / "CONNECTED PATH"
+   at micro size overran it into the value beside it (text on text). */
+.dashboard-shell .fa-story-row { grid-template-columns: 112px minmax(0, 1fr); }
+.dashboard-shell .fa-story-row > span { letter-spacing: .04em; overflow-wrap: normal; hyphens: none; min-width: 0; }
+
+/* Brief column: the disclosures were squeezed to fit the strip and their text
+   painted on through the next heading. Rows take their content's height and
+   the strip (already overflow:auto) scrolls. */
+.dashboard-shell .col-now .brief-strip { grid-template-rows: none; grid-auto-rows: max-content; align-content: start; }
+@media screen and (min-width: 1041px) {
+  /* Seven tabs fit an 821px column only without the extra side padding; any
+     overflow drew a 15px classic scrollbar under the row. */
+  .dashboard-shell .tray-tabs { scrollbar-width: none; }
+  .dashboard-shell .tray-tab { padding-inline: 9px; }
+}
+@media screen and (min-width: 1041px) {
+  /* A collapsed heading was 54px for one line (44px min-height plus padding):
+     label plus padding instead. */
+  .dashboard-shell .brief-disclosure > summary,
+  .dashboard-shell #insightsBar > summary { min-height: 0; padding-block: 7px; }
+  .dashboard-shell .brief-disclosure[open] > summary { margin-bottom: 2px; }
+}

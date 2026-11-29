@@ -1,8 +1,8 @@
 {
-  "builtAt": "2026-10-22T18:14:29.348Z",
-  "buildDurationMs": 243271,
-  "dashboardSizeKb": 365,
-  "assetVersion": "6bda3fa75824-181026",
+  "builtAt": "2026-11-29T13:19:48.907Z",
+  "buildDurationMs": 136748,
+  "dashboardSizeKb": 356,
+  "assetVersion": "26c13fadb0d1-131732",
   "deploymentMode": "pages-static",
   "boardLabel": "SNAPSHOT BOARD",
   "pagesUrl": "https://kuching.nonarkara.org/",
@@ -11,17 +11,17 @@
     {
       "id": "drainage",
       "status": "fulfilled",
-      "features": 666
+      "features": 668
     },
     {
       "id": "transit",
       "status": "fulfilled",
-      "features": 2338
+      "features": 2351
     },
     {
       "id": "land_use",
       "status": "fulfilled",
-      "features": 849
+      "features": 1096
     },
     {
       "id": "flood_risk",

@@ -4678,17 +4678,21 @@ function renderVerdict(payload) {
   const metLinkHtml = (weatherUnknown || met.activeCount > 0) && metUrl
     ? `<a class="verdict-met-link" href="${escapeHtml(metUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(metLinkLabel)} ↗</a>`
     : "";
+  // Phone: alert chips are never folded away; the sheet only holds the rest,
+  // and its toggle carries the worst tone it hides (no neutral lid on a warning).
+  const folded = chips.filter((c) => !c.includes('data-tone="alert"'));
+  const foldedTone = folded.some((c) => c.includes('data-tone="warn"')) ? "warn" : "ok";
   const sheetLabel = state.lang === "ms"
-    ? `${chips.length} status`
+    ? `${folded.length} status`
     : state.lang === "zh"
-      ? `${chips.length} 项`
-      : `${chips.length} checks`;
+      ? `${folded.length} 项`
+      : `${folded.length} checks`;
   const wasOpen = el.dataset.sheetOpen === "true";
   el.innerHTML = `
     <div class="verdict-head">
-      <span class="verdict-verb">${escapeHtml(verb || payload.summary?.posture || "—")}</span>
+      <span class="verdict-verb" title="${escapeHtml(verb || payload.summary?.posture || "")}">${escapeHtml(verb || payload.summary?.posture || "—")}</span>
       ${metLinkHtml}
-      <button type="button" class="verdict-sheet-toggle" aria-expanded="${wasOpen ? "true" : "false"}" aria-controls="verdictChips">${escapeHtml(sheetLabel)} <span class="verdict-sheet-caret" aria-hidden="true">${wasOpen ? "▴" : "▾"}</span></button>
+      <button type="button" class="verdict-sheet-toggle" data-tone="${foldedTone}"${folded.length ? "" : " hidden"} aria-expanded="${wasOpen ? "true" : "false"}" aria-controls="verdictChips">${escapeHtml(sheetLabel)} <span class="verdict-sheet-caret" aria-hidden="true">${wasOpen ? "▴" : "▾"}</span></button>
     </div>
     <div id="verdictChips" class="verdict-chips">${chips.join("")}</div>`;
   const toggleBtn = el.querySelector(".verdict-sheet-toggle");

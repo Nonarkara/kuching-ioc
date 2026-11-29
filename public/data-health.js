@@ -36,27 +36,50 @@ export function dataHealth(payload = {}, scope = 'padawan', now = Date.now()) {
 
 // Machine-readable health document written at bake time to public/health.json.
 // Uses only data already present in the baked dashboard payload (no new fetches).
+// Open-Meteo returns local Malaysia time with no zone ("2026-11-29T21:15") and
+// iHYDRO returns "29-11-2026 21:15". Both become ISO with +08:00, or null, so a
+// consumer parsing as UTC cannot read a reading as 8 hours fresher than it is.
+function myt(value) {
+  const s = String(value || '').trim();
+  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/);
+  if (m) return `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:00+08:00`;
+  m = s.match(/^(\d{2})-(\d{2})-(\d{4}) (\d{2}):(\d{2})$/);
+  if (m) return `${m[3]}-${m[2]}-${m[1]}T${m[4]}:${m[5]}:00+08:00`;
+  return null;
+}
+function latestStation(stations) {
+  const times = (Array.isArray(stations) ? stations : []).map((st) => myt(st?.observedAt)).filter(Boolean);
+  return times.length ? times.sort().at(-1) : null;
+}
+
 export function buildHealthPayload(payload = {}, { buildId = null, bakedAt = null, snapshotHash = null } = {}) {
+  // observed_at is only ever a real observation time from the source. Where the
+  // payload carries none, it is null; when the board fetched it is fetched_at.
   const observedById = {
-    'open-meteo-weather': payload.climate?.weather?.observedAt || null,
-    'open-meteo-air': payload.climate?.air?.observedAt || null,
-    'did-ihydro': payload.infobanjir?.updatedAt || null,
-    'official-warnings': payload.metWarnings?.updatedAt || null,
-    'nreb-api': payload.nrebApi?.updatedAt || null,
-    'doe-apims': payload.apims?.updatedAt || null,
-    'firms-borneo': payload.regionalFires?.updatedAt || null,
-    'tide': payload.tide?.updatedAt || null,
+    'open-meteo-weather': myt(payload.climate?.weather?.observedAt),
+    'open-meteo-air': myt(payload.climate?.air?.observedAt),
+    'did-ihydro': latestStation(payload.infobanjir?.stations),
+  };
+  const fetchedById = {
+    'open-meteo-weather': payload.climate?.weather?.updatedAt,
+    'open-meteo-air': payload.climate?.air?.updatedAt,
+    'did-ihydro': payload.infobanjir?.updatedAt,
+    'official-warnings': payload.metWarnings?.updatedAt,
+    'nreb-api': payload.nrebApi?.fetchedAt,
+    'doe-apims': payload.apims?.updatedAt,
+    'firms-borneo': payload.regionalFires?.updatedAt,
+    'tide': payload.tide?.updatedAt,
   };
   const fallbackByKey = {
-    'did-ihydro': {
-      observed_at: payload.infobanjir?.updatedAt || null,
-      status: payload.infobanjir?.status || 'unknown',
-    },
-    'official-warnings': {
-      observed_at: payload.metWarnings?.updatedAt || null,
-      status: payload.metWarnings?.status || 'unknown',
-    },
+    'did-ihydro': { status: payload.infobanjir?.status || 'unknown' },
+    'official-warnings': { status: payload.metWarnings?.status || 'unknown' },
   };
+  const entry = (key, status) => ({
+    key,
+    observed_at: observedById[key] || null,
+    fetched_at: fetchedById[key] || null,
+    status,
+  });
 
   const seen = new Set();
   const sources = [];
@@ -64,17 +87,12 @@ export function buildHealthPayload(payload = {}, { buildId = null, bakedAt = nul
     const key = String(s?.id || '').trim();
     if (!key || seen.has(key)) continue;
     seen.add(key);
-    sources.push({
-      key,
-      observed_at: observedById[key] || s.observedAt || s.generatedAt || null,
-      status: s.status || 'unknown',
-    });
+    sources.push(entry(key, s.status || 'unknown'));
   }
   for (const key of HEALTH_SOURCE_KEYS) {
     if (!seen.has(key)) {
       seen.add(key);
-      const fb = fallbackByKey[key] || { observed_at: null, status: 'unknown' };
-      sources.push({ key, observed_at: fb.observed_at, status: fb.status });
+      sources.push(entry(key, (fallbackByKey[key] || { status: 'unknown' }).status));
     }
   }
 

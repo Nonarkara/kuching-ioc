@@ -78,3 +78,31 @@ test('bake writes valid health.json with every source key data-health.js knows',
     assert.ok(minKeys.has(knownKey), `minimal health payload must include "${knownKey}"`);
   }
 });
+
+test('snapshot hash ignores bake stamps at every depth but sees observations, layers and commit', () => {
+  const base = { generatedAt: 'a', timeSignal: { serverNow: 'a' },
+    infobanjir: { updatedAt: 'a', stations: [{ id: 's1', waterLevelM: 1.2, observedAt: '29-11-2026 21:15' }] },
+    news: { updatedAt: 'a', items: [{ title: 'x' }] }, nrebApi: { fetchedAt: 'a', api: 28 },
+    sources: [{ id: 'did-ihydro', status: 'live', generatedAt: 'a' }] };
+  const rebake = JSON.parse(JSON.stringify(base).replaceAll('"a"', '"b"'));
+  const h = (p, l = { d: '1' }, sha = 'c1') => computeSnapshotHash(p, l, sha);
+  assert.equal(h(base), h(rebake), 'a second bake with only new stamps must hash the same');
+  const moved = structuredClone(base); moved.infobanjir.stations[0].waterLevelM = 1.3;
+  assert.notEqual(h(base), h(moved), 'a new reading must change the hash');
+  assert.notEqual(h(base), h(base, { d: '2' }), 'a changed layer must change the hash');
+  assert.notEqual(h(base), h(base, { d: '1' }, 'c2'), 'a new commit must change the hash');
+});
+
+test('health.json never passes a fetch or bake time off as an observation', () => {
+  const p = { generatedAt: '2026-11-29T13:18:52Z',
+    climate: { weather: { updatedAt: '2026-11-29T13:18:10Z', observedAt: '2026-11-29T21:15' }, air: { updatedAt: '2026-11-29T13:18:10Z' } },
+    infobanjir: { updatedAt: '2026-11-29T13:18:21Z', status: 'live', stations: [{ observedAt: '29-11-2026 21:00' }, { observedAt: '29-11-2026 21:15' }] },
+    sources: [{ id: 'open-meteo-weather', status: 'live' }, { id: 'nasa-firms', status: 'offline', generatedAt: '2026-11-29T13:18:52Z' }, { id: 'open-meteo-air', status: 'fallback', generatedAt: '2026-11-29T13:18:52Z' }] };
+  const by = Object.fromEntries(buildHealthPayload(p, { bakedAt: p.generatedAt }).sources.map(s => [s.key, s]));
+  assert.equal(by['nasa-firms'].observed_at, null, 'offline source has no observation');
+  assert.equal(by['open-meteo-air'].observed_at, null, 'no observedAt in payload -> null, not the bake time');
+  assert.equal(by['open-meteo-weather'].observed_at, '2026-11-29T21:15:00+08:00', 'local Open-Meteo time carries its zone');
+  assert.equal(by['did-ihydro'].observed_at, '2026-11-29T21:15:00+08:00', 'latest station reading, not the fetch stamp');
+  assert.equal(by['did-ihydro'].fetched_at, '2026-11-29T13:18:21Z');
+  for (const s of Object.values(by)) assert.notEqual(s.observed_at, p.generatedAt);
+});

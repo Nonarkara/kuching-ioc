@@ -1273,3 +1273,24 @@ body::before { display: none !important; }
     order: 2;
   }
 }
+
+/* Review of the slim phone strip (29 Nov 2026): the verdict sentence was cut
+   to one ellipsised line (the board's one headline, clipped), alarm chips sat
+   behind a neutral "N checks" lid, and the toggles were 24px where MSH asks
+   32px for dense touch controls. The sentence takes up to two lines at body
+   size, alert chips always show, and the lid wears the worst tone it hides. */
+@media screen and (max-width: 720px) {
+  .dashboard-shell .verdict-verb {
+    font-size: 13px !important; line-height: 1.3 !important;
+    white-space: normal !important; overflow: hidden;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+  }
+  .dashboard-shell .verdict-sheet-toggle,
+  .dashboard-shell .view-tools > summary { min-height: 32px !important; }
+  .dashboard-shell .verdict-sheet-toggle[hidden] { display: none !important; }
+  .dashboard-shell .verdict-sheet-toggle[data-tone="warn"] { color: var(--amber); border-color: var(--amber); }
+  .dashboard-shell .verdict-met-link { padding-block: 9px; margin-block: -9px; }
+  .dashboard-shell .verdict-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .dashboard-shell .verdict-strip:not([data-sheet-open="true"]) .verdict-chip:not([data-tone="alert"]) { display: none; }
+  .dashboard-shell .verdict-strip:not([data-sheet-open="true"]) .verdict-chips:not(:has(.verdict-chip[data-tone="alert"])) { display: none; }
+}

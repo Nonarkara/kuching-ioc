@@ -18,7 +18,8 @@ import { createHash } from "node:crypto";
 import { access, mkdir, rename, stat, writeFile } from "node:fs/promises";
 import { constants as fsConstants } from "node:fs";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
+import { realpathSync } from "node:fs";
 import {
   DEFAULT_LIVE_URL,
   DEFAULT_PAGES_URL,
@@ -48,27 +49,29 @@ const REQUIRED_ARTIFACTS = [
   INDEX_OUTPUT_PATH,
 ];
 
+// Keys that record WHEN a bake or fetch ran, not WHAT was observed. Every bake
+// boots a fresh server with an empty cache, so these differ on every run; hashing
+// them made the scheduled deploy-skip impossible to trigger.
+const BAKE_STAMP_KEYS = new Set(["generatedAt", "updatedAt", "fetchedAt", "serverNow", "builtAt", "timeSignal"]);
+function stripBakeStamps(value) {
+  if (Array.isArray(value)) return value.map(stripBakeStamps);
+  if (!value || typeof value !== "object") return value;
+  const out = {};
+  for (const [k, v] of Object.entries(value)) if (!BAKE_STAMP_KEYS.has(k)) out[k] = stripBakeStamps(v);
+  return out;
+}
+
 /**
  * Deterministic content hash of the baked snapshot + GIS layer digests + commit SHA.
- * Volatile per-run timestamps (generatedAt, timeSignal, and source.generatedAt when
- * equal to the bake's generatedAt) are excluded so an unchanged scheduled re-bake
- * produces the same hash and lets CI skip a redundant Cloudflare Pages deploy.
+ * Bake/fetch stamps are removed at every depth, so an unchanged scheduled re-bake
+ * produces the same hash and CI can skip a redundant deploy; any change to an
+ * observation, a layer, or the commit changes it.
  */
 export function computeSnapshotHash(parsedPayload, layerDigests = {}, commitSha = "") {
-  const normalizedSources = Array.isArray(parsedPayload?.sources)
-    ? parsedPayload.sources.map(({ generatedAt: _g, ...rest }) => rest)
-    : [];
   const canonical = {
     commitSha: String(commitSha || ""),
-    payload: {
-      ...parsedPayload,
-      generatedAt: null,
-      timeSignal: null,
-      sources: normalizedSources,
-    },
-    layers: Object.keys(layerDigests)
-      .sort()
-      .map((k) => [k, layerDigests[k]]),
+    payload: stripBakeStamps(parsedPayload || {}),
+    layers: Object.keys(layerDigests).sort().map((k) => [k, layerDigests[k]]),
   };
   return createHash("sha256").update(JSON.stringify(canonical)).digest("hex");
 }
@@ -289,6 +292,8 @@ async function main() {
   process.exit(exitCode);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// realpath both sides: a symlinked invocation (/tmp -> /private/tmp on macOS)
+// must still build, never exit 0 having written nothing.
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   main();
 }

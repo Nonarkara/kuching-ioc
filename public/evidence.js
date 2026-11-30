@@ -57,6 +57,16 @@ export function nrebObservationTime(value) {
   return local.getTime() - 8 * 3600000;
 }
 
+// Compact display only; preserve the unmodified source string in the tooltip.
+export function compactNrebObservation(value, lang = 'en') {
+  const time = nrebObservationTime(value);
+  if (time === null) return value || '';
+  return new Intl.DateTimeFormat({ en: 'en-GB', ms: 'ms-MY', zh: 'zh-CN' }[lang] || 'en-GB', {
+    timeZone: 'Asia/Kuching', day: 'numeric', month: 'short', year: 'numeric',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).format(time) + ' MYT';
+}
+
 export function nrebFreshness(reading, at, lang = 'en') {
   const observed = nrebObservationTime(reading?.takenAt);
   const minutes = observed == null ? null : Math.floor((at - observed) / 60000);

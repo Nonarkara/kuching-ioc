@@ -49,7 +49,7 @@ const { anchorHourIndex } = await import(`./open-meteo-anchor.js?v=${encodeURICo
 const { windowComplete, seriesContinuous, observationWindow, metricFreshness: readingFreshness } = await import(`./climate-validate.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const metricFreshness = (p, id, fallback) => readingFreshness(p, id, fallback, Date.now());
 const { PIPELINE, DICTIONARY, RECIPES, OMISSIONS, SYSTEM_BLUEPRINT, buildRecord, DICT_SOURCE_IDS } = await import(`./research-data.js?v=${encodeURIComponent(__ASSET_VER__)}`);
-const { evidenceText, localityEvidence, waterEvidence, dictionaryArtifact, nrebFreshness, FUNNEL, RESEARCH_REFERENCES } = await import(`./evidence.js?v=${encodeURIComponent(__ASSET_VER__)}`);
+const { evidenceText, localityEvidence, waterEvidence, dictionaryArtifact, nrebFreshness, compactNrebObservation, FUNNEL, RESEARCH_REFERENCES } = await import(`./evidence.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { openResearchTools } = await import(`./research-tools.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { researchText } = await import(`./research-catalog.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { padawanResearchContext } = await import(`./research-selection.js?v=${encodeURIComponent(__ASSET_VER__)}`);
@@ -6351,7 +6351,8 @@ function renderHazeCard(haze) {
   const a = hazeAdvice(haze.band, state.lang);
   if (!a) { card.hidden = true; return; }
   const ui = a.ui;
-  const when = haze.takenAt ? ` · ${escapeHtml(haze.takenAt)}` : "";
+  const when = haze.takenAt ? `<span class="hc-observation" title="${escapeHtml(haze.takenAt)}">${escapeHtml(compactNrebObservation(haze.takenAt, state.lang))}</span>` : "";
+  const source = haze.url ? `<a href="${safeUrl(haze.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(haze.source)} ↗</a>` : escapeHtml(haze.source);
   const others = haze.local.filter((s) => s.name !== "KUCHING").map((s) => `${escapeHtml(s.name.replace(" (MCAQM)", ""))} <strong>${s.api}</strong>`).join(" · ");
   card.hidden = false;
   card.dataset.level = haze.band.level;
@@ -6359,7 +6360,7 @@ function renderHazeCard(haze) {
   card.innerHTML = `
     <div class="hc-head"><span class="hc-kicker">${escapeHtml(ui.title)}</span><button type="button" class="hc-close" aria-label="${escapeHtml(ui.hide)}">✕</button></div>
     <div class="hc-reading"><span class="hc-swatch" aria-hidden="true"></span><strong class="hc-api">${haze.api}</strong><span class="hc-band">${escapeHtml(a.label)} · ${escapeHtml(haze.station)}</span></div>
-    <div class="hc-source">${escapeHtml(haze.tier === "official" ? `${ui.official} · ${haze.source}` : ui.model)}${when}${haze.url ? ` · <a href="${safeUrl(haze.url)}" target="_blank" rel="noopener noreferrer">NREB ↗</a>` : ""}</div>
+    <div class="hc-source">${haze.tier === "official" ? `${escapeHtml(ui.official)} · ${source}` : escapeHtml(ui.model)}${when}</div>
     ${others ? `<div class="hc-others">${others}</div>` : ""}
     <details class="hc-more"${matchMedia("(max-width: 720px)").matches ? "" : " open"}><summary>${escapeHtml(a.publicHead)}</summary>
     <div class="hc-group"><span class="hc-label">${escapeHtml(a.publicHead)}</span><ul>${a.public.map((x) => `<li>${escapeHtml(x)}</li>`).join("")}</ul></div>

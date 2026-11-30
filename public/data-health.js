@@ -1,5 +1,6 @@
 // UI coverage checks are not a flood model or an agency freshness standard.
 import { malaysiaTime } from './met-weather.js';
+import { nrebObservationTime } from './evidence.js';
 
 // Source keys that data-health.js directly evaluates (river gauges + official warnings).
 export const HEALTH_SOURCE_KEYS = Object.freeze(['did-ihydro', 'official-warnings']);
@@ -59,6 +60,10 @@ export function buildHealthPayload(payload = {}, { buildId = null, bakedAt = nul
     'open-meteo-weather': myt(payload.climate?.weather?.observedAt),
     'open-meteo-air': myt(payload.climate?.air?.observedAt),
     'did-ihydro': latestStation(payload.infobanjir?.stations),
+    'nreb-api': (() => {
+      const time = nrebObservationTime(payload.nrebApi?.takenAt);
+      return time === null ? null : new Date(time).toISOString();
+    })(),
   };
   const fetchedById = {
     'open-meteo-weather': payload.climate?.weather?.updatedAt,

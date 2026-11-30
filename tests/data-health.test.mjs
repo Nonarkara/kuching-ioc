@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { dataHealth, HEALTH_SOURCE_KEYS, buildHealthPayload } from '../public/data-health.js';
-import { computeSnapshotHash, writeHealthArtifact } from '../build.mjs';
+import { computeSnapshotHash, computeLayerDigest, shouldSkipScheduledDeploy, writeHealthArtifact } from '../build.mjs';
 const now = Date.parse('2026-09-25T00:00:00Z');
 const station = { focus:'padawan', waterLevelM:0, band:'normal', observedAt:'25-09-2026 08:00' };
 const payload = stations => ({ generatedAt:new Date(now).toISOString(), infobanjir:{stations} });
@@ -105,4 +105,32 @@ test('health.json never passes a fetch or bake time off as an observation', () =
   assert.equal(by['did-ihydro'].observed_at, '2026-11-29T21:15:00+08:00', 'latest station reading, not the fetch stamp');
   assert.equal(by['did-ihydro'].fetched_at, '2026-11-29T13:18:21Z');
   for (const s of Object.values(by)) assert.notEqual(s.observed_at, p.generatedAt);
+});
+
+test('real GIS fetch stamps do not change the final fingerprint; geometry does', async () => {
+  const layer = JSON.parse(await fs.readFile(new URL('../public/api/layers/drainage.json', import.meta.url), 'utf8'));
+  const rebake = structuredClone(layer);
+  rebake.meta = { ...rebake.meta, fetchedAt: '2099-01-01T00:00:00Z' };
+  const fingerprint = fc => computeSnapshotHash({}, { drainage: computeLayerDigest(fc) }, 'same-commit');
+  assert.equal(fingerprint(layer), fingerprint(rebake));
+  rebake.features[0].geometry.coordinates = [0, 0];
+  assert.notEqual(fingerprint(layer), fingerprint(rebake));
+});
+
+test('identical scheduled bakes cannot keep expired retrieval receipts online', () => {
+  const hash = 'a'.repeat(64), next = { snapshot_hash: hash };
+  const now = Date.parse('2026-11-30T10:00:00Z');
+  const live = minutes => ({ snapshot_hash: hash, baked_at: new Date(now - minutes * 60000).toISOString() });
+  assert.equal(shouldSkipScheduledDeploy('schedule', next, live(30), now), true);
+  for (const minutes of [-1, 60, 240]) assert.equal(shouldSkipScheduledDeploy('schedule', next, live(minutes), now), false);
+  assert.equal(shouldSkipScheduledDeploy('push', next, live(30), now), false);
+  assert.equal(shouldSkipScheduledDeploy('schedule', next, {}, now), false);
+  assert.equal(shouldSkipScheduledDeploy('schedule', next, { ...live(30), snapshot_hash: 'b'.repeat(64) }, now), false);
+});
+
+test('NREB health preserves the observation independently of retrieval', () => {
+  const source = { takenAt: '25 October 2026, Sunday 10:00 P.M.', fetchedAt: '2026-10-26T01:00:00Z' };
+  const health = buildHealthPayload({ nrebApi: source, sources: [{ id: 'nreb-api', status: 'live' }] });
+  assert.equal(health.sources[0].observed_at, '2026-10-25T14:00:00.000Z');
+  assert.equal(health.sources[0].fetched_at, source.fetchedAt);
 });

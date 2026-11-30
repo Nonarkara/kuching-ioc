@@ -30,6 +30,8 @@ Verified live security headers: CSP with hashed inline scripts, frame-ancestors/
 
 ## Validation and release
 
-206/206 Node tests pass. Final spatial receipt and deployed build verification are recorded in the release follow-up. Baseline is not hand-edited. Existing 26-width sweep covers the closed board; expanded controls and haze receive the separate browser checks above.
+206/206 Node tests pass. The measurement tool re-recorded all 26 widths and retained eight existing justified finding types; it dropped three stale reasons for hidden language badges, ground-pulse totals and map-header content. No new exception was added. Portable floor: 26 populated boards, no overflow/overlap. Baseline is not hand-edited. Existing sweep covers the closed board; expanded controls and haze receive the separate browser checks above.
+
+First production verification: CI run `46344900148` passed and live build/health both reported `232fb58c74f82cb6d7e5899573dbfcce`. NREB reported observation `2026-11-30T00:00:00.000Z` independently of retrieval `2026-11-30T03:10:08.260Z`; 41 source records. Final instrument/baseline release is verified in the completion handoff.
 
 PR #10 is already represented on main. No other agent branch is force-pushed or deleted; logo PR #7 remains outside this repair.

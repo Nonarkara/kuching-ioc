@@ -87,6 +87,13 @@
   }
 
   function visible(el, win) {
+    // LOCAL PATCH: closed details can retain descendant layout rectangles in
+    // Chromium. Only the first summary (and its children) is actually painted.
+    for (var ancestor = el.parentElement; ancestor; ancestor = ancestor.parentElement) {
+      if (ancestor.tagName !== "DETAILS" || ancestor.open) continue;
+      var summary = Array.prototype.find.call(ancestor.children, function (child) { return child.tagName === "SUMMARY"; });
+      if (!summary || !summary.contains(el)) return false;
+    }
     var cs = win.getComputedStyle(el);
     if (cs.display === "none" || cs.visibility === "hidden") return false;
     if (Number(cs.opacity) < 0.15) return false;

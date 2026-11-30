@@ -10,6 +10,7 @@ Scope: verify the agents' health/deployment/404/phone work at `0258c01`, repair 
 - Haze source becomes one linked source line followed by a compact localized observation with MYT. Original source timestamp stays in its tooltip. No observation is replaced by fetch time. Source text uses body type and enlarged-text tokens.
 - Phone verdict can wrap fully, rather than clipping after two lines; its type now responds to TEXT +.
 - Expanded Map layers had a 969px intrinsic width inside a 390px viewport. Constrain the details flex item and allow groups to wrap. Independent review then found shrinking ward-filter labels overlapping; those now wrap as complete content-sized buttons. Dense text controls keep 32px targets with gaps; the isolated haze close control remains 44px.
+- The strict spatial probe counted retained rectangles inside closed disclosures as painted content. A marked local visibility patch excludes closed-details content while retaining the first summary and its descendants. Two executable predicate regressions plus independent additional cases cover nested/second summaries. Existing readiness and evidence-overlap patches remain intact; no baseline exception was added.
 
 ## Spatial contract and evidence
 
@@ -29,6 +30,6 @@ Verified live security headers: CSP with hashed inline scripts, frame-ancestors/
 
 ## Validation and release
 
-204/204 Node tests pass. Final spatial receipt and deployed build verification are recorded in the release follow-up. Baseline is not hand-edited. Existing 26-width sweep covers the closed board; expanded controls and haze receive the separate browser checks above.
+206/206 Node tests pass. Final spatial receipt and deployed build verification are recorded in the release follow-up. Baseline is not hand-edited. Existing 26-width sweep covers the closed board; expanded controls and haze receive the separate browser checks above.
 
 PR #10 is already represented on main. No other agent branch is force-pushed or deleted; logo PR #7 remains outside this repair.

@@ -76,6 +76,21 @@ export function computeSnapshotHash(parsedPayload, layerDigests = {}, commitSha 
   return createHash("sha256").update(JSON.stringify(canonical)).digest("hex");
 }
 
+// Layer metadata has the same per-fetch stamps as the dashboard. Hash parsed
+// content so indentation and a successful re-fetch cannot masquerade as change.
+export function computeLayerDigest(layer) {
+  return createHash("sha256").update(JSON.stringify(stripBakeStamps(layer))).digest("hex");
+}
+
+// Even unchanged observations need a fresh retrieval receipt. Never let this
+// optimization preserve an old bake indefinitely (warnings use a 2h window).
+export function shouldSkipScheduledDeploy(event, next, live, now = Date.now()) {
+  const age = now - Date.parse(live?.baked_at);
+  return event === "schedule" && typeof next?.snapshot_hash === "string"
+    && next.snapshot_hash.length === 64 && next.snapshot_hash === live?.snapshot_hash
+    && Number.isFinite(age) && age >= 0 && age < 60 * 60 * 1000;
+}
+
 export async function writeHealthArtifact(parsedPayload, { buildId, bakedAt, snapshotHash, outputPath = HEALTH_OUTPUT_PATH } = {}) {
   const health = buildHealthPayload(parsedPayload, { buildId, bakedAt, snapshotHash });
   const tmpPath = `${outputPath}.tmp`;
@@ -219,7 +234,7 @@ async function main() {
         const tmpPath = `${path}.tmp`;
         await writeFile(tmpPath, body);
         await rename(tmpPath, path);
-        const digest = createHash("sha256").update(body).digest("hex");
+        const digest = computeLayerDigest(fc);
         console.log(`  → ${id}: ${fc.features.length} features (${(body.length / 1024).toFixed(1)} KB)`);
         return { id, features: fc.features.length, digest };
       }),

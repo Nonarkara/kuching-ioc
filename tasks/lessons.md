@@ -238,3 +238,8 @@ Per §13: the same mistake never happens twice.
 - **What went wrong:** a blanket 44px min-height made the tray tabs and footer slabs, a fixed 150px tray left a 105px window, and the spatial gate measures overlap/overflow/target size, never emptiness.
 - **Correct behaviour:** look at rendered screenshots at the owner's window sizes (1920 too) before calling a board healthy.
 - **How to recognise:** a bar much taller than its one line of text. Open: add a footer<=32px / tab row<=30px check to check-portable.mjs.
+
+## 2026-12-01 · Desktop Tools menu invisible for ~6 weeks
+- **What went wrong:** a 34px row cap used overflow:hidden on the masthead, which also clipped the absolutely positioned Tools dropdown. Every gate measured the closed board only, so the open menu was never rendered.
+- **Correct behaviour:** when a container gets overflow:hidden, check every absolutely positioned descendant (dropdowns, popovers) in its open state.
+- **How to recognise:** a control that toggles open state but nothing appears; elementFromPoint over the panel returns something else.

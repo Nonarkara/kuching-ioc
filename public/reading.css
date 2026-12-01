@@ -1306,3 +1306,19 @@ body::before { display: none !important; }
   .dashboard-shell .verdict-strip:not([data-sheet-open="true"]) .verdict-chip:not([data-tone="alert"]) { display: none; }
   .dashboard-shell .verdict-strip:not([data-sheet-open="true"]) .verdict-chips:not(:has(.verdict-chip[data-tone="alert"])) { display: none; }
 }
+
+/* Tray empties (1 Dec 2026, measured live at 1920): the radar column held only
+   a link when MetMalaysia's image host did not answer, and the delta row spent
+   a full-width line saying "First visit" / "No change". A failed radar keeps
+   its link as one line under the regime; an empty delta row is not drawn. */
+.dashboard-shell .rain-regime.rr-no-radar { grid-template-columns: minmax(0, 1fr) !important; }
+.dashboard-shell .rain-regime.rr-no-radar .rr-radar img { display: none; }
+.dashboard-shell .rain-regime.rr-no-radar .rr-radar { flex-direction: row; }
+.dashboard-shell .delta-strip[data-empty="true"] { display: none; }
+
+/* Left column priority (1 Dec 2026): the news rail's 40% basis took 334px at
+   1000px tall and squeezed the brief, cutting "Supporting directives" in half
+   at the scroll edge. The brief (what to do) outranks the headlines: it takes
+   its content height when the column allows, and the rail keeps its 168px floor
+   plus whatever remains. Short viewports still shrink the brief first. */
+.dashboard-shell .col-now .news-rail { flex: 1 1 168px; }

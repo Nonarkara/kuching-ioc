@@ -6477,6 +6477,15 @@ function renderRainRegime(payload) {
       <img src="${radarImg}?t=${Math.floor(Date.now() / 600000)}" alt="MetMalaysia radar composite, Sabah and Sarawak" loading="lazy" referrerpolicy="no-referrer">
       <span>${escapeHtml(t("metRadar"))} ↗</span>
     </a>`;
+  // MetMalaysia's radar host is often unreachable outside Malaysia, and the
+  // request can hang rather than fail. The card starts without its radar
+  // column and only grows one when a real image has arrived; the link stays.
+  el.classList.add("rr-no-radar");
+  const img = el.querySelector(".rr-radar img");
+  if (img) {
+    img.loading = "eager";
+    img.addEventListener("load", () => { if (img.naturalWidth > 0) el.classList.remove("rr-no-radar"); }, { once: true });
+  }
 }
 
 // --- Who covers this place (tray) ---------------------------------------------

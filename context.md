@@ -121,3 +121,11 @@ The board now predicts and detects change, not just reports the present.
 - Research retains the original technical material in disclosures and adds five source-to-decision stages with Taipei/W3C citations. Read method reuses the existing dialog so desktop prose is not trapped in the short tray. EN/BM/ZH new text awaits native review.
 - `measurement.js` supplies a module-local frozen clock; critical DOM structures, not text length or finally completion, control readiness. Linux CI enforces `check-portable.mjs`; font-dependent geometry remains advisory pending a reviewed Linux baseline.
 - Verification and remaining limits: `tasks/COMMUNICATION-EVIDENCE-PLAN.md`. Maps, Helvetica, source content and previous-agent attribution remain intact.
+
+## Refresh cadence (1 Dec 2026)
+GitHub's cron (`13 */4 * * *`) actually fires ~twice a day (9–15 h gaps). The M5 runs
+`scripts/refresh-pages.sh` every 2 h via launchd `com.kuching.refresh`
+(`~/Library/LaunchAgents/com.kuching.refresh.plist`, log `~/Library/Logs/kuching-refresh.log`).
+It triggers the Pages workflow only when the live `/health.json` bake is >100 min old and no
+run is in flight. Uses the local `gh` login; no secret stored. Only runs while the Mac is awake.
+Stop: `launchctl bootout gui/$(id -u)/com.kuching.refresh`.

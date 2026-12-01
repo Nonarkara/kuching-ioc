@@ -1328,3 +1328,16 @@ body::before { display: none !important; }
    its content height when the column allows, and the rail keeps its 168px floor
    plus whatever remains. Short viewports still shrink the brief first. */
 .dashboard-shell .col-now .news-rail { flex: 1 1 168px; }
+
+/* Tools menu was invisible on desktop (found 1 Dec 2026): the one-line command
+   bar capped the masthead at 34px with overflow:hidden, which also clipped the
+   absolutely-positioned Tools dropdown to that 34px. Every desktop "Tools" click
+   since October opened nothing visible. The row stays 34px (max-height); the
+   title keeps its own ellipsis; only the dropdown may now hang below it. */
+@media screen and (min-width: 1041px) {
+  .dashboard-shell .masthead { overflow: visible; }
+  .dashboard-shell .masthead .view-tools-body {
+    z-index: 1003; left: 0; right: auto; width: min(380px, calc(100vw - 16px));
+    background: var(--bg); /* --card-bg is translucent: the brief showed through */
+  }
+}

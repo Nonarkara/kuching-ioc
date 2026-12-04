@@ -1,32 +1,32 @@
 {
-  "builtAt": "2026-06-13T18:38:44.904Z",
-  "buildDurationMs": 65572,
-  "dashboardSizeKb": 270,
-  "assetVersion": "079287ece260-183739",
+  "builtAt": "2026-11-29T13:19:48.907Z",
+  "buildDurationMs": 136748,
+  "dashboardSizeKb": 356,
+  "assetVersion": "26c13fadb0d1-131732",
   "deploymentMode": "pages-static",
   "boardLabel": "SNAPSHOT BOARD",
-  "pagesUrl": "https://nonarkara.github.io/kuching-ioc/",
-  "liveUrl": "https://nonarkara-kuching-ioc-live.fly.dev/",
+  "pagesUrl": "https://kuching.nonarkara.org/",
+  "liveUrl": "https://kuching.nonarkara.org/",
   "layers": [
     {
       "id": "drainage",
       "status": "fulfilled",
-      "features": 666
+      "features": 668
     },
     {
       "id": "transit",
       "status": "fulfilled",
-      "features": 2346
+      "features": 2351
     },
     {
       "id": "land_use",
       "status": "fulfilled",
-      "features": 840
+      "features": 1096
     },
     {
       "id": "flood_risk",
       "status": "fulfilled",
-      "features": 6
+      "features": 34
     },
     {
       "id": "flood_zones",

@@ -1,20 +1,21 @@
 # Greater Kuching IOC — Secretary Goh's Super Dashboard
 
-## Live URLs
-- Static snapshot: https://kuching.nonarkara.org (Cloudflare Pages, refreshed every 6h + on push)
-- Live API server: https://nonarkara-kuching-ioc-live.fly.dev/ (Fly.io Singapore, auto-scale to 0)
+> **Code playbook:** `BEST-PRACTICES.md` in this directory — 16 cross-project code rules every codebase follows. Read on first open.
+
+## Live URL
+- Production: https://kuching.nonarkara.org (Cloudflare Pages — sole host)
 - Local dev: http://localhost:3000
 
 ## Repo
 GitHub: Nonarkara/kuching-ioc
 
 ## Stack
-Node.js 20+ (server.mjs — 3000+ line HTTP server, 15+ external APIs)
+Node.js 20+ (server.mjs — used locally + in CI `build.mjs` to bake JSON)
 Pure HTML/CSS/JS frontend — no framework, no bundler
 Leaflet 1.9.4 (map), JetBrains Mono + Manrope (Google Fonts)
-No build step for frontend — `build.mjs` only builds static JSON snapshots
+No frontend bundler — `build.mjs` boots an ephemeral server and writes `public/api/*.json`
 
-## Dev (live API mode)
+## Dev (live API mode — local only)
 ```bash
 node server.mjs      # Starts on port 3000
 # open http://localhost:3000
@@ -26,18 +27,16 @@ npm run build:static  # node build.mjs → public/api/*.json
 # Boots ephemeral server on :9876, fetches all data, writes JSON to public/api/
 ```
 
-## Deploy — Cloudflare Pages (static snapshot, primary)
+## Deploy — Cloudflare Pages (production)
 Automated via GitHub Actions on push to main.
+Custom domain: `kuching.nonarkara.org` on project `kuching-ioc`.
 ```bash
 gh workflow run "Deploy to Cloudflare Pages" -R Nonarkara/kuching-ioc
 gh run list -R Nonarkara/kuching-ioc --limit 3
 ```
 CI: `npm ci → node build.mjs → wrangler pages deploy public --project-name=kuching-ioc`
 
-## Deploy — Fly.io (live Node server, Singapore)
-```bash
-fly deploy           # Region: sin, 256MB RAM, auto-scale to 0
-```
+Fly.io was retired — do not redeploy there.
 
 ## Google Sheets Archive
 ```bash
@@ -65,6 +64,12 @@ Bounds locked: [[1.15, 109.9], [1.85, 110.7]], zoom 10–18
 Layers: CartoDB dark/light/satellite, Esri satellite, Land Use, Flood Risk, Drainage, Transit
 
 ## Notes
+- **15 October 2026 map-first design:** Civic register; variance 3, motion 2,
+  density 5. A municipal map workbench with the city visible before controls,
+  following Vignelli's transit-map hierarchy. Map dominates; 2px structural
+  boundaries, 1px separators, readable Helvetica. Preserve the source ledger,
+  all maps and panels; collapse tools rather than shrinking phone targets.
+- **25 September 2026 typography decision:** Secretary Goh explicitly requested Helvetica-style reading text. Both legacy font tokens now resolve to Helvetica Neue / Helvetica / Arial, with named Simplified Chinese fallbacks. This supersedes the former mono/display pairing. Design read: a municipal workbench whose map and clear action text lead, following the typographic clarity of the MPP staff directory and Vignelli's information hierarchy. Preserve every map, data panel and interaction; no decorative restyling.
 - See CLAUDE.md for full data sources, design rules, DO/DON'Ts.
 - 3 languages: EN / Bahasa Malaysia / Chinese.
 - Partner logos must stay visible: PMUA, depa, Axiom, ReTL, Smart City Thailand, ASCN.
@@ -110,3 +115,17 @@ The board now predicts and detects change, not just reports the present.
 ### Deferred (next increment)
 - JPS Infobanjir **rainfall** station scrape (state=SRK) alongside water level.
 - DOSM **district-level** population/income (Kuching/Padawan/Samarahan) in `loadGovStats`.
+
+### Evidence communication — 23 October 2026
+- Localities open a native evidence dialog, using directory ward codes only; no fabricated coordinates, nearest-gauge joins or citizen verification. Metrics have keyboard-accessible Why this actions.
+- Research retains the original technical material in disclosures and adds five source-to-decision stages with Taipei/W3C citations. Read method reuses the existing dialog so desktop prose is not trapped in the short tray. EN/BM/ZH new text awaits native review.
+- `measurement.js` supplies a module-local frozen clock; critical DOM structures, not text length or finally completion, control readiness. Linux CI enforces `check-portable.mjs`; font-dependent geometry remains advisory pending a reviewed Linux baseline.
+- Verification and remaining limits: `tasks/COMMUNICATION-EVIDENCE-PLAN.md`. Maps, Helvetica, source content and previous-agent attribution remain intact.
+
+## Refresh cadence (1 Dec 2026)
+GitHub's cron (`13 */4 * * *`) actually fires ~twice a day (9–15 h gaps). The M5 runs
+`scripts/refresh-pages.sh` every 2 h via launchd `com.kuching.refresh`
+(`~/Library/LaunchAgents/com.kuching.refresh.plist`, log `~/Library/Logs/kuching-refresh.log`).
+It triggers the Pages workflow only when the live `/health.json` bake is >100 min old and no
+run is in flight. Uses the local `gh` login; no secret stored. Only runs while the Mac is awake.
+Stop: `launchctl bootout gui/$(id -u)/com.kuching.refresh`.

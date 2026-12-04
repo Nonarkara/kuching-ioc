@@ -1,31 +1,60 @@
 <!doctype html>
-<html lang="en" data-theme="dark" data-view="secretary">
+<html lang="en" data-theme="light" data-view="secretary">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=079287ece260-183739" />
-    <link rel="mask-icon" href="./favicon.svg?v=079287ece260-183739" color="#00f3ff" />
-    <meta name="theme-color" content="#010203" />
+    <meta name="spatial-ready" content="data-board-ready" />
+    <link rel="icon" type="image/png" href="./assets/brand/app-icon-192.png?v=2e4723419889-125928" />
+    <link rel="apple-touch-icon" href="./assets/brand/apple-touch-icon.png?v=2e4723419889-125928" />
+    <link rel="manifest" href="./manifest.json" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Kuching IOC" />
+    <link rel="mask-icon" href="./favicon.svg?v=2e4723419889-125928" color="#1f4e79" />
+    <meta name="theme-color" content="#f6f5f2" />
     <title>Greater Kuching IOC</title>
     <meta name="description" content="Greater Kuching Intelligent Operation Center — a municipal command surface for Secretary Daniel Goh, MPP." />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-    <link rel="stylesheet" href="./styles.css?v=079287ece260-183739" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-    <script>window.__IOC_BOOT__ = {"assetVersion":"079287ece260-183739","builtAt":"2026-06-13T18:38:44.904Z","deploymentMode":"pages-static","boardLabel":"SNAPSHOT BOARD","pagesUrl":"https://nonarkara.github.io/kuching-ioc/","liveUrl":"https://nonarkara-kuching-ioc-live.fly.dev/"};</script>
+    <!-- Typography per 25 Sep 2026 decision: Helvetica + Georgia system stacks.
+         No Google Fonts request — no third-party font leak, tokens in styles.css. -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="" />
+    <link rel="stylesheet" href="./styles.css?v=2e4723419889-125928" />
+    <link rel="stylesheet" href="./brand.css?v=2e4723419889-125928" />
+    <link rel="stylesheet" href="./reading.css?v=2e4723419889-125928" />
+    <link rel="stylesheet" href="./research-tools.css?v=2e4723419889-125928" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin=""></script>
+    <script>window.__IOC_BOOT__ = {"version":"0.2.0","assetVersion":"2e4723419889-125928","builtAt":"2026-12-01T13:03:06.015Z","deploymentMode":"pages-static","boardLabel":"SNAPSHOT BOARD","pagesUrl":"https://kuching.nonarkara.org/","liveUrl":"https://kuching.nonarkara.org/"};</script>
   </head>
   <body>
     <div class="dashboard-shell">
       <header class="masthead">
         <div class="title-block">
-          <div class="eyebrow">OFFICE OF SECRETARY DANIEL GOH // MPP</div>
-          <h1 id="titleText" title="Padawan · 984 km² · 800,000 lives · 11 wards · 525 localities · the growth ring of Greater Kuching. This board is how the council stays ahead of the weather, the river, and the rooftops.">Greater Kuching Intelligent Operation Center</h1>
+          <img class="ioc-brand-mark" src="./assets/brand/colour-mark.png" width="60" height="60" alt="" />
+          <div class="eyebrow">
+            <span>OFFICE OF SECRETARY DANIEL GOH // MPP</span>
+            <span id="scopePill" class="scope-pill" data-scope="padawan">PADAWAN FOCUS</span>
+          </div>
+          <h1 id="titleText" title="Greater Kuching Intelligent Operation Center">Greater Kuching IOC</h1>
           <p id="subtitleText" class="summary-lead">In collaboration with depa, PMUA, Axiom, ReTL, Thailand Smart City Office & ASCN</p>
         </div>
+        <details id="viewTools" class="view-tools">
+          <summary id="viewToolsLabel">Tools</summary>
+          <div id="viewToolsBody" class="view-tools-body">
+        <button id="researchToolsOpen" type="button" class="ctrl-btn">Investigate</button>
         <div class="status-block">
           <div class="controls-row">
+            <div class="scope-toggle segmented-control" role="group" aria-label="Geographic scope">
+              <button class="scope-btn active" data-scope="padawan" title="Focus on MPP jurisdiction (984 km²) — Secretary Goh's 10 wards.">
+                <span class="scope-icon">🏛️</span> <span data-i18n="scopeMyWards">My Wards (Padawan)</span>
+              </button>
+              <button class="scope-btn" data-scope="greater_kuching" title="Expand to all 3 councils (MPP, MBKS, DBKU) — Greater Kuching.">
+                <span class="scope-icon">🌐</span> <span data-i18n="scopeWholeKuching">Whole Kuching</span>
+              </button>
+            </div>
+            <div class="dim-toggle segmented-control" role="group" aria-label="Map dimension">
+              <button class="dim-btn active" data-dim="2d" title="2D Leaflet view.">2D</button>
+              <button class="dim-btn" data-dim="3d" title="3D view — terrain, river, and station pins.">3D</button>
+            </div>
+            <button id="textScaleToggle" class="ctrl-btn" aria-pressed="false" title="Increase reading size for this board">TEXT +</button>
             <button id="themeToggle" class="ctrl-btn">LIGHT</button>
             <button class="lang-btn active" data-lang="en">EN</button>
             <button class="lang-btn" data-lang="ms">BM</button>
@@ -36,148 +65,220 @@
               <span id="boardRoleBadge" class="runtime-badge" data-mode="boot">BOARD //</span>
               <span id="dataModeBadge" class="runtime-badge" data-mode="boot">SYNC //</span>
             </div>
-            <div id="runtimeDetail" class="runtime-detail">Waiting for payload and snapshot metadata...</div>
+            <div id="runtimeDetail" class="runtime-detail"><span class="skeleton" style="min-width:150px"></span></div>
           </div>
           <div id="generatedAt" class="micro-badge">PAYLOAD // --</div>
           <div id="sysStatus" class="status-pill">SYS: OPERATIONAL</div>
           <div class="partner-row">
             <img src="./assets/pmua.jpeg" alt="PMUA" title="PMUA" />
             <img src="./assets/depa.jpg" alt="depa" title="depa" />
-            <img src="./assets/axiom.png" alt="Axiom" title="Axiom" />
+            <img class="axiom-on-light" src="./assets/axiom.png" alt="Axiom" title="Axiom" />
+            <img class="axiom-on-dark" src="./assets/axiom-flat.svg" alt="Axiom" title="Axiom" />
             <img src="./assets/retl.png" alt="ReTL" title="ReTL" />
             <img src="./assets/smart-city-thailand.jpg" alt="Smart City Thailand" title="Thailand Smart City Office" />
             <img src="./assets/ascn.png" alt="ASCN" title="ASEAN Smart Cities Network" />
           </div>
         </div>
+          </div>
+        </details>
       </header>
 
       <div class="ticker-bar">
-        <div class="section-stamp" data-i18n="intelRail">INTEL RAIL</div>
-        <div id="summaryLead" class="ticker-summary">Synchronising...</div>
+        <div class="section-stamp" data-i18n="intelRail">Headlines</div>
+        <div id="summaryLead" class="ticker-summary"><span class="skeleton" style="min-width:220px"></span></div>
         <div class="ticker-window">
           <div id="newsRail" class="ticker-track"></div>
         </div>
       </div>
 
-      <section id="deltaStrip" class="delta-strip" data-empty="true">
-        <div class="delta-stamp">DELTA //</div>
-        <div id="deltaSince" class="delta-since"></div>
-        <div id="deltaList" class="delta-list"></div>
-      </section>
+      <!-- HERO · verb + numbers + brief (Lopburi-style glance layer) -->
+<section id="verdictBar" class="verdict-strip" data-band="boot"></section>
 
-      <section id="metricBand" class="metric-band"></section>
+      
+
+<main class="board-grid war-room">
+        <!-- LEFT · what to do and what people say. One scroll column on desktop;
+             display:contents on phones so the stacking order is unchanged. -->
+        <div class="col-now">
       <section class="brief-strip">
         <article class="brief-card" data-tone="alert">
-          <div class="brief-kicker">ACT NOW</div>
+          <div class="brief-kicker" data-i18n="briefNow">Do this today</div>
           <div id="briefNow" class="brief-list"></div>
         </article>
-        <article class="brief-card" data-tone="watch">
-          <div class="brief-kicker">NEXT 6H</div>
+        <details class="brief-card brief-disclosure" data-tone="watch">
+          <summary class="brief-kicker" data-i18n="briefNext">Watch next 6 hours</summary>
           <div id="briefNext" class="brief-list"></div>
-        </article>
-        <article class="brief-card" data-tone="blind">
-          <div class="brief-kicker">BLIND SPOTS</div>
+        </details>
+        <details class="brief-card brief-disclosure" data-tone="blind" open>
+          <summary class="brief-kicker" data-i18n="briefBlind">Gaps in the picture</summary>
           <div id="briefBlind" class="brief-list"></div>
-        </article>
+        </details>
+        <details class="brief-card brief-disclosure">
+          <summary class="brief-kicker" data-i18n="briefEvidence">Supporting directives · original language</summary>
+          <div id="briefEvidence" class="brief-list"></div>
+        </details>
       </section>
 
-      <main class="board-grid">
+      <!-- INSIGHTS · what the data says (computed connections, not decoration) -->
+      <details id="insightsBar" class="insights-bar">
+        <summary class="brief-kicker" data-i18n="briefInsights">Connections · supporting evidence</summary>
+        <div class="insights-bar-inner"></div>
+      </details>
+
+        <aside class="panel news-rail" aria-label="What people are saying">
+          <div class="panel-head">
+            <div class="kicker" data-i18n="newsDigest">News digest</div>
+            <h2 data-i18n="newsSaying">What people are saying</h2>
+          </div>
+          <div class="panel-inner">
+            <div id="newsIntakePanel" class="sentiment-panel"></div>
+            <details class="rail-disclosure">
+              <summary class="rail-disclosure-summary"><span data-i18n="newsDigest">News digest</span><span data-i18n="newsDigestSub">headlines &amp; language lanes</span></summary>
+              <div id="newsDigest" class="news-digest rail-disclosure-body"></div>
+            </details>
+            <details class="rail-disclosure">
+              <summary class="rail-disclosure-summary"><span data-i18n="groundPulse">Ground pulse</span><span data-i18n="groundPulseSub">what the field is reporting</span></summary>
+              <div id="groundPulse" class="ground-pulse rail-disclosure-body"></div>
+            </details>
+          </div>
+        </aside>
+        </div>
+
+        <!-- CENTRE · numbers, the map, and the deeper evidence as tabs beneath it -->
+        <div class="col-map">
+      <section id="metricBand" class="metric-band"></section>
+
         <section class="panel map-panel">
+          <div class="map-entry">
+            <button id="regionalBuildings" type="button" aria-pressed="false" disabled>3D city</button>
+            <button id="assemblyFocus" type="button" disabled>Sarawak Assembly</button>
+            <details class="map-options"><summary id="mapOptionsLabel">Map layers</summary>
           <div class="panel-head map-head">
             <div class="title-wrap">
-              <div class="kicker" data-i18n="radar">Radar // Greater Kuching</div>
-              <div id="mapSummary" class="map-summary">Scanning sectors...</div>
+              <div class="kicker" id="mapKicker" data-i18n="radar">Map · Greater Kuching</div>
+              <div id="mapSummary" class="map-summary"><span class="skeleton" style="min-width:260px"></span></div>
+            </div>
+            <div class="map-scope-switcher segmented-control" role="group" aria-label="Command Scope">
+              <button type="button" class="scope-btn map-scope-btn active" data-scope="padawan" title="Focus on MPP jurisdiction (984 km²) — Secretary Goh's 10 wards.">
+                <span class="scope-icon">🏛️</span>
+                <span class="scope-label" data-i18n="scopeMyWards">My Wards (Padawan)</span>
+              </button>
+              <button type="button" class="scope-btn map-scope-btn" data-scope="greater_kuching" title="Expand to all 3 councils (MPP, MBKS, DBKU) — Greater Kuching.">
+                <span class="scope-icon">🌐</span>
+                <span class="scope-label" data-i18n="scopeWholeKuching">Whole Kuching</span>
+              </button>
             </div>
             <div class="map-controls">
               <div id="layerToggle" class="segmented-control"></div>
-              <div id="focusToggle" class="segmented-control"></div>
+              <button id="heroMapToggleBtn" type="button" class="ctrl-btn hero-map-toggle" title="Toggle full height hero map">
+                <span class="hero-icon">⤢</span> <span class="hero-label" data-i18n="heroMapToggle">Hero Map</span>
+              </button>
             </div>
           </div>
-          <div class="map-frame">
-            <div id="mapCanvas" class="map-canvas"></div>
-            <div class="map-vignette" aria-hidden="true"></div>
-            <div class="map-scan-grid" aria-hidden="true"></div>
-            <div class="map-reticle" aria-hidden="true">
-              <span class="map-reticle-tl"></span>
-              <span class="map-reticle-br"></span>
+          <div id="wardCategoryBar" class="ward-category-bar" role="toolbar" aria-label="Filter Padawan Wards by Category"></div>
+          <div class="building-tools">
+            <details id="regionalEvidence">
+              <summary id="regionalEvidenceTitle">About this city model</summary>
+              <p id="regionalEvidenceText"></p>
+              <a id="regionalManifest" href="./data/buildings/greater-kuching/manifest.json" target="_blank" rel="noopener">Coverage &amp; methods</a>
+            </details>
+            <div class="building-buttons">
+              <button id="buildingsToggle" type="button" aria-pressed="false" disabled>3D buildings · pilot</button>
+              <button id="buildingsFocus" type="button" disabled>Focus pilot</button>
+              <a id="arnisDownload" href="./data/buildings/kota-padawan-arnis.zip" download>Download Arnis world</a>
             </div>
+            <p id="buildingsStatus" role="status" aria-live="polite"></p>
+            <details id="buildingsDetails">
+              <summary data-i18n="buildingsEvidence">Buildings · coverage &amp; sources</summary>
+              <p id="arnisWorldNote"></p>
+              <p id="buildingsDataDates"></p>
+              <p data-i18n="buildingsCoverage">Pilot only, not all Padawan. Footprints may be incomplete; default 6 m heights are estimates. No flood-depth simulation.</p>
+              <a href="./data/buildings/manifest.json" target="_blank" rel="noopener" data-i18n="buildingsManifest">Building data manifest</a>
+              <a href="./data/buildings/world-manifest.json" target="_blank" rel="noopener" data-i18n="arnisManifest">Arnis world manifest</a>
+            </details>
+            <p id="buildingSelection" hidden></p>
+            <a id="buildingsAttribution" href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noopener">© OpenStreetMap contributors, Overture Maps Foundation</a>
+          </div>
+            </details>
+          </div>
+          <p id="regionalStatus" class="regional-status" role="status" aria-live="polite"></p>
+          <p id="regionalSelection" class="regional-selection" hidden></p>
+          <div class="map-frame" data-dim="2d">
+            <div id="mapCanvas" class="map-canvas"></div>
+            <div id="map3d" class="map-3d"></div>
             <div class="map-compass" aria-hidden="true">
               <span class="map-compass-label">N</span>
             </div>
-            <div class="radar-scan"></div>
+            <div id="alphaEarthSlider" class="alphaearth-slider-container" hidden>
+              <div class="ae-slider-label">URBAN GROWTH <span id="aeSliderYear">2024</span></div>
+              <input type="range" id="aeTimeSlider" min="0" max="1" step="1" value="1" />
+              <div class="ae-slider-ticks" id="aeSliderTicks"></div>
+            </div>
+            <!-- The Catchment Story — click a gauge, get the argument, not the materials.
+                 Corner overlay inside the map (never a full-width bar across it). -->
+            <aside id="catchmentStory" class="catchment-story" role="dialog" aria-label="Catchment risk" hidden></aside>
           </div>
           <footer class="map-footer">
+            <a id="regionalAttribution" class="regional-attribution" href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noopener" hidden>© OpenStreetMap contributors · Overture Maps Foundation</a>
             <div id="mapLegend" class="map-legend"></div>
             <div id="jurisdictionCards" class="jurisdiction-cards"></div>
             <div id="watchpointList" class="watchpoint-list"></div>
           </footer>
         </section>
 
-        <aside class="panel side-panel situation-rail">
-          <div class="panel-inner">
-            <div id="postureBlock" class="posture-block"></div>
-
-            <section id="wardBrief" class="ward-brief" data-active="false" hidden></section>
-
-            <div class="section-group">
-              <div class="section-label" data-i18n="forecast">FORECAST // TIMESFM</div>
-              <div id="forecastRail" class="forecast-rail"></div>
+          <section class="deep-tray" aria-label="Outlook, growth, localities and sources">
+            <div class="tray-tabs">
+              <div class="tray-tablist" role="tablist">
+              <button type="button" role="tab" class="tray-tab" data-pane="outlook" aria-selected="true" data-i18n="trayOutlook">Outlook · 14 days</button>
+              <button type="button" role="tab" class="tray-tab" data-pane="growth" aria-selected="false" data-i18n="trayGrowth">Growth vs drains</button>
+              <button type="button" role="tab" class="tray-tab" data-pane="localities" aria-selected="false" data-i18n="trayLocalities">525 localities</button>
+              <button type="button" role="tab" class="tray-tab" data-pane="economy" aria-selected="false" data-i18n="trayEconomy">Economy · pulse</button>
+              <button type="button" role="tab" class="tray-tab" data-pane="coverage" aria-selected="false" data-i18n="trayCoverage">Who covers</button>
+              <button type="button" role="tab" class="tray-tab" data-pane="sources" aria-selected="false" data-i18n="traySources">Sources</button>
+              <button type="button" role="tab" class="tray-tab" data-pane="research" aria-selected="false" data-i18n="trayResearch">Research</button>
+              </div>
+              <button type="button" id="trayCollapseBtn" class="tray-collapse-btn" aria-label="Toggle evidence tray" title="Collapse or expand evidence tray">
+                <span class="collapse-icon">▾</span>
+              </button>
             </div>
+            <div class="tray-pane" role="tabpanel" data-pane="outlook">
+      <section id="rainRegime" class="rain-regime" aria-live="polite"></section>
+      <section id="hazeSource" class="haze-source" aria-live="polite"></section>
+      <section id="tidePanel" class="tide-panel"></section>
+      <section id="deltaStrip" class="delta-strip" data-empty="true">
+        <div class="delta-stamp">DELTA //</div>
+        <div id="deltaSince" class="delta-since"></div>
+        <div id="deltaList" class="delta-list"></div>
+      </section>
+      <div class="zone-head" data-zone="2">
+        <span class="zone-num">02</span>
+        <span class="zone-q" data-i18n="zone2">What's coming?</span>
+        <span class="zone-sub" data-i18n="zone2Sub">14-day outlook · rain-to-river cascade</span>
+      </div>
+      <section class="outlook-grid">
+        <div class="panel outlook-panel">
+          <div id="cascadePanel" class="cascade-panel"></div>
+        </div>
+        <div class="panel outlook-panel">
+          <div class="section-label" data-i18n="forecast">14 days ahead</div>
+          <div id="forecastRail" class="forecast-rail"></div>
+          <div class="section-label" data-i18n="riverDischarge">River flow forecast</div>
+          <div id="floodForecast" class="flood-forecast"></div>
+        </div>
+      </section>
 
-            <div class="section-group">
-              <div class="section-label" data-i18n="directives">DIRECTIVES</div>
-              <div id="operationList" class="operation-list"></div>
             </div>
-
-            <div class="section-group">
-              <div class="section-label" data-i18n="citizenReports">CITIZEN REPORTS // FIELD INTEL</div>
-              <div id="citizenReports" class="citizen-reports"></div>
+            <div class="tray-pane" role="tabpanel" data-pane="growth" hidden>
+      <div class="zone-head" data-zone="5">
+        <span class="zone-num">05</span>
+        <span class="zone-q" data-i18n="zone5">Is the city outrunning its drains?</span>
+        <span class="zone-sub" data-i18n="zone5Sub">Satellite growth 2017&ndash;2024 · impervious surface · 525 localities</span>
+      </div>
+      <section class="panel growth-panel">
+        <div id="growthStory" class="growth-story"></div>
+      </section>
             </div>
-
-            <div class="section-group">
-              <div class="section-label">ENVIRONMENT</div>
-              <div id="signalCards" class="signal-cards"></div>
-            </div>
-
-            <div id="officialPulse"></div>
-
-            <div class="section-group">
-              <div class="section-label" data-i18n="councillors">COUNCILLORS // MPP 2025–2028</div>
-              <div id="councillorPanel" class="councillor-panel"></div>
-            </div>
-
-            <div class="section-group">
-              <div class="section-label" data-i18n="floodMatrix">FLOOD RISK // AMC + TIMESFM</div>
-              <div id="floodMatrix" class="flood-matrix"></div>
-            </div>
-
-            <div class="section-group">
-              <div class="section-label">RIVER DISCHARGE</div>
-              <div id="floodForecast" class="flood-forecast"></div>
-            </div>
-
-            <div class="section-group">
-              <div class="section-label">KCH AIRSPACE</div>
-              <div id="airportStats" class="airport-panel"></div>
-            </div>
-
-            <div class="section-group">
-              <div class="section-label">NEWS DIGEST</div>
-              <div id="newsIntakePanel" class="sentiment-panel"></div>
-            </div>
-
-            <div class="section-group">
-              <div class="section-label">EVENTS // 24H</div>
-              <div id="eventsStack" class="events-stack"></div>
-            </div>
-          </div>
-        </aside>
-      </main>
-
-      <div id="clockGrid" style="display:none"></div>
-      <div id="exchangeList" style="display:none"></div>
-      <div id="trendList" style="display:none"></div>
-
+            <div class="tray-pane" role="tabpanel" data-pane="localities" hidden>
       <section class="panel locality-panel">
         <div class="panel-head">
           <div class="kicker" data-i18n="governance">MUNICIPAL GOVERNANCE</div>
@@ -188,23 +289,27 @@
         <div id="localityStatus" class="locality-status"></div>
         <div id="localityList" class="locality-list"></div>
       </section>
-
+            </div>
+            <div class="tray-pane tray-pane-lower" role="tabpanel" data-pane="economy" hidden>
+      <div class="zone-head" data-zone="4">
+        <span class="zone-num">04</span>
+        <span class="zone-q" data-i18n="zone4">What are people saying?</span>
+        <span class="zone-sub" data-i18n="zone4Sub">Press in 3 languages · ground pulse · economy</span>
+      </div>
       <section class="lower-grid">
         <section class="panel intel-panel">
           <div class="panel-head">
-            <div class="kicker">ECONOMIC INTELLIGENCE</div>
-            <h2>Economy + Ground Pulse</h2>
+            <div class="kicker">Economy + pulse</div>
+            <h2>Background signal</h2>
           </div>
-          <div id="econBand" class="econ-band"></div>
-          <div id="groundPulse" class="ground-pulse"></div>
-          <div id="newsDigest" class="news-digest"></div>
+<div id="econBand" class="econ-band"></div>
           <div id="trendsBand" class="trends-band"></div>
           <div id="bypassTracker" class="bypass-tracker"></div>
         </section>
         <section class="panel qualitative-panel">
           <div class="panel-head">
-            <div class="kicker">HUMAN LENS</div>
-            <h2>Scene Read</h2>
+            <div class="kicker">Human read</div>
+            <h2>Scene brief</h2>
           </div>
           <div class="qualitative-body">
             <div id="qualHero" class="qual-hero"></div>
@@ -228,6 +333,13 @@
             </section>
           </div>
         </section>
+      </section>
+
+            </div>
+            <div class="tray-pane" role="tabpanel" data-pane="coverage" hidden>
+      <section id="coveragePanel" class="coverage-panel"></section>
+            </div>
+            <div class="tray-pane" role="tabpanel" data-pane="sources" hidden>
         <section class="panel source-panel">
           <div class="panel-head">
             <div class="kicker" data-i18n="groundTruth">Ground Truth</div>
@@ -236,19 +348,94 @@
           <div id="sourceMatrix" class="source-matrix"></div>
           <div id="sourceList" class="source-list"></div>
         </section>
-      </section>
-
-      <div id="telemetryStrip" class="telemetry-strip" aria-hidden="true"></div>
-
-      <footer class="bottom-bar">
-        <span>KCH-IOC // V3.0</span>
-        <div style="display:flex;align-items:center;gap:8px;">
-          <button type="button" id="helpHint" class="help-hint" title="Keyboard shortcuts &amp; legend"><kbd>?</kbd> KEYS</button>
-          <button id="exportSitrep" class="action-btn" data-i18n="commandExport">COMMAND EXPORT</button>
+            </div>
+            <div class="tray-pane" role="tabpanel" data-pane="research" hidden>
+        <section class="panel research-panel">
+          <div class="panel-head">
+            <div class="kicker" data-i18n="researchKicker">Blueprint</div>
+            <h2 data-i18n="researchTitle">How this board is built</h2>
+          </div>
+          <div id="researchPanel" class="research-panel-body"></div>
+        </section>
+            </div>
+          </section>
         </div>
+
+        <aside class="panel side-panel situation-rail">
+          <div class="panel-inner">
+            <div id="floodActionCard" class="flood-action-card" data-band="normal"></div>
+            <div id="hydroGaugePanel" class="hydro-gauge-panel"></div>
+
+            <div class="section-group">
+              <div class="section-label" data-i18n="wardRisk">Wards most exposed</div>
+              <div id="wardRiskPanel" class="ward-risk-panel"></div>
+            </div>
+
+            <div id="postureBlock" class="posture-block"></div>
+
+            <section id="wardBrief" class="ward-brief" data-active="false" hidden></section>
+
+            <div class="section-group">
+              <div class="section-label" data-i18n="directives">What to do</div>
+              <div id="operationList" class="operation-list"></div>
+            </div>
+
+            <details class="rail-disclosure">
+              <summary class="rail-disclosure-summary"><span data-i18n="waterRelief">Water supply &amp; relief centres</span><span data-i18n="waterReliefSub">Batu Kitang intake · DID gauges · JKM</span></summary>
+              <div id="waterSupply" class="water-supply rail-disclosure-body"></div>
+            </details>
+
+            <details class="rail-disclosure">
+              <summary class="rail-disclosure-summary"><span data-i18n="citizenReports">Citizen reports</span><span data-i18n="citizenReportsSub">field reports &amp; work orders</span></summary>
+              <div id="citizenReports" class="citizen-reports rail-disclosure-body"></div>
+            </details>
+
+            <details class="rail-disclosure">
+              <summary class="rail-disclosure-summary"><span data-i18n="environment">Environment right now</span><span data-i18n="environmentSub">weather, air &amp; ground signals</span></summary>
+              <div id="signalCards" class="signal-cards rail-disclosure-body"></div>
+            </details>
+
+            <details class="rail-disclosure">
+              <summary class="rail-disclosure-summary"><span data-i18n="officialDataPulse">Official data pulse</span><span data-i18n="officialDataPulseSub">agency updates &amp; provenance</span></summary>
+              <div id="officialPulse" class="rail-disclosure-body"></div>
+            </details>
+
+            <details class="rail-disclosure">
+              <summary class="rail-disclosure-summary"><span data-i18n="mppServices">MPP Council Services</span><span data-i18n="mppServicesSub">contractors, refuse, Talikhidmat</span></summary>
+              <div id="mppServicesDirectory" class="mpp-services-directory rail-disclosure-body"></div>
+            </details>
+
+            <!-- Secondary detail — collapsed so the eye hits act / gauges / wards first. -->
+            <details class="rail-more">
+              <summary class="rail-more-summary" data-i18n="moreDetail">More detail · councillors, stations, flights</summary>
+              <div class="section-group">
+                <div class="section-label" data-i18n="councillors">Who to call · MPP councillors</div>
+                <div id="councillorPanel" class="councillor-panel"></div>
+              </div>
+              <div class="section-group">
+                <div class="section-label" data-i18n="floodMatrix">Flood outlook by station</div>
+                <div id="floodMatrix" class="flood-matrix"></div>
+              </div>
+              <div class="section-group">
+                <div class="section-label" data-i18n="kchAirspace">Flights near KCH</div>
+                <div id="airportStats" class="airport-panel"></div>
+              </div>
+              <div class="section-group">
+                <div class="section-label" data-i18n="events24h">What changed in 24h</div>
+                <div id="eventsStack" class="events-stack"></div>
+              </div>
+            </details>
+          </div>
+        </aside>
+      </main>
+
+<footer class="bottom-bar">
+        <div id="telemetryStrip" class="telemetry-strip" aria-hidden="true"></div>
+        <span class="bottom-disclaimer" data-i18n="bottomDisclaimer" title="This dashboard shows what the data knows. It does not send crews, acknowledge assignments, or replace the council and agency channels that do.">Decision support, not dispatch · task marks stay in this browser</span>
+        <button type="button" id="helpHint" class="help-hint" title="Keyboard shortcuts &amp; legend"><kbd>?</kbd> KEYS</button>
+        <button id="exportSitrep" class="action-btn" data-i18n="commandExport">SHARE BRIEF</button>
       </footer>
     </div>
-    <canvas id="connectorCanvas" class="connector-canvas" aria-hidden="true"></canvas>
     <div id="exportToast" class="export-toast" hidden></div>
     <div id="helpOverlay" class="help-overlay" hidden>
       <div class="help-overlay-card" role="dialog" aria-labelledby="helpTitle" aria-modal="true">
@@ -292,23 +479,26 @@
         </footer>
       </div>
     </div>
-    <script src="./app.js?v=079287ece260-183739" type="module"></script>
+    <script src="./app.js?v=2e4723419889-125928" type="module"></script>
+    <script src="./web-app.js?v=2e4723419889-125928" type="module"></script>
 
-  <!-- NON visitor tracker — fire-and-forget, no cookies -->
-  <script>
-  (function(){
-    if(sessionStorage.getItem('non_v'))return;
-    sessionStorage.setItem('non_v','1');
-    var SH='https://script.google.com/macros/s/AKfycbwzTwBNOseKkvkkjD-LH6B3GWrsFcwS6MTDbn7W5eb3zHxA-swtlHYuwJ3w5PAVXDhU7Q/exec';
-    var b={dashboard:'KUCHING',hostname:location.hostname,page:location.href,
-      referrer:document.referrer||'Direct',userAgent:navigator.userAgent,
-      language:navigator.language,screen:screen.width+'x'+screen.height,
-      timezone:Intl.DateTimeFormat().resolvedOptions().timeZone};
-    function send(p){fetch(SH,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(p)}).catch(function(){});}
-    fetch('https://ipapi.co/json/').then(function(r){return r.json();}).then(function(d){
-      b.ip=d.ip;b.country=d.country_name;b.region=d.region;b.city=d.city;send(b);
-    }).catch(function(){send(b);});
-  })();
-  </script>
+    <!-- Visitor beacon: off unless VISITOR_BEACON_URL is set at build time.
+         When set, ipwho.is sees the visitor IP and the operator's sheet gets
+         ip/country/region/city. Unset (the default) makes no external call.
+         Failures are swallowed; the board never waits on a third party. -->
+    <script>(function(){
+      var SH="";
+      if(!SH)return;
+      try{
+        var b={ua:navigator.userAgent,lang:navigator.language,
+          screen:(screen.width||0)+'x'+(screen.height||0),
+          tz:Intl.DateTimeFormat().resolvedOptions().timeZone||''};
+        function send(p){fetch(SH,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(p)}).catch(function(){});}
+        fetch('https://ipwho.is/',{signal:AbortSignal.timeout(4000)})
+          .then(function(r){return r.json();})
+          .then(function(d){b.ip=d.ip||'';b.country=d.country||'';b.region=d.region||'';b.city=d.city||'';send(b);})
+          .catch(function(){send(b);});
+      }catch(e){/* visitor beacon is best-effort */}
+    })();</script>
   </body>
 </html>

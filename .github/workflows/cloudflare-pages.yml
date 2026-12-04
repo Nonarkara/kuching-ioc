@@ -3,24 +3,111 @@ name: Deploy to Cloudflare Pages
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
+  schedule:
+    # Audit #2: production serves a baked snapshot; without a refresh cadence
+    # gauges, warnings and AQI go stale between pushes — unacceptable during
+    # flood and haze season. GitHub Actions guarantees scheduled workflows run
+    # at most once every 5 min but de-duplicates aggressively in practice; the
+    # observed cadence is 3–5 h. Tune to that reality so the comment matches
+    # what the operator actually sees in the Actions log.
+    - cron: "13 */4 * * *"
+
+# Never run two builds/deploys at once — a push racing the cron would publish
+# two snapshots out of order.
+concurrency:
+  group: kuching-ioc-pages
+  cancel-in-progress: false
 
 permissions:
   contents: read
-  deployments: write
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 20
-      - run: npm ci || npm install
-      - run: node build.mjs
+      - run: npm ci
+      # Audit #6: tests must gate the deploy — a green test suite is the
+      # minimum acceptance threshold before bytes reach the live site.
+      - name: Run tests
+        run: node --test tests/*.test.mjs
+      # MSH (docs/MSH-LAW.md): the spatial gate. Enforced locally, receipt in CI.
+      #
+      # It used to be advisory because two runs of the same build measured
+      # different geometry. Two causes, both fixed at the source: (1) the gate
+      # declared the page settled while boot() was still between async stages
+      # and measured a skeleton; the page now says when it is ready
+      # (<meta name="spatial-ready"> + data-board-ready on <html>). (2) "N min
+      # ago" strings moved widths; under the gate's own __spatial token the
+      # board pins its clock to the snapshot build time and skips live weather
+      # self-completion. (3) The live bake changes content every run, so the gate
+      # measures a committed fixture snapshot (design/measure-fixture), not the
+      # day's news. Verified: two full sweeps 7 minutes apart agree on
+      # every finding, container, chrome and first-action value.
+      # CI is Linux; the baseline is measured on the Mac the board is designed on.
+      # Helvetica Neue does not exist on the runner, so text widths (and which
+      # clips/dead zones exist) differ by font, not by layout. A baseline is
+      # per-platform. The gate ENFORCES locally (scripts/spatial/measure-frozen.sh,
+      # exit 1 on any unjustified decision); CI records its receipt and must not
+      # block a deploy on a font it does not have.
+      - name: Spatial measurement (MSH, receipt only on Linux)
+        # The canonical instrument fails --report on any baseline mismatch (a
+        # report that cannot fail is not evidence). On Linux that is font drift,
+        # not layout, so it must not stop the job; the blocking floor is the
+        # font-independent check in the next step, which reads this receipt.
+        continue-on-error: true
+        run: scripts/spatial/measure-frozen.sh --report --json artifacts/spatial-report.json
+      - name: Enforce populated board and portable spatial safety
+        run: node scripts/spatial/check-portable.mjs artifacts/spatial-report.json
+      - name: Upload spatial receipt
+        if: always()
+        uses: actions/upload-artifact@65462800fd760344b1a7b4382951275a0abb4808 # v4
+        with:
+          name: spatial-report
+          path: artifacts/spatial-report.json
+          if-no-files-found: ignore
+      # Pull requests prove the suite. Baking and publishing stay on main,
+      # schedule, and manual dispatch so a PR cannot replace the live snapshot.
+      - name: Build snapshot
+        if: github.event_name != 'pull_request'
+        env:
+          # Optional source credentials. None are required for the dashboard to
+          # build — every loader has an honest "unavailable" fallback — but
+          # setting them upgrades specific sources to live:
+          #   FIRMS_MAP_KEY: NASA FIRMS live hotspot CSV (Sarawak/Malaysia).
+          #   AQICN_TOKEN:   WAQI mirror of DOE APIMS (Sarawak AQI).
+          #   VISITOR_BEACON_URL: Apps Script endpoint for visitor analytics
+          #                       (defaults to empty → fire-and-forget).
+          # Secrets are configured under Settings → Secrets and variables →
+          # Actions in the GitHub repository; they never enter source.
+          FIRMS_MAP_KEY: ${{ secrets.FIRMS_MAP_KEY }}
+          AQICN_TOKEN: ${{ secrets.AQICN_TOKEN }}
+          VISITOR_BEACON_URL: ${{ secrets.VISITOR_BEACON_URL }}
+        run: node build.mjs
+      - name: Compare baked snapshot hash with live health.json
+        id: snapshot_diff
+        if: github.event_name != 'pull_request'
+        run: |
+          curl -fsSL --max-time 10 https://kuching.nonarkara.org/health.json -o "$RUNNER_TEMP/live-health.json" || echo '{}' > "$RUNNER_TEMP/live-health.json"
+          node --input-type=module <<'JS'
+          import { readFileSync, appendFileSync } from 'node:fs';
+          import { shouldSkipScheduledDeploy } from './build.mjs';
+          const next = JSON.parse(readFileSync('public/health.json', 'utf8'));
+          let live;
+          try { live = JSON.parse(readFileSync(`${process.env.RUNNER_TEMP}/live-health.json`, 'utf8')); } catch { live = {}; }
+          const skip = shouldSkipScheduledDeploy(process.env.GITHUB_EVENT_NAME, next, live);
+          appendFileSync(process.env.GITHUB_OUTPUT, `skip_deploy=${skip}\n`);
+          console.log(skip ? 'Identical snapshot baked less than an hour ago; skipping.' : 'Publishing fresh snapshot and retrieval receipts.');
+          JS
       - name: Deploy to Cloudflare Pages
-        uses: cloudflare/wrangler-action@v3
+        if: github.event_name != 'pull_request' && steps.snapshot_diff.outputs.skip_deploy != 'true'
+        uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

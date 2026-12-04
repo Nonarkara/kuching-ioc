@@ -1,50 +1,90 @@
 /* === Theme Variables === */
-:root, [data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #010203;
-  --hud-bg: rgba(2, 4, 8, 0.95);
-  --cyan: #00f3ff;
-  --cyan-glow: rgba(0, 243, 255, 0.6);
-  --amber: #ffaa00;
-  --red: #ff003c;
-  --green: #00ffaa;
-  --ink: #f0f4f8;
-  --soft: #91a1b1;
-  --line: rgba(0, 243, 255, 0.2);
-  --line-strong: rgba(0, 243, 255, 0.5);
-  --font-mono: "JetBrains Mono", "Courier New", monospace;
-  --font-sans: "Manrope", "Inter", sans-serif;
-  --glow: 0 0 8px var(--cyan-glow);
-  --glow-soft: 0 0 4px var(--cyan-glow);
-  --card-bg: rgba(0, 243, 255, 0.02);
-  --card-hover: rgba(0, 243, 255, 0.06);
-  --grid-opacity: 0.25;
+/* Conservative civic register: paper default, ink text, one navy accent.
+   The old cyan-glow HUD reads as a game; the Secretary reads a document. */
+:root, [data-theme="light"] {
+  color-scheme: light;
+  --bg: #f6f5f2;
+  --hud-bg: rgba(255, 255, 255, 0.97);
+  --cyan: #1f4e79; /* civic navy — the single accent; 7.4:1 on paper */
+  --cyan-glow: rgba(31, 78, 121, 0);
+  --amber: #b45309;
+  --red: #c0392b;
+  --green: #1e7145;
+  --ink: #20242c;
+  --soft: #5a6472;
+  --line: rgba(31, 78, 121, 0.16);
+  --line-strong: rgba(31, 78, 121, 0.38);
+  --font-mono: "Helvetica Neue", Helvetica, Arial, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-sans: "Helvetica Neue", Helvetica, Arial, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-display: Georgia, "Times New Roman", "Noto Serif SC", "Songti SC", serif;
+  --glow: none;
+  --glow-soft: none;
+  --card-bg: rgba(31, 78, 121, 0.03);
+  --card-hover: rgba(31, 78, 121, 0.07);
+  --grid-opacity: 0;
+  /* One 12-part operating grid: header, strips, and war-room rails resolve
+     against the same rhythm even when their content has different weights. */
+  --grid-left: 2fr;
+  --grid-center: 7fr;
+  --grid-right: 3fr;
+  /* ponytail: aliases so late-added components don't fall back to inherited color. */
+  --text: var(--ink);
+  --border: var(--line);
+  --panel-bg: var(--hud-bg);
+  --soft-strong: var(--ink);
+  --blue: var(--cyan);
+  --font-body: var(--font-mono);
 }
 
-[data-theme="light"] {
-  color-scheme: light;
-  --bg: #f5f7fa;
-  --hud-bg: rgba(255, 255, 255, 0.95);
-  --cyan: #0077b6;
-  --cyan-glow: rgba(0, 119, 182, 0.3);
-  --amber: #e67700;
-  --red: #d00036;
-  --green: #00875a;
-  --ink: #1a1a2e;
-  --soft: #5a6a7a;
-  --line: rgba(0, 119, 182, 0.15);
-  --line-strong: rgba(0, 119, 182, 0.35);
-  --card-bg: rgba(0, 119, 182, 0.03);
-  --card-hover: rgba(0, 119, 182, 0.08);
-  --grid-opacity: 0.12;
+/* Night office: deep slate instead of black, muted steel-blue accent, no glow. */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0e1319;
+  --hud-bg: rgba(17, 23, 29, 0.95);
+  --cyan: #8fb8d6;
+  --cyan-glow: rgba(143, 184, 214, 0);
+  --amber: #e5a54b;
+  --red: #e05c6a;
+  --green: #57bd8f;
+  --ink: #e8edf2;
+  --soft: #96a3b0;
+  --line: rgba(143, 184, 214, 0.32);
+  --line-strong: rgba(143, 184, 214, 0.55);
+  --card-bg: rgba(143, 184, 214, 0.09);
+  --card-hover: rgba(143, 184, 214, 0.08);
+  --grid-opacity: 0;
+}
+  /* One 12-part operating grid: header, strips, and war-room rails resolve
+     against the same rhythm even when their content has different weights. */
+  --grid-left: 2fr;
+  --grid-center: 7fr;
+  --grid-right: 3fr;
+  /* ponytail: aliases so late-added components don't fall back to inherited color. */
+  --text: var(--ink);
+  --border: var(--line);
+  --panel-bg: var(--hud-bg);
+  --soft-strong: var(--ink);
+  --blue: var(--cyan);
+  --font-display: var(--font-sans);
+  --font-body: var(--font-mono);
 }
 
 * { box-sizing: border-box; }
 
+/* Secretary's reading preference applies to legacy hard-coded HUD faces too. */
+.dashboard-shell, .dashboard-shell *, .help-overlay, .help-overlay * {
+  font-family: var(--font-sans) !important;
+  letter-spacing: normal !important;
+  font-variant-numeric: tabular-nums;
+}
+html:lang(zh-Hans) { --font-sans:"Helvetica Neue",Helvetica,Arial,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif; }
+html:lang(zh-Hans) .dashboard-shell { line-height:1.7; }
+.masthead h1 { text-shadow:none; }
+
 html, body {
   height: 100%; margin: 0;
   background: var(--bg); color: var(--ink);
-  font-family: var(--font-mono); font-size: 11px;
+  font-family: var(--font-mono); font-size: 13px;
   overflow-x: hidden; overflow-y: auto;
   -webkit-font-smoothing: antialiased;
 }
@@ -57,49 +97,131 @@ body::before {
 }
 
 /* === Shell === */
+/* ponytail: page scrolls naturally. Prior 100vh + overflow:hidden clipped
+   locality-panel, lower-grid, telemetry-strip, and the bottom-bar (which
+   holds SHARE BRIEF + KEYS). Mobile override at ~1787 already fine. */
 .dashboard-shell {
   display: flex;
   flex-direction: column;
-  height: 100vh;
-  height: 100svh;
-  overflow: hidden;
+  min-height: 100vh;
+  min-height: 100svh;
+  overflow-x: hidden;
 }
 
 /* === Masthead === */
 .masthead {
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 4px 16px; border-bottom: 2px solid var(--line-strong);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 3px 12px; border-bottom: 1px solid var(--line-strong);
   background: var(--hud-bg); backdrop-filter: blur(12px); z-index: 100;
-  gap: 16px;
+  column-gap: 10px;
   flex: 0 0 auto;
+  min-height: 30px;
+  gap: 8px;
+}
+
+.title-block { min-width: 0; padding: 0 8px 0 0; border-right: 1px solid var(--line); display: flex; align-items: center; gap: 8px; }
+.title-block h1 {
+  font-family: var(--font-display); font-weight: 700; font-size: 13px;
+  text-transform: none; letter-spacing: 0.01em; margin: 0;
+  color: var(--cyan); text-shadow: none;
+  line-height: 1.1;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.eyebrow { display: none; }
+.summary-lead { display: none; }
+.ioc-brand-mark { display: none; }
+
+.status-block {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
   flex-wrap: nowrap;
 }
-
-.title-block { flex: 1; min-width: 0; }
-.title-block h1 {
-  font-family: var(--font-sans); font-weight: 800; font-size: 15px;
-  text-transform: uppercase; letter-spacing: 0.22em; margin: 0;
-  color: var(--cyan); text-shadow: var(--glow);
-  line-height: 1.1;
-}
-.eyebrow { font-size: 9px; letter-spacing: 0.2em; color: var(--cyan); opacity: 0.8; margin-bottom: 2px; }
-.summary-lead { font-size: 9px; color: var(--soft); margin-top: 2px; line-height: 1.4; }
-
-.status-block { display: flex; align-items: center; gap: 4px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
-.controls-row { display: flex; gap: 4px; }
+.controls-row { display: flex; gap: 3px; align-items: center; flex: 0 0 auto; }
+.runtime-meta { display: flex; gap: 4px; align-items: center; }
+#generatedAt { display: none; }
+#sysStatus { display: none; }
+.runtime-detail { display: none; }
+.runtime-badges { display: flex; gap: 3px; }
+.runtime-badge { padding: 0 6px; min-height: 18px; font-size: 9px; }
+.partner-row { display: none; }
+.partner-row { grid-area: partners; justify-self: end; }
+.controls-row { display: flex; gap: 4px; align-items: center; }
 .ctrl-btn, .lang-btn {
   background: transparent; border: 1px solid var(--line); color: var(--soft);
-  font-family: var(--font-mono); font-size: 8px; padding: 2px 8px;
+  font-family: var(--font-mono); font-size: 10px; padding: 3px 8px;
   cursor: pointer; letter-spacing: 0.1em; transition: all 0.2s;
 }
 .ctrl-btn:hover, .lang-btn:hover, .lang-btn.active { border-color: var(--cyan); color: var(--cyan); background: var(--card-bg); }
+
+/* Scope pill in the masthead eyebrow — visible at all times so the user
+   always knows whether the data they see is MPP-only or 3-council. */
+.scope-pill {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.18em;
+  padding: 2px 8px;
+  border: 1px solid currentColor;
+  background: transparent;
+  transition: color 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.scope-pill[data-scope="padawan"] {
+  color: #b48a00;
+  background: rgba(180, 138, 0, 0.10);
+}
+.scope-pill[data-scope="greater_kuching"] {
+  color: #00f3ff;
+  background: rgba(0, 243, 255, 0.10);
+}
+
+/* Scope toggle — segmented control alongside theme + language buttons.
+   Two buttons that visually lock together. Active button picks up the
+   accent colour that matches the scope pill above. */
+.scope-toggle {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.1em;
+  height: 18px;
+}
+.scope-btn {
+  background: transparent;
+  border: 0;
+  border-right: 1px solid var(--line);
+  color: var(--soft);
+  font-family: inherit;
+  font-size: inherit;
+  letter-spacing: inherit;
+  padding: 0 8px;
+  cursor: pointer;
+  transition: color 0.2s, background 0.2s;
+  white-space: nowrap;
+}
+.scope-btn:last-child { border-right: 0; }
+.scope-btn:hover { color: var(--cyan); }
+.scope-btn.active[data-scope="padawan"] {
+  color: #b48a00;
+  background: rgba(180, 138, 0, 0.18);
+  text-shadow: none;
+}
+.scope-btn.active[data-scope="greater_kuching"] {
+  color: #00f3ff;
+  background: rgba(0, 243, 255, 0.18);
+  text-shadow: none;
+}
 .micro-badge { font-size: 9px; color: var(--cyan); padding: 2px 8px; border: 1px solid var(--line); }
 .runtime-meta {
-  min-width: 260px;
-  max-width: 380px;
+  min-width: 0;
+  max-width: 260px;
   display: grid;
-  gap: 4px;
-  padding: 5px 8px;
+  gap: 3px;
+  padding: 4px 8px;
   border: 1px solid var(--line);
   background: var(--card-bg);
 }
@@ -145,18 +267,11 @@ body::before {
 .runtime-detail {
   color: var(--soft);
   font-size: 8px;
-  line-height: 1.45;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.runtime-detail strong {
-  color: var(--ink);
-  font-weight: 700;
-}
-.runtime-detail a {
-  color: var(--cyan);
-  text-decoration: none;
-  border-bottom: 1px solid transparent;
-}
-.runtime-detail a:hover { border-bottom-color: currentColor; }
 .status-pill {
   padding: 3px 10px; border: 1px solid var(--green); color: var(--green);
   font-size: 9px; background: rgba(0, 255, 170, 0.08);
@@ -167,16 +282,20 @@ body::before {
 .partner-row { display: flex; gap: 8px; align-items: center; flex-wrap: nowrap; }
 .partner-row img {
   height: 22px; width: auto; object-fit: contain;
-  background: rgba(255, 255, 255, 0.92); padding: 2px 4px; border-radius: 2px;
+  background: none; padding: 0; border: 0; border-radius: 0; box-shadow: none;
   opacity: 0.95;
   transition: opacity 0.25s, transform 0.25s;
 }
 .partner-row img:hover { opacity: 1; transform: translateY(-1px); }
-[data-theme="light"] .partner-row img { background: rgba(255, 255, 255, 1); opacity: 0.95; border: 1px solid rgba(0, 60, 110, 0.08); }
+.partner-row .axiom-on-dark { display: none; }
+[data-theme="dark"] .partner-row .axiom-on-light { display: none; }
+[data-theme="dark"] .partner-row .axiom-on-dark { display: inline; }
 
 /* === Ticker === */
 .ticker-bar {
-  display: flex; align-items: center; background: var(--hud-bg);
+  display: grid;
+  grid-template-columns: var(--grid-left) 2fr var(--grid-center);
+  align-items: center; background: var(--hud-bg);
   border-bottom: 1px solid var(--line); overflow: hidden; height: 26px;
   flex: 0 0 26px;
 }
@@ -197,11 +316,12 @@ body::before {
 
 /* === Metrics === */
 .metric-band {
-  display: grid; grid-template-columns: repeat(6, 1fr);
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 2px; background: var(--line); border-bottom: 1px solid var(--line-strong);
   flex: 0 0 auto;
 }
 .metric-card {
+  grid-column: span 2;
   background: var(--hud-bg);
   padding: 6px 8px;
   border: 1px solid transparent;
@@ -212,7 +332,7 @@ body::before {
 .metric-card:hover {
   border-color: var(--cyan);
   background: var(--card-hover);
-  box-shadow: inset 0 0 24px rgba(0,243,255,0.05);
+  box-shadow: none;
 }
 .metric-card .metric-source {
   display: flex;
@@ -223,7 +343,7 @@ body::before {
   padding-top: 4px;
   border-top: 1px dashed transparent;
   font-family: var(--font-mono);
-  font-size: 7px;
+  font-size: 8px;
   letter-spacing: 0.08em;
   color: var(--soft);
   opacity: 0;
@@ -236,22 +356,58 @@ body::before {
   max-height: 30px;
   border-top-color: var(--line);
 }
-.metric-card .metric-source .src-name { color: var(--cyan); text-shadow: 0 0 2px var(--cyan-glow); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.metric-card .metric-source .src-name { color: var(--cyan); text-shadow: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .metric-card .metric-source .src-fresh { color: var(--soft); white-space: nowrap; }
-.metric-label { font-size: 7px; color: var(--soft); text-transform: uppercase; letter-spacing: 0.05em; }
-.metric-value { font-size: 15px; font-weight: 700; color: var(--cyan); margin: 1px 0; text-shadow: var(--glow-soft); }
-.metric-unit { font-size: 8px; opacity: 0.7; }
-.metric-context { font-size: 7px; color: var(--soft); opacity: 0.9; }
-.metric-card[data-tone="warn"] .metric-value { color: var(--amber); text-shadow: 0 0 5px rgba(255,170,0,0.3); }
-.metric-card[data-tone="critical"] .metric-value { color: var(--red); }
-.metric-card[data-tone="focus"] .metric-value { color: var(--green); text-shadow: 0 0 5px rgba(0,255,170,0.3); }
+.metric-label { font-size: 10px; color: var(--soft); text-transform: uppercase; letter-spacing: 0.05em; }
+.metric-value { font-size: 18px; font-weight: 700; color: var(--cyan); margin: 1px 0; text-shadow: none; }
+.metric-unit { font-size: 10px; opacity: 0.7; }
+.metric-context { font-size: 10px; color: var(--soft); opacity: 0.9; }
 .sparkline-shell { margin-top: 2px; }
 .sparkline { width: 100%; height: 14px; display: block; }
 
 /* === Brief Strip === */
+
+/* Insights bar — 3 cross-domain sentences, three-language */
+.insights-bar {
+  border-bottom: 1px solid var(--line);
+  margin: 8px 0;
+}
+.insights-bar-inner {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: 6px 0;
+}
+.insights-bar-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 6px 8px;
+  background: var(--card-bg);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.insights-bar-text .lang-badge {
+  display: inline-block;
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  padding: 1px 4px;
+  border-radius: 2px;
+  opacity: 0.75;
+  flex-shrink: 0;
+}
+.insights-bar-en .lang-badge { background: var(--cyan); color: var(--bg); }
+.insights-bar-ms .lang-badge { background: #b45309; color: #fff; }
+.insights-bar-zh .lang-badge { background: #d2691e; color: #fff; }
+.insights-bar-label { flex-basis: 100%; }
 .brief-strip {
   display: grid;
-  grid-template-columns: 1.1fr 1fr 1fr;
+  grid-template-columns: repeat(3, 4fr);
   gap: 2px;
   background: var(--line);
   border-bottom: 1px solid var(--line-strong);
@@ -262,10 +418,7 @@ body::before {
   padding: 8px 10px;
   display: grid;
   gap: 6px;
-  background:
-    linear-gradient(135deg, rgba(255,255,255,0.02), transparent 45%),
-    linear-gradient(90deg, rgba(0, 243, 255, 0.03), transparent 75%),
-    var(--hud-bg);
+  background: var(--hud-bg);
   position: relative;
 }
 .brief-card::before {
@@ -306,35 +459,155 @@ body::before {
   letter-spacing: 0.08em;
 }
 
-/* === Board Grid (2-column: map-dominant + situation rail) === */
+/* === Board Grid — Lopburi war-room: news | map | ops ==================
+   First glance is the map. Thin human rail left, action rail right.
+   Outlook / growth / sources live in .deeper-brief below the fold. */
 .board-grid {
   display: grid;
   grid-template-columns: minmax(0, 2.4fr) minmax(300px, 1fr);
   grid-template-areas: "center situation";
-  flex: 1 0 480px;
+  height: clamp(520px, calc(100svh - 96px), 1040px);
   min-height: 480px;
   background: var(--bg);
+}
+.board-grid.war-room {
+  grid-template-columns: minmax(200px, var(--grid-left)) minmax(0, var(--grid-center)) minmax(300px, var(--grid-right));
+  grid-template-areas: "news center situation";
+  /* Subtract masthead + ticker + verdict + metrics + brief (~280px). */
+  height: clamp(520px, calc(100svh - 280px), 900px);
+  min-height: 520px;
+  border-top: 1px solid var(--line-strong);
+}
+.news-rail {
+  grid-area: news;
+  min-width: 0;
+  border-right: 0;
+}
+.news-rail .panel-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.news-rail .news-digest {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.news-rail .panel-head h2 {
+  text-transform: none;
+  letter-spacing: 0.02em;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Below-fold drawer — keeps the first screen about act / map / watch. */
+.deeper-brief {
+  border-top: 1px solid var(--line-strong);
+  background: var(--bg);
+}
+.deeper-brief-summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 14px;
+  min-height: 44px;
+  font-family: var(--font-mono);
+  border-bottom: 1px solid transparent;
+}
+.deeper-brief-summary::-webkit-details-marker { display: none; }
+.deeper-brief-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: 0.04em;
+}
+.deeper-brief-hint {
+  font-size: 10px;
+  color: var(--soft);
+  letter-spacing: 0.02em;
+}
+.deeper-brief[open] > .deeper-brief-summary {
+  border-bottom-color: var(--line);
+  color: var(--cyan);
+}
+.deeper-brief[open] > .deeper-brief-summary .deeper-brief-title { color: var(--cyan); }
+.deeper-brief .zone-head {
+  opacity: 0.85;
 }
 
 /* === Panels === */
 .panel { display: flex; flex-direction: column; border: 1px solid var(--line); background: var(--hud-bg); overflow: hidden; }
-.panel-head { padding: 6px 10px; border-bottom: 1px solid var(--line-strong); background: var(--card-bg); flex-shrink: 0; }
-.kicker { font-size: 8px; color: var(--cyan); font-weight: 700; letter-spacing: 0.1em; }
-.panel-head h2 { font-size: 11px; margin: 2px 0 0; color: var(--ink); text-transform: uppercase; letter-spacing: 0.05em; }
-.panel-inner { flex: 1; overflow-y: auto; min-height: 0; }
+.panel-head { padding: 8px 10px; border-bottom: 1px solid var(--line-strong); background: var(--card-bg); flex-shrink: 0; }
+.kicker { font-size: 10px; color: var(--cyan); font-weight: 700; letter-spacing: 0.08em; }
+.panel-head h2 { font-family: var(--font-display); font-size: 16px; margin: 2px 0 0; color: var(--ink); text-transform: none; letter-spacing: 0.01em; }
+/* The rail scrolls INSIDE the board row beside the map (the Phuket
+   operations-panel pattern). Without this the ~3,600px of rail content was
+   clipped by .panel { overflow: hidden } and unreachable on desktop. */
+.panel-inner { flex: 1; min-height: 0; overflow-y: auto; }
 .section-group { border-bottom: 1px solid var(--line); }
 .situation-rail { grid-area: situation; }
 
 /* Compact section labels (replaces kicker+h2 in sidebar) */
 .section-label {
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
   color: var(--cyan);
-  letter-spacing: 0.15em;
+  letter-spacing: 0.04em;
+  text-transform: none;
   padding: 8px 10px 4px;
   border-bottom: 1px solid var(--line);
 }
+
+/* Secondary rail drawer — keeps the first screen about action, not inventory. */
+.rail-more {
+  border-top: 1px solid var(--line);
+  margin-top: 4px;
+}
+.rail-more-summary {
+  list-style: none;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--soft);
+  letter-spacing: 0.04em;
+  padding: 10px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.rail-more-summary::-webkit-details-marker { display: none; }
+.rail-more[open] > .rail-more-summary { color: var(--cyan); border-bottom: 1px solid var(--line); }
+
+/* Read mode: operational decisions stay visible; evidence inventories open on
+   demand. Native details preserves keyboard and assistive-technology support. */
+.rail-disclosure { border-top: 1px solid var(--line); }
+.rail-disclosure-summary {
+  list-style: none;
+  cursor: pointer;
+  min-height: 46px;
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.rail-disclosure-summary::-webkit-details-marker { display: none; }
+.rail-disclosure-summary::before { content: "+"; color: var(--cyan); font-family: var(--font-mono); font-size: 15px; }
+.rail-disclosure-summary > :first-child:not(:last-child), .rail-disclosure-summary { min-width: 0; }
+.rail-disclosure-summary > span:last-child { margin-left: auto; color: var(--soft); font-size: 9px; font-weight: 400; text-align: right; }
+.rail-disclosure[open] > .rail-disclosure-summary { color: var(--cyan); border-bottom: 1px solid var(--line); }
+.rail-disclosure[open] > .rail-disclosure-summary::before { content: "−"; }
+.rail-disclosure-summary:focus-visible { outline: 2px solid var(--cyan); outline-offset: -2px; }
+.rail-disclosure-body { padding: 0 10px 10px; }
+.news-rail .rail-disclosure-body.news-digest { overflow-y: visible; }
 
 /* Posture block: the single most prominent element in the sidebar */
 .posture-block {
@@ -369,80 +642,69 @@ body::before {
 .map-panel { min-width: 0; grid-area: center; }
 .map-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 6px; }
 .title-wrap { flex: 1; }
-.map-summary { font-size: 9px; color: var(--soft); margin-top: 2px; line-height: 1.3; }
+.map-summary { font-size: 11px; color: var(--soft); margin-top: 2px; line-height: 1.3; }
 .map-controls { display: flex; gap: 6px; }
 .map-frame { position: relative; flex: 1; min-height: 0; background: #000; overflow: hidden; }
 .map-canvas { width: 100%; height: 100%; }
+
+/* === 3D digital-twin (CesiumJS) container ===
+   Overlay positioned on top of the Leaflet canvas; only visible when
+   <.map-frame data-dim="3d">. Cesium's own widget chrome is hidden
+   (baseLayerPicker, geocoder, home, etc.) so the HUD aesthetic carries
+   through. The scan-grid + vignette + reticle atmospherics remain
+   visible on top of the 3D scene. */
+.map-3d {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: #000;
+}
+.map-frame[data-dim="2d"] .map-3d { display: none !important; }
+.map-frame[data-dim="3d"] .map-canvas { display: none !important; }
+.map-frame[data-dim="3d"] .map-compass { display: none; }
+/* Cesium's own credit container is hidden via JS, but be defensive in case
+   Cesium mounts it after our CSS load. */
+.map-3d .cesium-viewer-bottom { display: none !important; }
+.map-3d .cesium-widget-credits { display: none !important; }
+
+/* === Dimension toggle (2D / 3D) === mirrors the scope toggle. Active
+   state picks the cyan accent so it reads as a system switch, not a
+   primary action. */
+.dim-toggle {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.1em;
+  height: 18px;
+}
+.dim-btn {
+  background: transparent;
+  border: 0;
+  border-right: 1px solid var(--line);
+  color: var(--soft);
+  font-family: inherit;
+  font-size: inherit;
+  letter-spacing: inherit;
+  padding: 0 8px;
+  cursor: pointer;
+  transition: color 0.2s, background 0.2s;
+  white-space: nowrap;
+}
+.dim-btn:last-child { border-right: 0; }
+.dim-btn:hover { color: var(--cyan); }
+.dim-btn.active {
+  color: #00f3ff;
+  background: rgba(0, 243, 255, 0.18);
+  text-shadow: none;
+}
 
 /* === Cinematic map atmospherics ===
    Layered on top of the Leaflet pane via pointer-events: none so they never
    block interaction. Each element is a separate concern: vignette draws the
    eye to centre, scan-grid gives a "satellite ops console" texture, corner
    brackets read as a HUD reticle, scanline simulates a passive sensor sweep. */
-.map-vignette {
-  position: absolute; inset: 0; pointer-events: none; z-index: 45;
-  background:
-    radial-gradient(ellipse at 50% 50%,
-      transparent 35%,
-      rgba(0,0,0,0.18) 78%,
-      rgba(0,0,0,0.55) 100%);
-  mix-blend-mode: multiply;
-}
-[data-theme="light"] .map-vignette { display: none; }
-
-.map-scan-grid {
-  position: absolute; inset: 0; pointer-events: none; z-index: 46;
-  background-image:
-    linear-gradient(rgba(0,243,255,0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0,243,255,0.04) 1px, transparent 1px);
-  background-size: 80px 80px;
-  opacity: 0.35;
-  mix-blend-mode: screen;
-}
-[data-theme="light"] .map-scan-grid {
-  background-image:
-    linear-gradient(rgba(0,119,182,0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0,119,182,0.06) 1px, transparent 1px);
-  mix-blend-mode: multiply;
-  opacity: 0.5;
-}
-
-/* Reticle corner brackets — small L-shaped marks at each corner. Read as a
-   targeting frame; reinforce the "this is a scope, not a slideshow" feel. */
-.map-reticle {
-  position: absolute; inset: 12px; pointer-events: none; z-index: 47;
-  /* Single element, four corner marks via box-shadow inset clip pattern. */
-}
-.map-reticle::before, .map-reticle::after,
-.map-frame .map-reticle-tl, .map-frame .map-reticle-br {
-  content: ""; position: absolute; width: 18px; height: 18px;
-  border: 1px solid var(--cyan);
-  opacity: 0.55;
-  box-shadow: 0 0 4px rgba(0,243,255,0.25);
-}
-.map-reticle::before {
-  top: 0; left: 0;
-  border-right: none; border-bottom: none;
-}
-.map-reticle::after {
-  top: 0; right: 0;
-  border-left: none; border-bottom: none;
-}
-.map-frame .map-reticle-tl {
-  bottom: 12px; left: 12px;
-  border-right: none; border-top: none;
-}
-.map-frame .map-reticle-br {
-  bottom: 12px; right: 12px;
-  border-left: none; border-top: none;
-}
-[data-theme="light"] .map-reticle::before,
-[data-theme="light"] .map-reticle::after,
-[data-theme="light"] .map-reticle-tl,
-[data-theme="light"] .map-reticle-br {
-  border-color: var(--soft); opacity: 0.4; box-shadow: none;
-}
-
 /* Compass rose — a small N indicator + bearing hashes in the upper-right
    quadrant inside the map frame. Pure visual, pointer-events: none. */
 .map-compass {
@@ -451,7 +713,7 @@ body::before {
   pointer-events: none; z-index: 48;
   font-family: var(--font-mono);
   color: var(--soft);
-  opacity: 0.55;
+  opacity: 0.28;
 }
 .map-compass::before {
   content: ""; position: absolute; inset: 4px;
@@ -469,8 +731,8 @@ body::before {
 }
 .map-compass-label {
   position: absolute; bottom: -12px; left: 50%; transform: translateX(-50%);
-  font-size: 7px; letter-spacing: 0.18em; color: var(--cyan);
-  text-shadow: 0 0 2px var(--cyan-glow);
+  font-size: 8px; letter-spacing: 0.18em; color: var(--cyan);
+  text-shadow: none;
 }
 [data-theme="light"] .map-compass { color: var(--soft-strong, #687a8c); opacity: 0.7; }
 [data-theme="light"] .map-compass::after { border-bottom-color: var(--blue, #0077b6); filter: none; }
@@ -497,7 +759,7 @@ body::before {
 .map-coord-hud.is-snapped { border-color: var(--amber); }
 .map-coord-hud.is-copied { border-color: var(--green); }
 .coord-label {
-  font-size: 7px;
+  font-size: 8px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--soft);
@@ -506,7 +768,7 @@ body::before {
 .coord-value {
   font-size: 10px;
   color: var(--cyan);
-  text-shadow: 0 0 4px var(--cyan-glow);
+  text-shadow: none;
   letter-spacing: 0.04em;
   min-width: 168px;
   white-space: nowrap;
@@ -530,16 +792,16 @@ body::before {
 .map-coord-hud.is-snapped .coord-copy:hover { background: var(--amber); color: #010203; }
 .map-coord-hud.is-copied .coord-copy { border-color: var(--green); color: var(--green); }
 
-.leaflet-container { background: #000 !important; }
+.leaflet-container { background: #1a242e !important; }
 [data-theme="light"] .leaflet-container { background: #e0e5ec !important; }
-.leaflet-tile-pane { filter: brightness(0.78) contrast(1.28) saturate(0.55) hue-rotate(-4deg); }
-[data-theme="light"] .leaflet-tile-pane { filter: contrast(1.05) saturate(0.85); }
+.leaflet-tile-pane { filter: none; }
+[data-theme="light"] .leaflet-tile-pane { filter: none; }
 
 .municipal-label span {
   background: rgba(1,2,3,0.85) !important; border: 1px solid var(--cyan) !important;
   color: var(--cyan) !important; font-family: var(--font-mono); font-weight: 700;
   padding: 3px 6px; font-size: 10px;
-  text-shadow: 0 0 5px var(--cyan-glow); box-shadow: 0 0 12px rgba(0,243,255,0.2);
+  text-shadow: none; box-shadow: 0 0 12px rgba(0,243,255,0.2);
 }
 [data-theme="light"] .municipal-label span { background: rgba(255,255,255,0.9) !important; box-shadow: 0 1px 4px rgba(0,0,0,0.15); }
 
@@ -552,13 +814,17 @@ body::before {
 
 .map-footer {
   display: flex; justify-content: space-between; align-items: center;
-  padding: 4px 10px; border-top: 1px solid var(--line); font-size: 8px; background: var(--hud-bg); flex-shrink: 0;
+  /* 8px -> 9px: the hydro band labels (Normal/Alert/Warning/Danger/Reference)
+     are operational text, not chrome, and 8px was the design-system floor
+     rather than a comfortable size. One extra pixel of footer does not cost
+     the map any height worth having. */
+  padding: 4px 10px; border-top: 1px solid var(--line); font-size: 9px; background: var(--hud-bg); flex-shrink: 0;
 }
 .map-legend { display: flex; gap: 10px; align-items: center; }
 .legend-item { display: flex; align-items: center; gap: 3px; color: var(--soft); }
-.legend-dot { width: 7px; height: 7px; border-radius: 50%; }
+.legend-dot { width: 8px; height: 8px; border-radius: 50%; }
 .watchpoint-list { display: flex; gap: 4px; flex-wrap: wrap; }
-.watchpoint-list span { padding: 1px 5px; border: 1px solid var(--line); font-size: 7px; text-transform: uppercase; color: var(--soft); }
+.watchpoint-list span { padding: 1px 5px; border: 1px solid var(--line); font-size: 8px; text-transform: uppercase; color: var(--soft); }
 
 .segmented-control { display: flex; gap: 2px; }
 .segmented-control button {
@@ -577,7 +843,7 @@ body::before {
 
 .urban-layer-tag {
   display: inline-block;
-  font-size: 7px;
+  font-size: 8px;
   padding: 1px 4px;
   border: 1px solid;
   border-radius: 2px;
@@ -658,17 +924,120 @@ body::before {
   margin-top: 2px;
 }
 
-.radar-scan {
-  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(0,243,255,0.04), transparent);
-  animation: radar-sweep 6s linear infinite; pointer-events: none; z-index: 50;
+/* === MPP Council Services Directory === */
+.mpp-services-directory {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px 10px;
 }
-[data-theme="light"] .radar-scan { background: linear-gradient(90deg, transparent, rgba(0,119,182,0.04), transparent); }
-@keyframes radar-sweep { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+.mpp-contact-card {
+  padding: 8px 10px;
+  border: 1px solid var(--line-strong);
+  background: linear-gradient(135deg, rgba(0, 243, 255, 0.06) 0%, transparent 100%);
+  position: relative;
+}
+.mpp-contact-card::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; width: 2px; height: 100%;
+  background: var(--cyan);
+  box-shadow: 0 0 8px var(--cyan-glow);
+}
+.mpp-contact-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  margin-bottom: 6px;
+  color: var(--ink);
+}
+.mpp-hq-badge {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  padding: 1px 4px;
+  border: 1px solid var(--line);
+  color: var(--cyan);
+}
+.mpp-contact-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 10px;
+  line-height: 1.5;
+  font-family: var(--font-mono);
+}
+.mpp-contact-label {
+  color: var(--soft);
+}
+.mpp-contact-link {
+  color: var(--cyan);
+  text-decoration: none;
+  font-weight: 700;
+}
+.mpp-contact-link:hover {
+  text-decoration: underline;
+}
+.mpp-contact-val {
+  color: var(--ink);
+  font-size: 9px;
+}
+.mpp-contact-officer {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px dashed var(--line);
+}
+.mpp-services-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+.mpp-service-item {
+  display: block;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  background: var(--card-bg);
+  text-decoration: none;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+.mpp-service-item:hover {
+  border-color: var(--cyan);
+  background: rgba(0, 243, 255, 0.03);
+}
+.mpp-service-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2px;
+}
+.mpp-service-badge {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  color: var(--soft);
+  text-transform: uppercase;
+}
+.mpp-service-arrow {
+  font-size: 9px;
+  color: var(--cyan);
+}
+.mpp-service-title {
+  display: block;
+  font-size: 11px;
+  color: var(--ink);
+  line-height: 1.3;
+}
+.mpp-service-desc {
+  margin: 2px 0 0;
+  font-size: 9.5px;
+  color: var(--soft);
+  line-height: 1.35;
+}
 
 /* === Sidebar Components === */
 .signal-card { padding: 8px; border: 1px solid var(--line); margin-bottom: 3px; background: var(--card-bg); }
-.signal-card strong { font-size: 9px; color: var(--cyan); text-shadow: var(--glow-soft); }
+.signal-card strong { font-size: 9px; color: var(--cyan); text-shadow: none; }
 .signal-card .val { font-size: 18px; font-weight: 800; color: var(--ink); margin: 4px 0; }
 .signal-card .meta { font-size: 8px; color: var(--soft); }
 .signal-cards, .trend-list, .operation-list { padding: 6px; display: flex; flex-direction: column; gap: 3px; }
@@ -718,7 +1087,7 @@ body::before {
 .clock-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--line); }
 .clock-card { padding: 6px 8px; background: var(--hud-bg); }
 .clock-card .country { font-size: 8px; color: var(--soft); text-transform: uppercase; }
-.clock-card .time { font-size: 13px; font-weight: 700; color: var(--cyan); text-shadow: var(--glow-soft); }
+.clock-card .time { font-size: 13px; font-weight: 700; color: var(--cyan); text-shadow: none; }
 
 /* === Exchange Rates === */
 .exchange-list { padding: 6px 8px; }
@@ -758,7 +1127,7 @@ body::before {
   flex: 1; text-align: center; padding: 6px 4px; border: 1px solid var(--line); background: var(--card-bg);
 }
 .airport-stat .stat-val { font-size: 18px; font-weight: 800; color: var(--ink); }
-.airport-stat .stat-label { font-size: 7px; color: var(--soft); text-transform: uppercase; letter-spacing: 0.05em; }
+.airport-stat .stat-label { font-size: 8px; color: var(--soft); text-transform: uppercase; letter-spacing: 0.05em; }
 .airport-stat.arrival .stat-val { color: var(--green); }
 .airport-stat.departure .stat-val { color: var(--amber); }
 
@@ -777,7 +1146,7 @@ body::before {
   padding: 1px 4px;
   border: 1px solid var(--amber);
   color: var(--amber);
-  font-size: 7px;
+  font-size: 8px;
   letter-spacing: 0.06em;
 }
 
@@ -810,7 +1179,7 @@ body::before {
 }
 .news-intake-card span {
   color: var(--soft);
-  font-size: 7px;
+  font-size: 8px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -822,7 +1191,7 @@ body::before {
   padding: 1px 5px;
   border: 1px solid var(--line-strong);
   color: var(--cyan);
-  font-size: 7px;
+  font-size: 8px;
   letter-spacing: 0.08em;
 }
 .news-intake-note {
@@ -847,7 +1216,7 @@ body::before {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 7px;
+  font-size: 8px;
   color: var(--soft);
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -933,10 +1302,10 @@ body::before {
   color: var(--cyan);
   letter-spacing: 0.02em;
   white-space: nowrap;
-  text-shadow: 0 0 5px var(--cyan-glow);
+  text-shadow: none;
 }
 .econ-pill-label {
-  font-size: 7px;
+  font-size: 8px;
   color: var(--soft);
   text-transform: uppercase;
   letter-spacing: 0.07em;
@@ -997,7 +1366,7 @@ body::before {
 }
 .news-digest-badge {
   font-family: var(--font-mono);
-  font-size: 7px;
+  font-size: 8px;
   letter-spacing: 0.06em;
   padding: 1px 4px;
   border: 1px solid var(--line-strong);
@@ -1015,7 +1384,7 @@ body::before {
 }
 .news-digest-time {
   font-family: var(--font-mono);
-  font-size: 7px;
+  font-size: 8px;
   color: var(--soft);
   white-space: nowrap;
   flex-shrink: 0;
@@ -1030,7 +1399,7 @@ body::before {
   gap: 2px;
 }
 .trends-band-head {
-  font-size: 7px;
+  font-size: 8px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--soft);
@@ -1057,11 +1426,11 @@ body::before {
 }
 .trend-row.local .trend-term {
   color: var(--cyan);
-  text-shadow: 0 0 4px var(--cyan-glow);
+  text-shadow: none;
 }
 .trend-traffic {
   font-family: var(--font-mono);
-  font-size: 7px;
+  font-size: 8px;
   color: var(--amber);
   white-space: nowrap;
 }
@@ -1084,7 +1453,7 @@ body::before {
 }
 .gp-kicker {
   font-family: var(--font-mono);
-  font-size: 7px;
+  font-size: 8px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--soft);
@@ -1093,7 +1462,7 @@ body::before {
   font-family: var(--font-mono);
   font-size: 8px;
   color: var(--ink);
-  text-shadow: 0 0 4px var(--cyan-glow);
+  text-shadow: none;
   white-space: nowrap;
 }
 .gp-lanes {
@@ -1141,7 +1510,7 @@ body::before {
   white-space: nowrap;
 }
 .gp-unit {
-  font-size: 7px;
+  font-size: 8px;
   color: var(--soft);
   margin-left: 1px;
   margin-right: 3px;
@@ -1157,7 +1526,7 @@ body::before {
 }
 .gp-delta {
   font-family: var(--font-mono);
-  font-size: 7px;
+  font-size: 8px;
   letter-spacing: 0.05em;
   padding: 1px 4px;
   border: 1px solid currentColor;
@@ -1182,7 +1551,7 @@ body::before {
 }
 .gp-trend {
   font-family: var(--font-mono);
-  font-size: 7px;
+  font-size: 8px;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--amber);
@@ -1214,7 +1583,7 @@ body::before {
   grid-row: 1 / 3;
   align-self: start;
   font-family: var(--font-mono);
-  font-size: 7px;
+  font-size: 8px;
   letter-spacing: 0.05em;
   padding: 1px 4px;
   border: 1px solid var(--line-strong);
@@ -1238,22 +1607,21 @@ body::before {
 }
 .gp-title:hover {
   color: var(--cyan);
-  text-shadow: 0 0 4px var(--cyan-glow);
+  text-shadow: none;
 }
 .gp-meta {
   font-family: var(--font-mono);
-  font-size: 7px;
+  font-size: 8px;
   color: var(--soft);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
   min-width: 0;
 }
-/* On TV, Ground Pulse replaces the older news-digest panel (same data, per-city view).
-   The headline list inside each lane is hidden on TV (would break the 3-column fit) and
-   news-digest itself is hidden — both reappear at mobile breakpoints. */
-.gp-list { display: none; }
-.intel-panel .news-digest { display: none; }
+/* Zone 4 (the conversation) shows the full press picture: per-lane headline
+   lists and the language-tabbed digest both render on desktop now. */
+.gp-list { display: block; }
+.intel-panel .news-digest { display: block; }
 
 /* === Flood Forecast (River Discharge) === */
 .flood-forecast {
@@ -1278,7 +1646,7 @@ body::before {
   font-size: 18px;
   font-weight: 700;
   color: var(--cyan);
-  text-shadow: 0 0 6px var(--cyan-glow);
+  text-shadow: none;
 }
 .flood-unit {
   font-family: var(--font-mono);
@@ -1286,6 +1654,19 @@ body::before {
   color: var(--soft);
 }
 .flood-peak-warn { color: var(--amber); }
+.flood-spark {
+  display: block;
+  width: 100%;
+  height: 36px;
+  margin: 2px 0 1px;
+}
+.flood-spark-band { fill: var(--cyan, #00f3ff); fill-opacity: 0.18; stroke: none; }
+.flood-spark-line { stroke: var(--cyan, #00f3ff); stroke-width: 1.2; }
+.flood-spark-today { stroke: var(--soft); stroke-width: 0.5; stroke-dasharray: 1 1; }
+/* Reaches are peers: one row of equal columns, never a wrap that strands one
+   reach alone on a second line (MSH absolute: no orphan row). */
+.flood-days.flood-reaches { border-top: 1px solid var(--line, #d6d2c5); padding-top: 3px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.flood-spread-wide { color: var(--amber); }
 .flood-days {
   display: flex;
   gap: 6px;
@@ -1299,7 +1680,7 @@ body::before {
 }
 .flood-day-label {
   font-family: var(--font-mono);
-  font-size: 7px;
+  font-size: 8px;
   color: var(--soft);
 }
 .flood-day-val {
@@ -1309,7 +1690,7 @@ body::before {
 }
 .flood-day-val.warn { color: var(--amber); }
 .flood-model {
-  font-size: 7px;
+  font-size: 8px;
   color: var(--soft);
   margin-top: 2px;
 }
@@ -1334,7 +1715,7 @@ body::before {
 }
 .bypass-budget {
   font-family: var(--font-mono);
-  font-size: 7px;
+  font-size: 8px;
   background: rgba(251, 191, 36, 0.15);
   color: var(--amber);
   padding: 1px 5px;
@@ -1369,12 +1750,12 @@ body::before {
 }
 .bypass-period {
   font-family: var(--font-mono);
-  font-size: 7px;
+  font-size: 8px;
   color: var(--soft);
   white-space: nowrap;
 }
 .bypass-benefit {
-  font-size: 7px;
+  font-size: 8px;
   color: var(--soft);
   line-height: 1.4;
 }
@@ -1492,7 +1873,7 @@ body::before {
   align-items: center;
   gap: 6px;
   color: var(--soft);
-  font-size: 7px;
+  font-size: 8px;
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -1503,7 +1884,7 @@ body::before {
   padding: 1px 6px;
   border: 1px solid var(--amber);
   color: var(--amber);
-  font-size: 7px;
+  font-size: 8px;
   letter-spacing: 0.08em;
 }
 .qualitative-source-item strong {
@@ -1517,7 +1898,7 @@ body::before {
 }
 .qualitative-source-note {
   color: var(--soft);
-  font-size: 7px;
+  font-size: 8px;
   line-height: 1.35;
 }
 .qualitative-source-empty {
@@ -1555,7 +1936,7 @@ body::before {
 }
 .source-matrix-card span {
   color: var(--soft);
-  font-size: 7px;
+  font-size: 8px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -1575,7 +1956,7 @@ body::before {
   padding: 1px 6px;
   border: 1px solid var(--line);
   color: var(--soft);
-  font-size: 7px;
+  font-size: 8px;
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -1634,11 +2015,11 @@ body::before {
 }
 .source-updated {
   color: var(--soft);
-  font-size: 7px;
+  font-size: 8px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
-.source-status { padding: 1px 5px; border: 1px solid; font-size: 7px; text-transform: uppercase; letter-spacing: 0.05em; }
+.source-status { padding: 1px 5px; border: 1px solid; font-size: 8px; text-transform: uppercase; letter-spacing: 0.05em; }
 .source-status[data-status="live"] { color: var(--green); border-color: var(--green); }
 .source-status[data-status="official"] { color: var(--cyan); border-color: var(--cyan); }
 .source-status[data-status="fallback"], .source-status[data-status="curated"] { color: var(--amber); border-color: var(--amber); }
@@ -1647,6 +2028,7 @@ body::before {
 
 /* === Footer === */
 .bottom-bar { flex-shrink: 0; display: flex; justify-content: space-between; padding: 3px 12px; font-size: 9px; border-top: 1px solid var(--line); background: var(--hud-bg); align-items: center; }
+.bottom-bar .bottom-disclaimer { color: var(--soft); font-size: 9px; letter-spacing: 0.02em; flex: 1 1 auto; min-width: 0; padding: 0 8px; }
 .action-btn {
   background: transparent; border: 1px solid var(--cyan); color: var(--cyan);
   font-family: var(--font-mono); font-size: 8px; padding: 3px 10px;
@@ -1661,8 +2043,12 @@ body::before {
 
 @media (max-width: 1240px) {
   .metric-band { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .metric-card { grid-column: auto; }
   .brief-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .board-grid { grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); }
+  .board-grid.war-room {
+    grid-template-columns: minmax(200px, 0.7fr) minmax(0, 2.2fr) minmax(280px, 1fr);
+  }
   .lower-grid { grid-template-columns: minmax(0, 1.08fr) minmax(300px, 0.96fr) minmax(250px, 0.84fr); }
   .qualitative-columns { grid-template-columns: 1fr; }
 }
@@ -1671,17 +2057,28 @@ body::before {
   html, body { overflow-x: hidden; overflow-y: auto; }
   .dashboard-shell { height: auto; min-height: 100svh; overflow: visible; }
   .masthead {
+    grid-template-columns: minmax(0, 1fr);
     align-items: flex-start;
-    flex-direction: column;
     padding: 8px 12px;
     flex: 0 0 auto;
     flex-wrap: wrap;
   }
+  /* Column flex + flex-start un-stretches children: without an explicit
+     width the title block sizes to its longest line (~544px) and drags the
+     whole page into horizontal scroll on phones. */
+  .title-block { width: 100%; max-width: 100%; }
+  .title-block h1 { white-space: normal; }
   .status-block {
     width: 100%;
-    justify-content: space-between;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "controls controls"
+      "runtime runtime"
+      "payload system"
+      "partners partners";
     gap: 6px;
   }
+  .partner-row { justify-self: start; }
   .runtime-meta {
     min-width: 0;
     max-width: none;
@@ -1697,8 +2094,23 @@ body::before {
       "center"
       "situation";
     flex: 0 0 auto;
+    height: auto;
+  }
+  .board-grid.war-room {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "center"
+      "situation"
+      "news";
+    height: auto;
+    min-height: 0;
+  }
+  .news-rail {
+    max-height: 420px;
+    border-top: 1px solid var(--line);
   }
   .panel-inner { overflow: visible; }
+  .news-rail .panel-inner { overflow-y: auto; }
   .map-panel { min-height: 540px; }
   .map-frame { min-height: 440px; }
   .lower-grid {
@@ -1727,6 +2139,7 @@ body::before {
   html, body { font-size: 12px; }
   body::before { background-size: 24px 24px; opacity: 0.14; }
   .masthead { padding: 6px 10px; gap: 6px; }
+  .controls-row { flex-wrap: wrap; }
   .title-block h1 {
     font-size: 13px;
     letter-spacing: 0.12em;
@@ -1734,7 +2147,7 @@ body::before {
   }
   .eyebrow { font-size: 8px; letter-spacing: 0.16em; }
   .summary-lead { font-size: 8px; display: none; }
-  .partner-row img { height: 18px; padding: 2px 3px; }
+  .partner-row img { height: 18px; padding: 0; }
   .partner-row { gap: 5px; }
   .runtime-detail { font-size: 8px; }
   .micro-badge { font-size: 8px; padding: 1px 6px; }
@@ -1743,11 +2156,6 @@ body::before {
   .econ-pill { flex: 1 1 calc(50% - 4px); min-width: 0; }
   .controls-row { flex-wrap: wrap; }
   .runtime-badges { width: 100%; }
-  .ctrl-btn, .lang-btn, .segmented-control button, .action-btn {
-    min-height: 30px;
-    padding: 5px 10px;
-    font-size: 9px;
-  }
   .ticker-bar { height: auto; flex-wrap: wrap; }
   .section-stamp { line-height: 24px; }
   .ticker-summary {
@@ -1765,9 +2173,13 @@ body::before {
   .source-matrix-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .map-controls {
     width: 100%;
-    flex-direction: column;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
   }
-  .segmented-control { flex-wrap: wrap; }
+  .segmented-control { flex-wrap: nowrap; flex: 0 0 auto; }
   .map-panel { min-height: 480px; }
   .map-frame { min-height: 360px; }
   .map-footer {
@@ -1818,19 +2230,19 @@ body::before {
   color: var(--cyan);
   letter-spacing: 1.5px;
   text-transform: uppercase;
-  text-shadow: var(--glow-soft);
+  text-shadow: none;
 }
 .councillor-name { font-size: 11px; color: var(--ink); font-weight: 700; line-height: 1.25; }
 .councillor-scope { font-size: 8px; color: var(--soft); letter-spacing: 0.3px; }
 .councillor-phone {
-  font-family: "JetBrains Mono", monospace;
+  font-family: var(--font-mono);
   font-size: 10px;
   color: var(--cyan);
   text-decoration: none;
   letter-spacing: 0.5px;
   margin-top: 2px;
 }
-.councillor-phone:hover { text-shadow: var(--glow-soft); }
+.councillor-phone:hover { text-shadow: none; }
 
 .ward-chip-grid {
   display: grid;
@@ -1858,14 +2270,14 @@ body::before {
   box-shadow: 0 0 0 1px rgba(0,243,255,0.25);
 }
 .ward-chip-code {
-  font-family: "JetBrains Mono", monospace;
+  font-family: var(--font-mono);
   font-size: 13px;
   font-weight: 700;
   color: var(--ink);
   letter-spacing: 0.5px;
 }
-.ward-chip-area { font-size: 7px; color: var(--soft); line-height: 1.15; min-height: 16px; }
-.ward-chip-stats { font-size: 7px; color: var(--cyan); letter-spacing: 0.3px; display: flex; gap: 2px; justify-content: center; flex-wrap: wrap; }
+.ward-chip-area { font-size: 8px; color: var(--soft); line-height: 1.15; min-height: 16px; }
+.ward-chip-stats { font-size: 8px; color: var(--cyan); letter-spacing: 0.3px; display: flex; gap: 2px; justify-content: center; flex-wrap: wrap; }
 
 .ward-detail {
   padding: 8px 10px;
@@ -1878,7 +2290,7 @@ body::before {
 }
 .ward-detail-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .ward-detail-label {
-  font-family: "JetBrains Mono", monospace;
+  font-family: var(--font-mono);
   font-size: 10px;
   color: var(--cyan);
   letter-spacing: 1px;
@@ -1903,7 +2315,7 @@ body::before {
   letter-spacing: 0.5px;
 }
 .councillor-term {
-  font-family: "JetBrains Mono", monospace;
+  font-family: var(--font-mono);
   font-size: 8px;
   color: var(--soft);
   letter-spacing: 0.5px;
@@ -1913,21 +2325,16 @@ body::before {
 
 /* === MPP governance: Locality Explorer (compact, panel-fit) === */
 .locality-panel {
-  padding: 6px 10px 4px;
+  padding: 8px 12px;
   display: grid;
   grid-template-columns: minmax(260px, 1.1fr) minmax(0, 2.4fr);
   grid-template-areas:
     "head head"
     "kpis filters"
     "kpis list";
-  gap: 4px 12px;
-  flex: 0 0 150px;
-  max-height: 150px;
-  overflow: hidden;
+  gap: 6px 12px;
 }
-.locality-panel .panel-head { grid-area: head; padding: 0 0 2px; border: 0; background: transparent; }
-.locality-panel .panel-head .kicker { display: inline; margin-right: 8px; }
-.locality-panel .panel-head h2 { display: inline; font-size: 10px; letter-spacing: 0.06em; }
+.locality-panel .panel-head { grid-area: head; padding: 0 0 4px; border: 0; background: transparent; }
 
 .locality-kpis {
   grid-area: kpis;
@@ -1945,17 +2352,17 @@ body::before {
   gap: 0;
 }
 .locality-kpis .metric-label {
-  font-size: 7px;
+  font-size: 8px;
   color: var(--cyan);
   letter-spacing: 0.6px;
   text-transform: uppercase;
 }
 .locality-kpis .metric-value {
-  font-family: "JetBrains Mono", monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 700;
   color: var(--ink);
-  text-shadow: var(--glow-soft);
+  text-shadow: none;
   line-height: 1.05;
 }
 .locality-kpis .metric-unit { font-size: 8px; color: var(--soft); margin-left: 3px; }
@@ -1973,7 +2380,7 @@ body::before {
   background: var(--card-bg);
   border: 1px solid var(--line);
   color: var(--ink);
-  font-family: "JetBrains Mono", monospace;
+  font-family: var(--font-mono);
   font-size: 9px;
   padding: 2px 4px;
   min-width: 0;
@@ -1988,7 +2395,7 @@ body::before {
 }
 .locality-search { flex: 2 1 auto; max-width: none; }
 .locality-reset {
-  font-family: "JetBrains Mono", monospace;
+  font-family: var(--font-mono);
   font-size: 8px;
   padding: 3px 6px;
   background: transparent;
@@ -2004,7 +2411,7 @@ body::before {
   grid-area: list;
   font-size: 8px;
   color: var(--soft);
-  font-family: "JetBrains Mono", monospace;
+  font-family: var(--font-mono);
   letter-spacing: 0.4px;
   align-self: start;
   display: none;
@@ -2035,7 +2442,7 @@ body::before {
   align-items: center;
   cursor: pointer;
   transition: background 100ms ease;
-  font-family: "JetBrains Mono", monospace;
+  font-family: var(--font-mono);
   line-height: 1.2;
 }
 .locality-row:hover { background: var(--card-hover); }
@@ -2093,22 +2500,31 @@ body::before {
 }
 
 /* When 2 panels are removed from lower-grid, intel panel claims the row.
-   Free the row from a fixed 340px so the freed vertical real estate goes to
-   the map (.board-grid has flex: 1). max-height is a safety cap. */
+   Page scrolls naturally now — the zone is content-sized; the intel panel
+   caps itself with an internal scroll so zone 4 never dominates the page. */
 [data-view="secretary"] .lower-grid {
   grid-template-columns: minmax(0, 1fr);
   height: auto;
   min-height: 180px;
-  max-height: 260px;
+}
+[data-view="secretary"] .intel-panel {
+  max-height: 560px;
+  overflow-y: auto;
 }
 
-/* Locality panel: cap the height so a long ward list doesn't push the map up.
-   Internal scroll preserves access to all 525 localities. */
+/* Locality panel in secretary view: KPI column is display:none'd above, so
+   collapse the grid to one column and let the page-scroll show the full
+   ward list. ponytail: no internal scroll — outer page scrolls now. */
 [data-view="secretary"] .locality-panel {
-  max-height: 220px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "head"
+    "filters"
+    "list";
+  flex: 0 0 auto;
+  max-height: none;
 }
 [data-view="secretary"] .locality-list {
-  overflow-y: auto;
   flex: 1 1 auto;
   min-height: 0;
 }
@@ -2130,7 +2546,7 @@ body::before {
 .locality-summary .locality-num {
   color: var(--cyan);
   font-weight: 700;
-  text-shadow: 0 0 4px var(--cyan-glow);
+  text-shadow: none;
 }
 
 /* Ward-grouped list: ward header + nested locality rows */
@@ -2339,7 +2755,7 @@ button, .operation-card, .metric-card, .locality-row, .locality-ward-header, .si
   font-size: 9px;
   letter-spacing: 0.18em;
   color: var(--cyan);
-  text-shadow: 0 0 4px var(--cyan-glow);
+  text-shadow: none;
   display: flex;
   align-items: baseline;
   gap: 8px;
@@ -2386,9 +2802,30 @@ button, .operation-card, .metric-card, .locality-row, .locality-ward-header, .si
   font-size: 13px;
   color: var(--cyan);
   font-weight: 700;
-  text-shadow: 0 0 4px var(--cyan-glow);
+  text-shadow: none;
   letter-spacing: 0.04em;
   margin-bottom: 1px;
+}
+.ward-brief-loc-btn {
+  width: 100%;
+  margin: 4px 0 6px;
+  padding: 5px 8px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  background: rgba(0, 243, 255, 0.05);
+  border: 1px solid var(--line-strong);
+  color: var(--cyan);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  text-align: left;
+  border-radius: 2px;
+}
+.ward-brief-loc-btn:hover {
+  background: rgba(0, 243, 255, 0.12);
+  border-color: var(--cyan);
 }
 .ward-brief-row {
   font-family: var(--font-mono);
@@ -2402,7 +2839,7 @@ button, .operation-card, .metric-card, .locality-row, .locality-ward-header, .si
   color: var(--soft);
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  font-size: 7.5px;
+  font-size: 8px;
   margin-right: 6px;
 }
 .ward-brief-row .ward-brief-phone {
@@ -2410,6 +2847,22 @@ button, .operation-card, .metric-card, .locality-row, .locality-ward-header, .si
   text-decoration: none;
 }
 .ward-brief-row .ward-brief-phone:hover { text-decoration: underline; }
+.ward-brief-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 4px;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  border: 1px solid var(--line);
+  color: var(--soft);
+  background: rgba(255, 170, 0, 0.06);
+}
+.ward-brief-badge-illust {
+  border-color: rgba(255, 170, 0, 0.55);
+  color: var(--amber);
+}
 .ward-brief-section {
   margin-top: 4px;
   padding-top: 4px;
@@ -2489,7 +2942,7 @@ button, .operation-card, .metric-card, .locality-row, .locality-ward-header, .si
 .ward-project .wp-rm {
   color: var(--cyan);
   font-weight: 700;
-  text-shadow: 0 0 3px var(--cyan-glow);
+  text-shadow: none;
   letter-spacing: 0.05em;
   font-size: 9.5px;
   white-space: nowrap;
@@ -2545,34 +2998,35 @@ button, .operation-card, .metric-card, .locality-row, .locality-ward-header, .si
   font-style: italic;
 }
 
-/* Pulse rings on map markers — period coded to data freshness */
+/* Pulse rings — small pins, not glowing blobs over the basemap */
 .pulse-marker {
   position: relative;
-  width: 8px;
-  height: 8px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
   background: currentColor;
-  box-shadow: 0 0 6px currentColor;
+  box-shadow: none;
+  opacity: 0.85;
 }
 .pulse-marker::after {
   content: "";
   position: absolute;
-  inset: -6px;
+  inset: -4px;
   border-radius: 50%;
   border: 1px solid currentColor;
   opacity: 0;
   animation: pulse-ring var(--pulse-period, 4s) ease-out infinite;
 }
 @keyframes pulse-ring {
-  0%   { transform: scale(0.6); opacity: 0.7; }
-  100% { transform: scale(1.9); opacity: 0; }
+  0%   { transform: scale(0.7); opacity: 0.35; }
+  100% { transform: scale(1.35); opacity: 0; }
 }
 .pulse-marker[data-swept="true"]::after {
-  animation: pulse-ring-flash 600ms ease-out 1;
+  animation: pulse-ring-flash 500ms ease-out 1;
 }
 @keyframes pulse-ring-flash {
-  0%   { transform: scale(0.6); opacity: 1; border-width: 2px; }
-  100% { transform: scale(2.4); opacity: 0; border-width: 1px; }
+  0%   { transform: scale(0.7); opacity: 0.7; border-width: 1px; }
+  100% { transform: scale(1.6); opacity: 0; border-width: 1px; }
 }
 
 /* === Today's Brief === a single teleprompter line under the title.
@@ -2584,11 +3038,14 @@ button, .operation-card, .metric-card, .locality-row, .locality-ward-header, .si
   color: var(--ink);
   margin-top: 4px;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow: hidden;
+  white-space: nowrap;
   align-items: baseline;
   gap: 6px;
   line-height: 1.5;
 }
+.today-brief > * { flex-shrink: 0; }
 .today-brief .brief-sep {
   color: var(--soft);
   opacity: 0.45;
@@ -2598,17 +3055,17 @@ button, .operation-card, .metric-card, .locality-row, .locality-ward-header, .si
   font-weight: 700;
   letter-spacing: 0.14em;
   color: var(--cyan);
-  text-shadow: 0 0 4px var(--cyan-glow);
+  text-shadow: none;
 }
-.today-brief .brief-posture[data-posture="watch"]      { color: var(--amber); text-shadow: 0 0 5px rgba(251,191,36,0.45); }
-.today-brief .brief-posture[data-posture="steady-watch"]{ color: var(--amber); text-shadow: 0 0 5px rgba(251,191,36,0.45); }
-.today-brief .brief-posture[data-posture="stretched"]  { color: var(--red);   text-shadow: 0 0 5px rgba(239,68,68,0.5); }
+.today-brief .brief-posture[data-posture="watch"]      { color: var(--amber); text-shadow: none; }
+.today-brief .brief-posture[data-posture="steady-watch"]{ color: var(--amber); text-shadow: none; }
+.today-brief .brief-posture[data-posture="stretched"]  { color: var(--red);   text-shadow: none; }
 .today-brief .brief-flag {
   letter-spacing: 0.1em;
 }
 .today-brief .brief-flag[data-tone="ok"]    { color: var(--cyan); }
 .today-brief .brief-flag[data-tone="warn"]  { color: var(--amber); }
-.today-brief .brief-flag[data-tone="alert"] { color: var(--red); text-shadow: 0 0 4px rgba(239,68,68,0.4); }
+.today-brief .brief-flag[data-tone="alert"] { color: var(--red); text-shadow: none; }
 .today-brief .brief-flag[data-tone="muted"] { color: var(--soft); }
 
 /* === Pass 3: Events stack, telemetry, connectors, sitrep toast === */
@@ -2694,15 +3151,6 @@ button, .operation-card, .metric-card, .locality-row, .locality-ward-header, .si
 .telemetry-strip .tlm-entry  { display: inline-flex; align-items: baseline; gap: 4px; }
 .telemetry-strip .tlm-sep    { color: var(--soft); opacity: 0.4; }
 
-/* Cross-reference connector canvas — full-screen overlay, pointer-events:none */
-.connector-canvas {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 90;
-  width: 100vw;
-  height: 100vh;
-}
 
 /* Keyboard help overlay — power-user key-map. Hit ? to summon. */
 .help-overlay {
@@ -2746,7 +3194,7 @@ button, .operation-card, .metric-card, .locality-row, .locality-ward-header, .si
   letter-spacing: 0.22em;
   font-weight: 700;
   color: var(--cyan);
-  text-shadow: 0 0 6px var(--cyan-glow);
+  text-shadow: none;
 }
 .help-close {
   background: transparent;
@@ -2800,7 +3248,7 @@ button, .operation-card, .metric-card, .locality-row, .locality-ward-header, .si
   padding: 1px 6px;
   color: var(--cyan);
   letter-spacing: 0.04em;
-  text-shadow: 0 0 3px var(--cyan-glow);
+  text-shadow: none;
   line-height: 1.5;
   min-width: 18px;
   text-align: center;
@@ -2849,7 +3297,7 @@ button, .operation-card, .metric-card, .locality-row, .locality-ward-header, .si
   font-family: var(--font-mono);
   font-size: 10px;
   letter-spacing: 0.1em;
-  text-shadow: 0 0 4px var(--cyan-glow);
+  text-shadow: none;
   animation: toast-in 220ms ease-out;
 }
 .export-toast[hidden] { display: none; }
@@ -2892,7 +3340,7 @@ button, .operation-card, .metric-card, .locality-row, .locality-ward-header, .si
 }
 .cctv-status {
   font-family: var(--font-mono);
-  font-size: 7px;
+  font-size: 8px;
   padding: 1px 4px;
   border: 1px solid;
 }
@@ -3012,6 +3460,141 @@ button, .operation-card, .metric-card, .locality-row, .locality-ward-header, .si
   .forecast-cards { grid-template-columns: 1fr; }
 }
 
+/* ── Flood Action Card (FloodDash pattern for Greater Kuching) ─────────────
+   Verb-first decision surface. Zero radius. Severity via left border + text. */
+.flood-action-card {
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--card-bg) 70%, transparent);
+  padding: 12px;
+  margin-bottom: 6px;
+  border-left: 3px solid var(--green);
+  font-family: var(--font-mono);
+}
+.flood-action-card[data-band="watch"] { border-left-color: var(--amber); }
+.flood-action-card[data-band="prepare"] { border-left-color: var(--amber); }
+.flood-action-card[data-band="act"] { border-left-color: var(--red); }
+.fa-kicker { font-size: 10px; letter-spacing: .12em; color: var(--soft); text-transform: uppercase; }
+.fa-verb {
+  font-size: 23px; font-weight: 800; line-height: 1.15; margin: 4px 0 3px;
+  color: var(--green); letter-spacing: 0.01em; text-transform: none;
+}
+.flood-action-card[data-band="watch"] .fa-verb,
+.flood-action-card[data-band="prepare"] .fa-verb { color: var(--amber); }
+.flood-action-card[data-band="act"] .fa-verb { color: var(--red); }
+.fa-reason { font-size: 14px; color: var(--ink); line-height: 1.45; margin-bottom: 8px; }
+.fa-watch-head { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: baseline; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 6px 0; margin-bottom: 2px; }
+.fa-watch-head span { color: var(--cyan); font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+.fa-watch-head strong { color: var(--ink); font-size: 20px; line-height: 1; }
+.fa-watch-head small { color: var(--soft); font-size: 11px; }
+.fa-watch-head em { grid-column: 1 / -1; color: var(--soft); font-size: 10px; font-style: normal; }
+.fa-story { margin: 2px 0 8px; }
+.fa-story-row { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 3px 8px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.fa-story-row > span { grid-row: span 2; color: var(--cyan); font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.fa-story-row strong { font-size: 13px; color: var(--ink); }
+.fa-story-row p { grid-column: 2; margin: 0; color: var(--soft); font-family: var(--font-sans); font-size: 12px; font-weight: 700; line-height: 1.35; }
+.fa-story-path .fa-path-button { grid-column: 2; justify-self: start; }
+.fa-path-button { background: transparent; border: 1px solid var(--line-strong); color: var(--cyan); cursor: pointer; font-family: var(--font-mono); font-size: 11px; font-weight: 700; padding: 5px 7px; text-align: left; }
+.fa-path-button:hover, .fa-path-button:focus-visible { border-color: var(--cyan); background: var(--card-hover); outline: none; }
+.fa-path-button span { margin-left: 5px; }
+.fa-meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: 11px; color: var(--soft); margin: 8px 0; line-height: 1.35; }
+.fa-meta strong { color: var(--ink); font-weight: 700; }
+.fa-checklist { display: flex; flex-direction: column; gap: 5px; margin: 0 0 8px; padding: 0; list-style: none; }
+.fa-checklist li {
+  font-family: var(--font-sans); font-size: 13px; font-weight: 700; color: var(--ink); line-height: 1.42;
+  padding-left: 12px; position: relative;
+}
+.fa-checklist li::before { content: "▸"; position: absolute; left: 0; color: var(--amber); }
+.fa-details { border-top: 1px solid var(--line); padding-top: 6px; }
+.fa-details summary { cursor: pointer; color: var(--cyan); font-size: 11px; font-weight: 700; list-style: none; }
+.fa-details summary::-webkit-details-marker { display: none; }
+.fa-details summary::before { content: "+"; display: inline-block; margin-right: 6px; color: var(--cyan); font-size: 15px; vertical-align: -1px; }
+.fa-details[open] summary::before { content: "−"; }
+.fa-reality {
+  border-top: 1px solid var(--line); padding-top: 5px; margin-bottom: 6px;
+  font-size: 11px; color: var(--soft); line-height: 1.4;
+}
+.fa-reality strong { color: var(--ink); }
+.fa-reality[data-verdict="CONFIRMED"] strong { color: var(--red); }
+.fa-reality[data-verdict="UNDERSTATED"] strong { color: var(--amber); }
+.fa-reality[data-verdict="OVERSTATED"] strong { color: var(--soft); }
+.fa-reality[data-verdict="CALM"] strong { color: var(--green); }
+.fa-hotlines, .fa-shelters { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
+.fa-hotline, .fa-shelter {
+  display: flex; justify-content: space-between; gap: 6px; align-items: baseline;
+  font-size: 11px; color: var(--soft); border: 1px solid var(--line); padding: 5px 7px;
+  min-height: 32px; text-decoration: none;
+}
+.fa-hotline:hover, .fa-shelter:hover { border-color: var(--amber); color: var(--ink); }
+.fa-hotline strong, .fa-shelter strong { color: var(--ink); font-size: 11px; }
+.fa-subsection { margin-top: 8px; }
+.fa-source { font-size: 10px; color: var(--soft); margin-top: 8px; letter-spacing: .04em; }
+.fa-source a { color: var(--cyan); text-decoration: none; }
+
+.hydro-gauge-panel {
+  border: 1px solid var(--line); background: var(--card-bg);
+  padding: 8px; margin-bottom: 6px; font-family: var(--font-mono);
+}
+.hg-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px; }
+.hg-title { font-size: 11px; letter-spacing: .08em; color: var(--soft); text-transform: uppercase; }
+.hg-live { font-size: 11px; color: var(--green); }
+.hg-live[data-status="reference"] { color: var(--soft); }
+.hg-row {
+  display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: start;
+  padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.04); font-size: 13px;
+  min-height: 28px; cursor: pointer;
+}
+.hg-row:last-child { border-bottom: 0; }
+.hg-main { min-width: 0; }
+.hg-name { color: var(--ink); }
+.hg-name small { display: block; color: var(--soft); font-size: 11px; letter-spacing: .04em; }
+.hg-brief {
+  display: none; margin-top: 4px; color: var(--soft); font-size: 11px; line-height: 1.4;
+  font-family: var(--font-body, var(--font-mono)); letter-spacing: 0; text-transform: none;
+}
+.hg-row.hg-open .hg-brief { display: block; }
+.hg-row[data-band="alert"] .hg-brief,
+.hg-row[data-band="warning"] .hg-brief,
+.hg-row[data-band="danger"] .hg-brief { display: block; color: var(--ink); opacity: 0.9; }
+.hg-level { font-weight: 700; color: var(--ink); text-align: right; min-width: 48px; }
+.hg-band { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-align: right; min-width: 52px; padding-top: 1px; }
+.hg-band[data-band="normal"] { color: var(--green); }
+.hg-band[data-band="alert"] { color: var(--amber); }
+.hg-band[data-band="warning"] { color: var(--amber); }
+.hg-band[data-band="danger"] { color: var(--red); }
+.hg-band[data-band="reference"] { color: var(--soft); }
+.hg-empty { font-size: 11px; color: var(--soft); padding: 4px 0; }
+@media (max-width: 480px) {
+  .fa-verb { font-size: 20px; }
+  .fa-story-row { grid-template-columns: 88px minmax(0, 1fr); }
+  .hg-row { grid-template-columns: 1fr auto; }
+  .hg-band { grid-column: 2; }
+}
+
+/* Reading mode: a persistent, deliberate size step for meetings and lower
+   vision. It only enlarges information-dense operational text; map geometry
+   and the shared 12-column grid remain stable. */
+[data-text-scale="large"] .dashboard-shell { font-size: 15px; }
+[data-text-scale="large"] .flood-action-card { padding: 15px; }
+[data-text-scale="large"] .fa-verb { font-size: 27px; }
+[data-text-scale="large"] .fa-reason { font-size: 16px; }
+[data-text-scale="large"] .fa-story-row p,
+[data-text-scale="large"] .fa-checklist li,
+[data-text-scale="large"] .hg-row { font-size: 15px; }
+[data-text-scale="large"] .fa-story-row > span,
+[data-text-scale="large"] .fa-kicker,
+[data-text-scale="large"] .hg-title,
+[data-text-scale="large"] .hg-live,
+[data-text-scale="large"] .hg-band,
+[data-text-scale="large"] .hg-name small { font-size: 12px; }
+[data-text-scale="large"] .fa-meta,
+[data-text-scale="large"] .fa-details summary,
+[data-text-scale="large"] .fa-reality,
+[data-text-scale="large"] .fa-hotline,
+[data-text-scale="large"] .fa-shelter,
+[data-text-scale="large"] .hg-brief { font-size: 13px; }
+[data-text-scale="large"] .panel-head h2 { font-size: 17px; }
+[data-text-scale="large"] .map-summary { font-size: 13px; }
+
 /* ── Flood Risk Matrix (IOC 2.1) ───────────────────────────────────────────
    Per-station rows: AMC badge + band cells at 6h / 24h / 72h.
    Geometric hard-edge, zero border-radius, amber/red/green severity palette. */
@@ -3030,11 +3613,11 @@ button, .operation-card, .metric-card, .locality-row, .locality-ward-header, .si
 .fm-station { font-size: 9px; color: var(--text); display: flex; align-items: center; gap: 4px; flex: 1; flex-wrap: wrap; }
 .fm-stress  { color: var(--amber); font-size: 9px; }
 .fm-stress-mod { color: var(--soft); }
-.fm-row-amc { font-size: 7px; padding: 0 3px; border: 1px solid currentColor; letter-spacing: .05em; }
+.fm-row-amc { font-size: 8px; padding: 0 3px; border: 1px solid currentColor; letter-spacing: .05em; }
 .fm-row-amc[data-tone="good"]  { color: var(--green); }
 .fm-row-amc[data-tone="muted"] { color: var(--soft); }
 .fm-row-amc[data-tone="alert"] { color: var(--amber); }
-.fm-imp     { font-size: 7px; color: var(--soft); padding: 0 2px; }
+.fm-imp     { font-size: 8px; color: var(--soft); padding: 0 2px; }
 .fm-cells   { display: flex; gap: 4px; }
 .fm-band    { font-size: 8px; font-weight: 700; width: 32px; text-align: center; padding: 1px 0; letter-spacing: .04em; }
 .fm-band[data-tone="good"]  { color: var(--green); }
@@ -3046,41 +3629,35 @@ button, .operation-card, .metric-card, .locality-row, .locality-ward-header, .si
 .fm-empty code { font-family: var(--font-mono); color: var(--cyan); font-size: 8px; }
 @media (max-width: 480px) { .fm-horizons span { width: 28px; } .fm-band { width: 28px; } }
 
-/* Citizen Reports panel */
-/* Citizen Reports panel — Enhanced Premium Design */
+/* Citizen Reports panel — house style: hairlines, mono, no radii/gradients/shadows */
 .citizen-reports { font-family: var(--font-mono); }
-.cr-summary { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid rgba(255,255,255,.06); margin-bottom: 8px; background: rgba(0,243,255,0.02); border-radius: 4px; box-shadow: inset 0 0 12px rgba(0,243,255,0.02); }
-.cr-mode-badge { font-size: 8px; font-weight: 700; letter-spacing: .1em; border: 1px solid currentColor; padding: 2px 6px; border-radius: 2px; }
-.cr-mode-badge[style*="cyan"] { box-shadow: 0 0 6px rgba(0,243,255,0.3); text-shadow: 0 0 4px var(--cyan-glow); }
+.cr-summary { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--line); margin-bottom: 6px; background: var(--card-bg); }
+.cr-mode-badge { font-size: 8px; font-weight: 700; letter-spacing: .1em; border: 1px solid currentColor; padding: 2px 6px; }
 .cr-count { font-size: 9px; color: var(--soft); text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: baseline; gap: 4px; }
 .cr-count span { font-size: 12px; font-weight: 700; }
-.cr-count span[style*="amber"] { text-shadow: 0 0 4px rgba(251,191,36,0.5); }
-.cr-count span[style*="green"] { text-shadow: 0 0 4px rgba(34,197,94,0.5); }
 
-.cr-row { display: flex; gap: 10px; padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,.02); align-items: center; background: linear-gradient(90deg, rgba(255,255,255,0.01) 0%, transparent 100%); transition: all 0.2s ease-out; cursor: default; border-radius: 4px; margin-bottom: 4px; }
-.cr-row:hover { background: linear-gradient(90deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%); transform: translateX(3px); border-bottom-color: transparent; }
+.cr-row { display: flex; gap: 10px; padding: 6px 10px; border-bottom: 1px solid var(--line); align-items: center; cursor: default; }
+.cr-row:hover { background: var(--card-hover); }
 
-.cr-urgency-bar { width: 4px; align-self: stretch; min-height: 40px; flex-shrink: 0; border-radius: 2px; position: relative; }
-.cr-urgency-bar::after { content: ""; position: absolute; inset: 0; filter: blur(4px); opacity: 0.6; background: inherit; border-radius: inherit; }
-.cr-urgency-bar[data-tone="alert"]  { background: var(--red); box-shadow: 0 0 8px rgba(239,68,68,0.5); }
-.cr-urgency-bar[data-tone="warn"]   { background: var(--amber); box-shadow: 0 0 8px rgba(251,191,36,0.4); }
-.cr-urgency-bar[data-tone="muted"]  { background: var(--green); box-shadow: 0 0 8px rgba(34,197,94,0.4); }
+.cr-urgency-bar { width: 3px; align-self: stretch; min-height: 36px; flex-shrink: 0; }
+.cr-urgency-bar[data-tone="alert"]  { background: var(--red); }
+.cr-urgency-bar[data-tone="warn"]   { background: var(--amber); }
+.cr-urgency-bar[data-tone="muted"]  { background: var(--green); }
 
 .cr-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.cr-type { font-size: 10px; font-weight: 700; color: var(--text); display: flex; justify-content: space-between; align-items: center; gap: 6px; line-height: 1.3; text-transform: uppercase; letter-spacing: 0.04em; transition: color 0.2s ease; }
-.cr-row:hover .cr-type { color: #fff; }
+.cr-type { font-size: 10px; font-weight: 700; color: var(--ink); display: flex; justify-content: space-between; align-items: center; gap: 6px; line-height: 1.3; text-transform: uppercase; letter-spacing: 0.04em; }
 
-.cr-status { font-size: 7px; letter-spacing: .1em; border: 1px solid currentColor; padding: 2px 4px; flex-shrink: 0; border-radius: 2px; }
-.cr-status[data-tone="warn"]  { color: var(--amber); background: rgba(251,191,36,0.05); }
-.cr-status[data-tone="good"]  { color: var(--green); background: rgba(34,197,94,0.05); }
+.cr-status { font-size: 8px; letter-spacing: .1em; border: 1px solid currentColor; padding: 2px 4px; flex-shrink: 0; }
+.cr-status[data-tone="warn"]  { color: var(--amber); }
+.cr-status[data-tone="good"]  { color: var(--green); }
 .cr-status[data-tone="muted"] { color: var(--soft); }
 
 .cr-loc  { font-size: 9px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 5px; }
 .cr-loc::before { content: "⌖"; font-size: 10px; color: var(--cyan); opacity: 0.7; }
-.cr-meta { font-size: 8px; color: rgba(255,255,255,.35); display: flex; justify-content: space-between; align-items: center; margin-top: 2px; }
+.cr-meta { font-size: 8px; color: var(--soft); display: flex; justify-content: space-between; align-items: center; margin-top: 2px; }
 .cr-meta .cr-ticket { font-family: var(--font-mono); color: var(--cyan); opacity: 0.6; }
 .cr-meta .cr-ago { font-style: italic; }
-.cr-empty { font-size: 9px; color: var(--soft); padding: 12px; text-align: center; font-style: italic; background: rgba(255,255,255,0.02); border-radius: 4px; }
+.cr-empty { font-size: 9px; color: var(--soft); padding: 12px; text-align: center; font-style: italic; background: var(--card-bg); }
 
 /* tooltip accent for citizen reports */
 .cr-tooltip { border-left: 3px solid var(--amber) !important; background: rgba(10,14,20,0.95) !important; backdrop-filter: blur(4px); box-shadow: 0 4px 16px rgba(0,0,0,0.5) !important; }
@@ -3097,20 +3674,1449 @@ button, .operation-card, .metric-card, .locality-row, .locality-ward-header, .si
   /* Hide everything that's noise in print */
   .ticker-bar, .delta-strip, .partner-row, .controls-row, .runtime-meta,
   .map-panel, .situation-rail, .lower-grid, .telemetry-strip,
-  .bottom-bar, .connector-canvas, .export-toast, #generatedAt,
-  .micro-badge, #sysStatus, .radar-scan, .map-controls,
+  .bottom-bar, .export-toast, #generatedAt,
+  .micro-badge, #sysStatus, .map-controls,
   .locality-filters, .locality-status, .locality-list { display: none !important; }
   /* Keep the title block, metric band, brief strip, locality summary */
   .masthead { border: none !important; padding: 0 !important; background: #fff !important; }
-  .masthead h1 { color: #000 !important; text-shadow: none !important; }
+  .masthead h1 { color: #000 !important; text-shadow: none; }
   .eyebrow, .summary-lead { color: #444 !important; }
   .metric-band { background: #fff !important; border: 1px solid #000 !important; }
   .metric-card { color: #000 !important; background: #fff !important; border: 1px solid #999 !important; }
-  .metric-value, .metric-label { color: #000 !important; text-shadow: none !important; }
+  .metric-value, .metric-label { color: #000 !important; text-shadow: none; }
   .brief-strip, .brief-card { background: #fff !important; color: #000 !important; border-color: #999 !important; }
   .brief-kicker { color: #000 !important; }
   .locality-panel { background: #fff !important; }
   .locality-summary { color: #333 !important; }
-  .locality-summary .locality-num { color: #000 !important; text-shadow: none !important; }
+  .locality-summary .locality-num { color: #000 !important; text-shadow: none; }
   .panel-head h2, .panel-head .kicker { color: #000 !important; }
+  .intel-panel { display: none !important; }
+  .qualitative-panel { display: none !important; }
+}
+
+/* ============================================================
+   Operational reading scale
+   ------------------------------------------------------------
+   A command surface is read in a meeting and at arm's length, not inspected
+   like a terminal.  The previous HUD scale left primary labels at 8–10px and
+   desktop controls below a practical hit area.  This late, scoped layer keeps
+   the map, its evidence layers and the existing grid intact, while making the
+   decision path (posture → action → map → evidence) readable first.
+   ============================================================ */
+:root {
+  --grid-opacity: 0.13;
+}
+
+html,
+body {
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.masthead {
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: 3px 12px;
+  column-gap: 10px;
+  min-height: 30px;
+  gap: 8px;
+}
+.title-block { padding: 0 8px 0 0; gap: 8px; }
+.title-block h1 {
+  font-size: 13px;
+  letter-spacing: 0.01em;
+  line-height: 1.1;
+}
+.eyebrow { display: none; }
+.summary-lead { display: none; }
+.ioc-brand-mark { display: none; }
+
+.status-block { gap: 6px; flex-wrap: nowrap; }
+.controls-row { gap: 3px; flex-wrap: nowrap; }
+.partner-row { display: none; }
+#generatedAt { display: none; }
+#sysStatus { display: none; }
+.runtime-detail { display: none; }
+.runtime-badge { padding: 0 6px; min-height: 18px; font-size: 9px; }
+.ctrl-btn,
+.lang-btn,
+.scope-btn,
+.dim-btn,
+.segmented-control button,
+.action-btn {
+  min-height: 22px;
+  font-size: 10px;
+  letter-spacing: 0.01em;
+}
+.ctrl-btn,
+.lang-btn,
+.action-btn { padding: 7px 12px; }
+.scope-toggle,
+.dim-toggle { height: 36px; font-size: 14px; }
+.scope-btn,
+.dim-btn { padding: 0 12px; }
+.scope-pill,
+.micro-badge,
+.runtime-badge,
+.status-pill {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+.scope-pill { padding: 5px 9px; }
+.micro-badge,
+.status-pill { padding: 7px 10px; min-height: 36px; display: inline-flex; align-items: center; }
+.runtime-meta { padding: 8px 10px; gap: 6px; max-width: 340px; }
+.runtime-badge { min-height: 28px; padding: 4px 8px; }
+.runtime-detail { font-size: 12px; line-height: 1.4; }
+.partner-row { gap: 10px; }
+.partner-row img { height: 30px; padding: 0; }
+
+.ticker-bar { min-height: 36px; height: auto; flex-basis: 36px; }
+.section-stamp { font-size: 12px; line-height: 36px; letter-spacing: 0.06em; }
+.ticker-summary,
+.ticker-item { font-size: 13px; }
+
+.verdict-strip { padding-top: 16px; padding-bottom: 16px; }
+.verdict-verb { font-size: clamp(25px, 2.2vw, 34px); line-height: 1.12; }
+.verdict-why { font-size: 16px; line-height: 1.5; }
+.verdict-chip { font-size: 13px; padding: 6px 10px; }
+
+.metric-card { padding: 12px 14px; min-height: 104px; }
+.metric-label { font-size: 13px; letter-spacing: 0.03em; }
+.metric-value { font-size: 27px; line-height: 1.1; margin: 4px 0; }
+.metric-unit,
+.metric-context { font-size: 13px; line-height: 1.35; }
+.metric-card .metric-source { font-size: 11px; margin-top: 7px; padding-top: 6px; }
+.sparkline { height: 20px; }
+
+.brief-card { min-height: 128px; padding: 14px 16px; gap: 10px; }
+.brief-kicker { font-size: 13px; letter-spacing: 0.05em; }
+.brief-list { gap: 8px; }
+.brief-item { grid-template-columns: 30px minmax(0, 1fr); gap: 8px; font-size: 14px; line-height: 1.5; }
+
+.board-grid.war-room {
+  grid-template-columns: minmax(280px, var(--grid-left)) minmax(0, var(--grid-center)) minmax(320px, var(--grid-right));
+  height: clamp(560px, calc(100svh - 360px), 960px);
+}
+.panel-head { padding: 14px 16px; }
+.kicker,
+.section-label { font-size: 13px; letter-spacing: 0.03em; }
+.panel-head h2,
+.news-rail .panel-head h2 { font-size: 20px; line-height: 1.2; }
+.map-summary { font-size: 15px; line-height: 1.45; }
+.posture-block { padding: 16px; }
+.posture-title { font-size: 25px; line-height: 1.12; letter-spacing: 0.02em; }
+.posture-detail { font-size: 14px; line-height: 1.5; margin-top: 8px; }
+.section-label { padding: 12px 14px 7px; }
+.rail-disclosure-summary { min-height: 52px; padding: 12px 14px; font-size: 14px; }
+.rail-disclosure-summary > span:last-child { font-size: 12px; }
+.rail-more-summary,
+.deeper-brief-title { font-size: 14px; }
+.deeper-brief-hint { font-size: 13px; }
+.deeper-brief-summary { padding: 15px 16px; min-height: 52px; }
+
+/* Secondary evidence remains available, but never falls below a meeting-safe
+   reading size.  This intentionally covers legacy components added over time. */
+.news-item,
+.news-card,
+.news-digest-item,
+.source-item,
+.source-detail,
+.source-name,
+.ground-pulse,
+.gp-title,
+.gp-meta,
+.signal-card strong,
+.signal-card .meta,
+.trend-item strong,
+.trend-item .meta,
+.operation-card strong,
+.operation-detail,
+.clock-card .country,
+.flight-type,
+.source-updated,
+.source-status,
+.map-footer,
+.watchpoint-list span,
+.bottom-bar {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.signal-card .val,
+.airport-stat .stat-val { font-size: 25px; }
+.source-status { padding: 4px 7px; }
+.bottom-bar { padding: 9px 16px; }
+
+@media (max-width: 1240px) {
+  .board-grid.war-room {
+    grid-template-columns: minmax(260px, 0.85fr) minmax(0, 2.1fr) minmax(300px, 1fr);
+  }
+}
+
+@media (max-width: 1040px) {
+  .masthead { padding: 16px; }
+  .board-grid.war-room { height: auto; }
+  .map-panel { min-height: 560px; }
+  .map-frame { min-height: 460px; }
+}
+
+@media (max-width: 720px) {
+  html,
+  body { font-size: 16px; line-height: 1.5; }
+  body::before { opacity: 0.08; }
+  .masthead { padding: 16px; gap: 14px; }
+  .title-block h1 { font-size: 25px; letter-spacing: 0.01em; line-height: 1.14; }
+  .eyebrow { font-size: 11px; line-height: 1.4; letter-spacing: 0.04em; }
+  .summary-lead { display: block; font-size: 14px; }
+  .controls-row { gap: 8px; }
+  .ctrl-btn,
+  .lang-btn,
+  .scope-btn,
+  .dim-btn,
+  .segmented-control button,
+  .action-btn { min-height: 48px; font-size: 15px; }
+  .scope-toggle,
+  .dim-toggle { height: 48px; font-size: 15px; }
+  .runtime-badge,
+  .runtime-detail,
+  .micro-badge,
+  .status-pill { font-size: 13px; }
+  .partner-row img { height: 28px; }
+  .ticker-bar { min-height: 40px; }
+  .section-stamp { font-size: 13px; line-height: 40px; }
+  .ticker-summary,
+  .ticker-item { font-size: 14px; line-height: 1.45; }
+  .verdict-strip { padding: 18px 16px; }
+  .verdict-verb { font-size: 28px; }
+  .verdict-why { font-size: 16px; }
+  .verdict-chip { font-size: 13px; min-height: 36px; display: inline-flex; align-items: center; }
+  .metric-band { grid-template-columns: 1fr; }
+  .metric-card { min-height: 108px; padding: 14px 16px; }
+  .metric-label { font-size: 14px; }
+  .metric-value { font-size: 30px; }
+  .metric-unit,
+  .metric-context { font-size: 14px; }
+  .brief-card { min-height: 0; padding: 16px; }
+  .brief-kicker { font-size: 14px; }
+  .brief-item { font-size: 15px; }
+  .panel-head { padding: 16px; }
+  .panel-head h2,
+  .news-rail .panel-head h2 { font-size: 22px; }
+  .map-summary { font-size: 15px; }
+  .map-panel { min-height: 500px; }
+  .map-frame { min-height: 420px; }
+  .posture-title { font-size: 27px; }
+  .posture-detail,
+  .rail-disclosure-summary,
+  .news-item,
+  .news-card,
+  .news-digest-item,
+  .source-item,
+  .source-detail,
+  .source-name,
+  .ground-pulse,
+  .gp-title,
+  .gp-meta,
+  .map-footer,
+  .watchpoint-list span,
+  .bottom-bar { font-size: 15px; }
+}
+
+/* AlphaEarth Time Slider */
+.alphaearth-slider-container {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  background: rgba(10, 14, 20, 0.92);
+  border: 1px solid rgba(0, 243, 255, 0.3);
+  padding: 12px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 280px;
+}
+/* display:flex above would defeat the [hidden] attribute — the slider was
+   floating over the map even with the Growth layer off. Same guard the other
+   overlays in this file already carry. */
+.alphaearth-slider-container[hidden] { display: none !important; }
+.ae-slider-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--cyan);
+  text-align: center;
+  letter-spacing: 0.15em;
+  text-shadow: none;
+}
+.ae-slider-label span {
+  color: var(--ink);
+  font-size: 12px;
+  margin-left: 4px;
+}
+input[type="range"]#aeTimeSlider {
+  -webkit-appearance: none;
+  width: 100%;
+  background: transparent;
+  margin: 8px 0;
+}
+input[type="range"]#aeTimeSlider::-webkit-slider-runnable-track {
+  width: 100%;
+  height: 4px;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 2px;
+}
+input[type="range"]#aeTimeSlider::-webkit-slider-thumb {
+  height: 16px;
+  width: 16px;
+  border-radius: 50%;
+  background: var(--cyan);
+  cursor: pointer;
+  -webkit-appearance: none;
+  margin-top: -6px;
+  box-shadow: 0 0 12px var(--cyan-glow);
+  transition: transform 0.1s;
+}
+input[type="range"]#aeTimeSlider::-webkit-slider-thumb:hover {
+  transform: scale(1.2);
+}
+.ae-slider-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--soft);
+}
+.alphaearth-overlay {
+  transition: opacity 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ============================================================
+   IOC 3.0 — Command Brief zones
+   Five question-headed zones. The numbers are load-bearing: they ARE the
+   reading order for a manager, not decorative rhythm.
+   ============================================================ */
+.zone-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 16px 4px;
+  border-top: 1px solid var(--line-strong);
+  background: var(--hud-bg);
+}
+.zone-num {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--amber);
+  letter-spacing: 0.1em;
+}
+.zone-q {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+}
+.zone-sub {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--soft);
+  letter-spacing: 0.08em;
+  margin-left: auto;
+  text-align: right;
+}
+
+/* --- Zone 1: verdict strip — the single-glance answer --- */
+.verdict-strip {
+  display: grid;
+  grid-template-columns: 4fr 4fr 4fr;
+  align-items: center;
+  column-gap: 16px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--card-bg);
+  border-left: 4px solid var(--soft);
+}
+.verdict-strip[data-band="normal"] { border-left-color: var(--green); }
+.verdict-strip[data-band="watch"]  { border-left-color: var(--amber); }
+.verdict-strip[data-band="alert"]  { border-left-color: var(--red); }
+.verdict-verb {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.005em;
+  /* Sentence case — shouting ALL CAPS made calm verbs look like emergencies. */
+  text-transform: none;
+  color: var(--ink);
+  line-height: 1.15;
+}
+.verdict-strip[data-band="normal"] .verdict-verb { color: var(--green); text-shadow: none; }
+.verdict-strip[data-band="watch"]  .verdict-verb { color: var(--amber); text-shadow: none; }
+.verdict-strip[data-band="alert"]  .verdict-verb { color: var(--red); text-shadow: none; }
+.verdict-why {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--soft);
+  line-height: 1.5;
+  min-width: 0;
+}
+.verdict-why strong { color: var(--ink); font-weight: 700; }
+.verdict-chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.verdict-chip {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  color: var(--soft);
+  white-space: nowrap;
+}
+.verdict-chip[data-tone="ok"]    { color: var(--green); border-color: var(--green); }
+.verdict-chip[data-tone="warn"]  { color: var(--amber); border-color: var(--amber); }
+.verdict-chip[data-tone="alert"] { color: var(--red); border-color: var(--red); }
+
+/* --- Zone 2: outlook grid — cascade left, forecast rail right --- */
+.outlook-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr);
+  background: var(--bg);
+}
+.outlook-panel { border: 1px solid var(--line); }
+.outlook-panel .section-label { border-top: 0; }
+
+/* Cascade: rain→river causal table */
+.cascade-head {
+  padding: 8px 12px 4px;
+}
+.cascade-title {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--cyan);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.cascade-explain {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--soft);
+  line-height: 1.5;
+  margin-top: 2px;
+  max-width: 72ch;
+}
+.cascade-fan { padding: 4px 12px 0; }
+.cascade-fan svg { width: 100%; height: 110px; display: block; }
+.cascade-fan-caption {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  color: var(--soft);
+  padding: 2px 12px 6px;
+  display: flex;
+  justify-content: space-between;
+}
+.cascade-table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); }
+.cascade-table th {
+  font-size: 8px;
+  color: var(--cyan);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  text-align: left;
+  padding: 4px 6px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  font-weight: 700;
+}
+.cascade-table td {
+  font-size: 10px;
+  color: var(--ink);
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+.cascade-table td.c-muted { color: var(--soft); }
+.cascade-table .c-lag { color: var(--amber); font-weight: 700; white-space: nowrap; }
+.cascade-band {
+  display: inline-block;
+  min-width: 34px;
+  text-align: center;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 1px 4px;
+  border: 1px solid currentColor;
+}
+.cascade-band[data-tone="normal"]  { color: var(--green); }
+.cascade-band[data-tone="alert"]   { color: #ffd000; }
+.cascade-band[data-tone="warning"] { color: #ff7a00; }
+.cascade-band[data-tone="danger"]  { color: var(--red); }
+.cascade-band[data-tone="na"]      { color: var(--soft); border-color: var(--line); }
+
+/* --- Zone 3: ward risk matrix — hazard × exposure per ward --- */
+.ward-risk-panel { padding: 4px 10px 8px; }
+.ward-risk-note {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  color: var(--soft);
+  line-height: 1.5;
+  padding: 2px 0 4px;
+}
+.ward-risk-row {
+  display: grid;
+  grid-template-columns: 10px 56px minmax(0, 1fr) 62px 58px;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-mono);
+  cursor: pointer;
+}
+.ward-risk-row:hover { background: var(--card-hover); }
+.wr-dot { width: 8px; height: 8px; }
+.wr-dot[data-tone="normal"]  { background: var(--green); }
+.wr-dot[data-tone="alert"]   { background: #ffd000; }
+.wr-dot[data-tone="warning"] { background: #ff7a00; }
+.wr-dot[data-tone="danger"]  { background: var(--red); }
+.wr-dot[data-tone="na"]      { background: var(--line); }
+.wr-ward { font-size: 10px; font-weight: 700; color: var(--ink); }
+.wr-area { font-size: 9px; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wr-props { font-size: 9px; color: var(--ink); text-align: right; }
+.wr-props sup { font-size: 8px; color: var(--soft); }
+.wr-gauge { font-size: 8px; text-align: right; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* --- Zone 5: growth story --- */
+.growth-panel { border: 1px solid var(--line); }
+.growth-story { padding: 10px 14px 12px; }
+.growth-lead {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink);
+  line-height: 1.6;
+  max-width: 90ch;
+}
+.growth-lead strong { color: var(--amber); font-weight: 700; }
+.growth-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+}
+.growth-stat {
+  border: 1px solid var(--line);
+  border-top: 1px solid var(--cyan);
+  padding: 6px 10px;
+  background: var(--card-bg);
+}
+.growth-stat .g-val {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--cyan);
+  text-shadow: none;
+}
+.growth-stat .g-label {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  color: var(--soft);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-top: 2px;
+}
+.growth-zones { margin-top: 6px; }
+.growth-zone-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 200px) minmax(0, 1fr) 46px minmax(90px, 150px);
+  gap: 8px;
+  align-items: center;
+  padding: 3px 0;
+  font-family: var(--font-mono);
+}
+.gz-name { font-size: 9px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gz-bar { height: 8px; background: var(--card-bg); border: 1px solid var(--line); position: relative; }
+.gz-bar-fill { position: absolute; inset: 0 auto 0 0; background: var(--amber); }
+.gz-pct { font-size: 9px; color: var(--amber); text-align: right; font-weight: 700; }
+.gz-gauge { font-size: 8px; color: var(--soft); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.growth-foot {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--soft);
+  line-height: 1.5;
+  margin-top: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+  max-width: 90ch;
+}
+
+/* Responsive: zones collapse to single column on phone */
+@media (max-width: 1040px) {
+  .outlook-grid { grid-template-columns: 1fr; }
+  .zone-sub { display: none; }
+  .verdict-verb { font-size: 18px; }
+  .ward-risk-row { grid-template-columns: 10px 44px minmax(0, 1fr) 56px; }
+  .ward-risk-row .wr-gauge { display: none; }
+  .growth-zone-row { grid-template-columns: minmax(90px, 130px) minmax(0, 1fr) 40px; }
+  .growth-zone-row .gz-gauge { display: none; }
+}
+
+/* Phone reading order: the operating controls and verdict need explicit rows.
+   Allowing their desktop flex/grid tracks to wrap independently created the
+   fragmented masthead and one-word-wide verdict shown in the field preview. */
+@media (max-width: 720px) {
+  .masthead { grid-template-columns: minmax(0, 1fr); }
+  .title-block { border-right: 0; padding-right: 0; }
+  .status-block { grid-template-columns: minmax(0, 1fr); grid-template-areas: "controls" "runtime" "payload" "system" "partners"; }
+  .controls-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 6px;
+  }
+  .controls-row .scope-toggle,
+  .controls-row .dim-toggle {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    height: 44px;
+    flex-wrap: nowrap;
+  }
+  .controls-row .scope-btn,
+  .controls-row .dim-btn { min-width: 0; width: 100%; }
+  .controls-row .ctrl-btn,
+  .controls-row .lang-btn { width: 100%; }
+  .controls-row .lang-btn:last-child { grid-column: 1 / -1; }
+  .runtime-meta, #generatedAt, #sysStatus, .partner-row { width: 100%; justify-self: stretch; }
+  .runtime-meta { max-width: none; }
+  .partner-row { justify-content: flex-start; }
+
+  .verdict-strip {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 10px;
+    padding: 14px 16px;
+  }
+  .verdict-verb { font-size: 25px; }
+  .verdict-why { font-size: 13px; line-height: 1.5; max-width: 46ch; }
+  .verdict-chips { justify-content: flex-start; gap: 7px; }
+  .verdict-chip { font-size: 11px; padding: 5px 8px; }
+}
+
+/* ============================================================
+   The Catchment Story — the signature analytical moment.
+   Learned from the Phuket dashboard's Slope Story
+   (phuket/dashboard/docs/SLOPE-STORY.md): click a gauge and one card
+   states the chain plainly — ground → exposure → forecast → why → act.
+   Turns five separate layers into one sentence the council can act on.
+   Corner overlay INSIDE the map; never a bar cutting across it.
+   ============================================================ */
+.catchment-story {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 1200;
+  width: min(390px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
+  background: rgba(2, 6, 12, 0.90);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--line-strong);
+  border-left: 3px solid var(--soft);
+  font-family: var(--font-mono);
+  pointer-events: auto;
+}
+[data-theme="light"] .catchment-story { background: rgba(255, 255, 255, 0.95); }
+.catchment-story[hidden] { display: none !important; }
+.catchment-story[data-band="normal"]  { border-left-color: var(--green); }
+.catchment-story[data-band="alert"]   { border-left-color: #ffd000; }
+.catchment-story[data-band="warning"] { border-left-color: #ff7a00; }
+.catchment-story[data-band="danger"]  { border-left-color: var(--red); }
+
+.cs-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 9px 12px 0; }
+.cs-kicker { display: flex; align-items: center; gap: 6px; font-size: 9px; font-weight: 700; letter-spacing: 0.18em; color: var(--soft); text-transform: uppercase; }
+.cs-kicker .cs-dot { width: 7px; height: 7px; background: var(--soft); }
+.catchment-story[data-band="normal"]  .cs-dot { background: var(--green); }
+.catchment-story[data-band="alert"]   .cs-dot { background: #ffd000; }
+.catchment-story[data-band="warning"] .cs-dot { background: #ff7a00; }
+.catchment-story[data-band="danger"]  .cs-dot { background: var(--red); }
+.cs-name {
+  font-family: var(--font-sans);
+  font-size: 15px; font-weight: 800;
+  color: var(--ink); margin: 3px 0 1px;
+  line-height: 1.15;
+}
+.cs-sub { font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--soft); }
+.cs-close {
+  flex-shrink: 0; background: transparent; border: 1px solid var(--line);
+  color: var(--soft); font-family: var(--font-mono); font-size: 10px;
+  line-height: 1; padding: 3px 5px; cursor: pointer;
+  min-width: 22px; min-height: 22px;
+}
+.cs-close:hover { color: var(--ink); border-color: var(--ink); }
+
+.cs-rows { padding: 6px 12px 9px; }
+.cs-row {
+  display: flex; gap: 10px;
+  border-top: 1px solid var(--line);
+  padding: 5px 0;
+}
+.cs-row:first-child { border-top: 0; }
+.cs-row-label {
+  width: 66px; flex-shrink: 0;
+  font-size: 9px; font-weight: 700;
+  letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--cyan); padding-top: 1px;
+}
+.cs-row-body { flex: 1; min-width: 0; font-size: 11px; line-height: 1.55; color: var(--ink); }
+.cs-row-body em { color: var(--soft); font-style: italic; }
+.cs-num { font-weight: 700; color: var(--cyan); }
+.catchment-story[data-band="alert"]   .cs-num { color: #ffd000; }
+.catchment-story[data-band="warning"] .cs-num { color: #ff7a00; }
+.catchment-story[data-band="danger"]  .cs-num { color: var(--red); }
+.cs-src {
+  margin-top: 7px; padding-top: 6px;
+  border-top: 1px solid var(--line);
+  font-size: 9px; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--soft);
+}
+
+@media (max-width: 720px) {
+  .catchment-story { left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 62%; }
+  .cs-row-label { width: 58px; }
+  .cs-close { min-width: 44px; min-height: 44px; }
+}
+
+/* ============================================================
+   Skeleton shimmer — Phuket rule: never ship the word "Loading".
+   A pulsing bar reads as "the system is working"; the word reads as
+   "the system is unfinished".
+   ============================================================ */
+.skeleton {
+  display: inline-block;
+  min-width: 90px; height: 0.85em;
+  vertical-align: middle;
+  background: linear-gradient(90deg,
+    rgba(128,160,190,0.10) 25%,
+    rgba(128,160,190,0.22) 50%,
+    rgba(128,160,190,0.10) 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes skeleton-shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; background: rgba(128,160,190,0.14); }
+}
+
+/* Cascade table has 7 columns — on narrow screens it scrolls inside its own
+   panel rather than pushing the page sideways (§11.8 rule 3). */
+.cascade-panel { overflow-x: auto; }
+
+/* Phone tap targets (§11.8 rule 2): every control ≥ 44px tall. Map markers are
+   excluded on purpose — they are canvas hit-areas, not buttons. */
+@media (max-width: 720px) {
+  .scope-btn, .dim-btn, .ctrl-btn, .lang-btn, .segmented-control button,
+  .urban-toggle button, .coord-copy, .fa-hotline, .councillor-phone,
+  .news-digest-tab, .locality-filter, .locality-search, .locality-reset,
+  .help-hint, .action-btn, .gp-title, .ward-risk-row, .fa-path-button {
+    min-height: 44px;
+  }
+  .coord-copy, .locality-reset, .help-hint, .fa-path-button {
+    min-width: 44px;
+  }
+  .scope-btn, .dim-btn, .ctrl-btn, .lang-btn, .segmented-control button,
+  .urban-toggle button, .news-digest-tab, .locality-filter, .help-hint, .action-btn {
+    display: inline-flex; align-items: center; justify-content: center; padding-left: 12px; padding-right: 12px;
+  }
+  /* Filter chips + search + reset were squeezing the search box to ~35px on a
+     375px phone — wrap the row and let search take a full line instead. */
+  .locality-filters { flex-wrap: wrap; overflow: visible; }
+  .locality-search { flex: 1 1 100%; max-width: none; }
+  .locality-filter { flex: 0 1 auto; }
+  .controls-row { flex-wrap: wrap; gap: 8px; }
+  .ward-risk-row { padding: 8px 0; }
+  .fa-hotline, .councillor-phone { display: flex; align-items: center; }
+  /* inline source citations still need a thumb-sized hit area */
+  .fa-source a { display: inline-block; padding: 14px 0; min-height: 44px; }
+}
+
+/* Print: the Command Brief zones join the A4 sitrep. Verdict + cascade table
+   print in black on white; overlays and decorative subtitles do not print. */
+@media print {
+  .catchment-story, .zone-sub, .cascade-fan, .outlook-grid .forecast-rail,
+  .growth-zones .gz-bar { display: none !important; }
+  .zone-head { background: #fff !important; border-top: 1px solid #000 !important; page-break-after: avoid; }
+  .zone-num { color: #000 !important; }
+  .zone-q, .verdict-verb, .verdict-why, .cascade-title, .cascade-explain,
+  .cascade-table td, .cascade-table th, .growth-lead, .growth-foot,
+  .growth-stat .g-val, .growth-stat .g-label, .gz-name, .gz-pct, .gz-gauge {
+    color: #000 !important; text-shadow: none;
+  }
+  .verdict-strip, .outlook-panel, .growth-panel, .growth-stat {
+    background: #fff !important; border-color: #999 !important;
+  }
+  .verdict-chip { color: #000 !important; border-color: #000 !important; }
+  .outlook-grid { grid-template-columns: 1fr !important; }
+  .cascade-table th { border-color: #000 !important; }
+}
+
+/* Keep the final phone-target rule aligned with the operational reading
+   scale above.  This sits after the legacy 44px target safeguard so a phone
+   retains the larger 48px controls and 15px labels. */
+@media (max-width: 720px) {
+  .scope-btn, .dim-btn, .ctrl-btn, .lang-btn,
+  .coord-copy, .fa-hotline, .councillor-phone,
+  .locality-filter, .locality-search, .locality-reset,
+  .help-hint, .action-btn, .gp-title, .ward-risk-row, .fa-path-button {
+    min-height: 48px;
+  }
+  .scope-btn, .dim-btn, .ctrl-btn, .lang-btn, .action-btn, .help-hint {
+    font-size: 15px;
+  }
+  /* Layer toggle buttons are not primary controls — they pick a base tile
+     or toggle an overlay. Keep them 44px tap-targets but small enough to
+     stay on one horizontally-scrolling row with all 12 buttons visible. */
+  .segmented-control button,
+  .urban-toggle button,
+  .news-digest-tab {
+    min-height: 36px;
+    font-size: 11px;
+    padding: 0 8px;
+    white-space: nowrap;
+  }
+}
+
+/* ============================================================
+   ONE-SCREEN COMMAND BOARD (28 Sep 2026)
+   Desktop (>1040px): the board fills exactly one viewport. Nothing scrolls
+   the page; each column scrolls inside itself.
+     head · ticker · verdict
+     [ now: brief, insights, news ] [ metrics / map / evidence tray ] [ action rail ]
+     tools · telemetry · share
+   Three type sizes on this surface: 20 display, 13 body, 11 micro.
+   Phones and tablets (<=1040px): the column wrappers dissolve
+   (display: contents) and grid areas restore the original stacking order.
+   ============================================================ */
+
+/* Evidence tray tabs — every size */
+.tray-tabs {
+  display: flex;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+  background: var(--card-bg);
+  flex: 0 0 auto;
+}
+.tray-tab {
+  appearance: none;
+  border: 0;
+  border-right: 1px solid var(--line);
+  background: transparent;
+  color: var(--soft);
+  font: 600 11px/1 var(--font-sans);
+  padding: 0 14px;
+  min-height: 30px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tray-tab:hover { color: var(--ink); }
+.tray-tab[aria-selected="true"] {
+  color: var(--cyan);
+  background: var(--hud-bg);
+  box-shadow: inset 0 -2px 0 var(--cyan);
+}
+.tray-tab:focus-visible { outline: 2px solid var(--cyan); outline-offset: -2px; }
+.tray-pane[hidden] { display: none !important; }
+
+@media (max-width: 1040px) {
+  .col-now, .col-map { display: contents; }
+  .board-grid.war-room {
+    /* One full-width track. A later 1240px rule left three tracks here, which
+       squeezed map, rail and news into a 260px column on a 375px phone. */
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "brief" "insights" "metrics" "center" "situation" "news" "tray";
+  }
+  .brief-strip { grid-area: brief; }
+  .insights-bar { grid-area: insights; }
+  .metric-band { grid-area: metrics; }
+  .deep-tray { grid-area: tray; border-top: 1px solid var(--line-strong); }
+  .tray-tab { min-height: 44px; font-size: 13px; }
+}
+
+@media screen and (min-width: 1041px) {
+  /* --- Frame: exactly one viewport (a floor of 640px on very short windows) --- */
+  .dashboard-shell {
+    display: grid;
+    height: max(640px, 100vh);
+    height: max(640px, 100svh);
+    min-height: 0;
+    overflow: hidden;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "head  head  head"
+      "board board board"
+      "tools tele  foot";
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  /* head, ticker and verdict are ONE row. The ticker and verdict are pinned
+     to it by reading.css (the final layout layer), which also caps the row
+     at 34px. They keep the same area name here so the base grid and the
+     refinement cannot disagree about which row they belong to. */
+  .masthead { grid-area: head; }
+  .ticker-bar { grid-area: head; }
+  .verdict-strip { grid-area: head; }
+  .board-grid { grid-area: board; }
+  /* .operator-tools is appended to #viewToolsBody by operator-guide.js, i.e.
+     inside the absolutely-positioned Tools dropdown. It was never a shell
+     grid item, so its old `grid-area: tools` placed nothing — and the
+     "tools" track it reserved wrapped the footer at 1366px. */
+  .telemetry-strip { grid-area: tele; }
+  .bottom-bar { grid-area: foot; }
+
+  /* --- Masthead: title left, controls + logos right, two thin rows --- */
+  .masthead {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: 6px 14px;
+    column-gap: 16px;
+    border-bottom-width: 1px;
+  }
+  .title-block {
+    padding-right: 16px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "eyebrow eyebrow" "title lead";
+    column-gap: 12px;
+    align-items: baseline;
+  }
+  .title-block .eyebrow { grid-area: eyebrow; }
+  .title-block h1 { grid-area: title; }
+  .title-block .summary-lead { grid-area: lead; }
+  .eyebrow { font-size: 11px; letter-spacing: 0.04em; margin-bottom: 2px; gap: 8px; }
+  .scope-pill { font-size: 11px; padding: 1px 6px; }
+  .title-block h1 { font-size: 20px; line-height: 1.15; letter-spacing: 0.01em; white-space: nowrap; }
+  .summary-lead {
+    font-size: 11px; margin-top: 2px; line-height: 1.3;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: clamp(160px, 22vw, 440px);
+  }
+  .status-block {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "controls . partners"
+      "runtime runtime system";
+    gap: 4px 10px;
+    align-items: center;
+  }
+  /* Payload time already reads inside the runtime line; the badge was a duplicate. */
+  #generatedAt { display: none; }
+  .controls-row { gap: 4px; flex-wrap: nowrap; }
+  .ctrl-btn, .lang-btn, .scope-btn, .dim-btn,
+  .segmented-control button, .action-btn {
+    min-height: 24px; font-size: 11px; letter-spacing: 0.02em;
+  }
+  .ctrl-btn, .lang-btn, .action-btn { padding: 0 9px; white-space: nowrap; }
+  .runtime-badge, .status-pill, .scope-btn, .dim-btn { white-space: nowrap; }
+  .scope-toggle, .dim-toggle { height: 24px; font-size: 11px; }
+  .scope-btn, .dim-btn { padding: 0 9px; }
+  .runtime-meta {
+    display: flex; align-items: center; gap: 6px;
+    max-width: none; padding: 0; border: 0; background: none; min-width: 0;
+  }
+  .runtime-badges { flex-wrap: nowrap; }
+  .runtime-badge { min-height: 20px; padding: 0 6px; font-size: 11px; }
+  .runtime-detail { font-size: 11px; min-width: 0; }
+  .status-pill { min-height: 20px; padding: 0 8px; font-size: 11px; }
+  .partner-row { gap: 6px; }
+  .partner-row img { height: 24px; padding: 0; border-radius: 0; }
+
+  /* --- Ticker + verdict: one line each --- */
+  .ticker-bar { height: 26px; min-height: 26px; }
+  .section-stamp { font-size: 11px; line-height: 26px; }
+  .ticker-summary, .ticker-item { font-size: 12px; }
+  .verdict-strip {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 20px;
+    padding: 6px 14px;
+  }
+  .verdict-verb { font-size: 20px; line-height: 1.2; white-space: nowrap; }
+  .verdict-why {
+    font-size: 12px; line-height: 1.35;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  }
+  .verdict-chip { font-size: 11px; padding: 2px 8px; }
+
+  /* --- Board: three columns that scroll inside themselves --- */
+  .board-grid.war-room {
+    height: auto;
+    min-height: 0;
+    grid-template-columns: clamp(270px, 19vw, 380px) minmax(0, 1fr) clamp(320px, 22vw, 440px);
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: "now map situation";
+    border-top: 1px solid var(--line-strong);
+  }
+  .col-now {
+    grid-area: now;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--line-strong);
+    background: var(--hud-bg);
+  }
+  .col-map {
+    grid-area: map;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .situation-rail { grid-area: situation; min-height: 0; border-left: 1px solid var(--line-strong); }
+
+  /* Left column: brief → insights → news, each a hairline-separated block */
+  .col-now .brief-strip {
+    grid-template-columns: 1fr;
+    gap: 0;
+    background: none;
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .col-now .brief-card {
+    min-height: 0;
+    padding: 8px 12px 9px 15px;
+    gap: 5px;
+    border-bottom: 1px solid var(--line);
+  }
+  .col-now .brief-card:last-child { border-bottom: 0; }
+  .brief-kicker { font-size: 11px; letter-spacing: 0.06em; }
+  .brief-list { gap: 4px; }
+  .brief-item { grid-template-columns: 20px minmax(0, 1fr); gap: 6px; font-size: 12px; line-height: 1.4; }
+  .col-now .insights-bar { margin: 0; border-bottom: 1px solid var(--line-strong); }
+  .col-now .insights-bar-inner { grid-template-columns: 1fr; gap: 6px; padding: 8px 12px; }
+  .insights-bar-text { font-size: 12px; line-height: 1.4; padding: 6px 8px; }
+  .insights-bar-text { flex-wrap: nowrap; gap: 6px; }
+  .insights-bar-text .lang-badge { border-radius: 0; font-size: 11px; padding: 0 4px; margin-top: 1px; }
+  .insights-bar-text .insights-bar-label { flex: 1 1 auto; flex-basis: auto; min-width: 0; }
+  .col-now .news-rail { flex: 1 1 auto; min-height: 0; border: 0; overflow: auto; max-height: none; }
+  .col-now .news-rail .panel-inner { overflow: visible; }
+  .col-now .panel-head { padding: 8px 12px; }
+  .col-now .news-rail .panel-head h2 { font-size: 13px; }
+
+  /* Centre column: KPI strip, map (takes what is left), evidence tray */
+  .col-map .metric-band { flex: 0 0 auto; border-bottom: 1px solid var(--line-strong); }
+  .metric-card {
+    padding: 6px 10px 5px; min-height: 0;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "label label" "value spark" "context context";
+    column-gap: 10px; align-items: end;
+  }
+  .metric-card .metric-label { grid-area: label; }
+  .metric-card .metric-value { grid-area: value; }
+  .metric-card .sparkline-shell { grid-area: spark; margin: 0 0 3px; min-width: 0; }
+  .metric-card .metric-context { grid-area: context; }
+  .metric-label { font-size: 11px; letter-spacing: 0.03em; }
+  .metric-value { font-size: 20px; line-height: 1.1; margin: 2px 0 1px; }
+  .metric-unit { font-size: 11px; }
+  .metric-context { font-size: 11px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sparkline { height: 14px; }
+  /* Source line overlays the card on hover instead of growing it, so the map never jumps. */
+  .metric-card .metric-source {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    margin: 0; padding: 3px 10px; font-size: 11px; background: var(--hud-bg);
+  }
+  .col-map .map-panel { flex: 1 1 auto; min-height: 260px; border: 0; }
+  /* Two thin rows: title + live summary, then every layer switch on one line. */
+  .map-head { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 4px; padding: 5px 10px; }
+  .map-head .title-wrap { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+  .map-head .kicker { font-size: 11px; white-space: nowrap; }
+  .map-summary { font-size: 12px; line-height: 1.35; margin: 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .map-controls { flex-direction: row; flex-wrap: nowrap; gap: 8px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .map-controls .segmented-control { flex-wrap: nowrap; flex: 0 0 auto; }
+  .map-controls .segmented-control button { min-height: 22px; font-size: 11px; padding: 0 6px; white-space: nowrap; }
+  .map-footer { padding: 3px 10px; font-size: 11px; gap: 10px; flex-wrap: nowrap; }
+  .map-legend { flex: 0 0 auto; }
+  .watchpoint-list { flex-wrap: nowrap; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .watchpoint-list span { font-size: 11px; white-space: nowrap; }
+  .deep-tray {
+    flex: 0 0 clamp(120px, 16vh, 200px);
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--line-strong);
+    background: var(--hud-bg);
+  }
+  .tray-pane { flex: 1 1 auto; min-height: 0; overflow: auto; }
+  .tray-pane > .zone-head, .tray-pane .panel-head { display: none; } /* the tab already names it */
+  .tray-pane .panel { border: 0; }
+  .tray-pane .outlook-grid { min-height: 100%; }
+  .tray-pane .lower-grid { height: auto; max-height: none; flex: none; border-top: 0; }
+  .tray-pane .intel-panel, .tray-pane .qualitative-panel, .tray-pane .source-panel, .tray-pane .research-panel { height: auto; max-height: none; overflow: visible; }
+  .tray-pane .locality-panel { max-height: none; }
+  .tray-pane .locality-list { max-height: none; overflow: visible; }
+
+  /* Right rail: same content, meeting-safe but not poster-sized */
+  .posture-block { padding: 8px 12px; }
+  .posture-title { font-size: 20px; line-height: 1.15; }
+  .posture-detail { font-size: 12px; line-height: 1.4; margin-top: 4px; }
+  .section-label, .kicker { font-size: 11px; }
+  .section-label { padding: 8px 12px 4px; }
+  .rail-disclosure-summary { min-height: 34px; padding: 6px 12px; font-size: 12px; }
+  .rail-disclosure-summary > span:last-child { font-size: 11px; }
+  .rail-more-summary { min-height: 34px; padding: 6px 12px; font-size: 12px; }
+  .dashboard-shell .operation-card strong { font-size: 13px; line-height: 1.35; }
+  .dashboard-shell .operation-card .operation-detail,
+  .dashboard-shell .operation-card .directive-context,
+  .dashboard-shell .fa-reason, .dashboard-shell .fa-checklist, .dashboard-shell .hg-brief {
+    font-size: 12px; line-height: 1.45;
+  }
+  .news-item, .news-card, .news-digest-item, .source-item, .source-detail, .source-name,
+  .ground-pulse, .gp-title, .gp-meta, .signal-card strong, .signal-card .meta,
+  .trend-item strong, .trend-item .meta, .operation-detail, .flight-type,
+  .source-updated, .source-status { font-size: 12px; line-height: 1.4; }
+  .signal-card .val, .airport-stat .stat-val { font-size: 20px; }
+
+  /* --- Bottom command bar: shortcuts + disclaimer · heartbeat · share --- */
+  .dashboard-shell .operator-tools {
+    display: flex; flex-wrap: nowrap; align-items: center; gap: 4px;
+    padding: 3px 10px; min-width: 0; max-width: 62vw;
+    border-top: 1px solid var(--line-strong); border-bottom: 0;
+    background: var(--hud-bg);
+  }
+  .dashboard-shell .operator-tools button {
+    min-height: 24px; padding: 0 10px; font: 600 11px/1 var(--font-sans); white-space: nowrap;
+  }
+  .dashboard-shell .operator-tools .operator-manual-button { margin-left: 4px; }
+  .dashboard-shell .operator-tools p {
+    flex: 0 1 auto; flex-basis: auto; min-width: 0; margin: 0 0 0 8px;
+    font-size: 11px; line-height: 1.3; color: var(--soft);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .telemetry-strip {
+    height: auto; min-width: 0; align-self: stretch;
+    border-top: 1px solid var(--line-strong); border-left: 1px solid var(--line);
+    font-size: 11px;
+  }
+  .bottom-bar {
+    gap: 10px; padding: 3px 12px; font-size: 11px;
+    border-top: 1px solid var(--line-strong); border-left: 1px solid var(--line);
+  }
+
+  /* The status line under the title repeats the verdict row; drop it before it crowds the controls. */
+  @media (max-width: 1500px) {
+    .title-block .summary-lead { display: none; }
+  }
+
+  /* Short viewports (1280×800 laptops): the deep-tray would otherwise eat
+     ~250px from the map. Shrink it and the footer so the map reads bigger. */
+  @media (max-height: 820px) {
+    .deep-tray { flex-basis: 130px; }
+    .tray-tab { min-height: 24px; font-size: 10px; padding: 0 10px; }
+    .masthead { padding: 4px 14px; }
+    .verdict-strip { padding: 4px 14px; }
+    .map-head { padding: 3px 10px; }
+    .map-footer { padding: 2px 10px; }
+  }
+}
+
+/* Honesty label for hand-curated station notes in the catchment story. */
+.cs-curated { display: inline-block; margin-left: 4px; font-size: 11px; font-style: normal; color: var(--soft); border: 1px solid var(--line); padding: 0 4px; }
+
+/* Phone masthead: the first screen of a shared link was 734px of controls.
+   Scope on one row, the seven small toggles on the next, then one status line
+   and the logos — every target stays 44px tall. */
+@media (max-width: 720px) {
+  .masthead { padding: 3px 10px; gap: 6px; min-height: 30px; }
+  .summary-lead { display: none; }
+  .status-block {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "controls runtime";
+    gap: 4px;
+  }
+  .controls-row {
+    display: flex; gap: 3px; flex-wrap: nowrap;
+  }
+  .controls-row .scope-toggle, .controls-row .dim-toggle { height: 28px; }
+  .controls-row .scope-toggle button, .controls-row .dim-toggle button { flex: 1 1 0; }
+  .controls-row .ctrl-btn, .controls-row .lang-btn {
+    min-width: 0; padding: 0 6px; font-size: 10px; white-space: nowrap; min-height: 28px;
+  }
+  .runtime-meta { display: flex; align-items: center; gap: 3px; }
+  .runtime-badge { min-height: 18px; font-size: 9px; padding: 0 5px; }
+  .runtime-detail { display: none; }
+}
+
+/* MPP service ledger (ported from codex/mpp-trilingual-review) */
+a.pulse-stat {
+  min-height: 44px;
+  justify-content: center;
+  color: inherit;
+  text-decoration: none;
+  border-left: 1px solid var(--line);
+  padding-left: 8px;
+}
+
+a.pulse-stat:hover strong,
+a.pulse-stat:focus-visible strong {
+  color: var(--cyan);
+}
+
+.pulse-note {
+  font-size: 8px;
+  color: var(--soft);
+  margin: 6px 0 0;
+  line-height: 1.5;
+}
+
+/* Map credits (OSM / Esri / RainViewer / GIBS): required, kept small. */
+.leaflet-control-attribution { font-size: 10px; line-height: 1.3; background: rgba(255,255,255,0.78) !important; color: #20242c; max-width: 60%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.leaflet-control-attribution a { color: #1f4e79; }
+
+/* === 13 Oct 2026: water supply, rain regime, who-covers ================== */
+.ws-block { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.ws-block:last-child { border-bottom: 0; }
+.ws-head { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; font-weight: 700; color: var(--cyan); }
+.ws-head a { font-weight: 400; color: var(--soft); }
+.ws-value { font-size: 13px; color: var(--soft); margin-top: 4px; }
+.ws-value strong { color: var(--ink); font-size: 16px; }
+.ws-value[data-band="alert"] strong { color: var(--amber); }
+.ws-value[data-band="warning"] strong, .ws-value[data-band="danger"] strong { color: var(--red); }
+.ws-spark { display: block; width: 100%; height: 44px; margin: 4px 0; }
+.ws-spark polyline { fill: none; stroke: var(--cyan); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.ws-spark .ws-alert { stroke: var(--amber); stroke-dasharray: 4 3; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ws-spark .ws-normal { stroke: var(--line-strong); stroke-dasharray: 2 3; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ws-row { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding: 2px 0; }
+.ws-row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--soft); }
+.ws-meta, .ws-note { font-size: 11px; color: var(--soft); line-height: 1.4; margin-top: 2px; }
+
+.rain-regime { display: grid; grid-template-columns: minmax(0, 1fr) minmax(160px, 260px); gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--line-strong); border-left: 3px solid var(--line-strong); }
+.rain-regime[data-regime="depression"] { border-left-color: var(--red); }
+.rain-regime[data-regime^="monsoon"] { border-left-color: var(--amber); }
+.rain-regime[data-regime="local"] { border-left-color: var(--cyan); }
+.rr-kicker { font-size: 11px; color: var(--soft); text-transform: uppercase; letter-spacing: 0.04em; }
+.rr-label { font-size: 16px; font-weight: 700; color: var(--ink); margin: 2px 0 4px; }
+.rr-evidence { margin: 0; padding-left: 16px; font-size: 12px; color: var(--soft); line-height: 1.45; }
+.rr-method { font-size: 11px; color: var(--soft); margin-top: 4px; }
+.rr-method summary { cursor: pointer; color: var(--cyan); }
+.rr-radar { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--soft); text-decoration: none; min-width: 0; }
+.rr-radar img { width: 100%; height: auto; max-height: 150px; object-fit: cover; object-position: 30% 40%; border: 1px solid var(--line); background: var(--card-bg); }
+@media (max-width: 720px) { .rain-regime { grid-template-columns: 1fr; } }
+
+.coverage-panel { padding: 8px 12px; }
+.cov-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.cov-search { flex: 1 1 260px; min-height: 32px; padding: 4px 8px; border: 1px solid var(--line-strong); background: var(--hud-bg); color: var(--ink); font: 13px var(--font-sans); border-radius: 0; }
+.cov-count { font-size: 11px; color: var(--soft); }
+.cov-results { margin-top: 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0 12px; }
+.cov-row { padding: 6px 0; border-top: 1px solid var(--line); }
+.cov-row-head { display: flex; align-items: baseline; gap: 8px; font-size: 13px; }
+.cov-svc { font-size: 11px; color: var(--cyan); text-transform: uppercase; letter-spacing: 0.04em; }
+.cov-days { margin-left: auto; font-size: 11px; color: var(--ink); border: 1px solid var(--line); padding: 0 4px; }
+.cov-who { font-size: 12px; color: var(--ink); margin-top: 2px; }
+.cov-areas { font-size: 11px; color: var(--soft); line-height: 1.4; margin-top: 2px; }
+.cov-hint, .cov-note { font-size: 11px; color: var(--soft); margin-top: 8px; }
+.bypass-src { font-size: 11px; color: var(--soft); margin-top: 4px; }
+@media (max-width: 720px) { .cov-search { min-height: 44px; font-size: 16px; } }
+
+/* === Pin a problem (14 Oct 2026) — top-right corner, never over the catchment story === */
+.spot-report { position: absolute; top: 12px; right: 12px; z-index: 1250; width: min(340px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow-y: auto;
+  background: var(--hud-bg); border: 1px solid var(--line-strong); border-top: 3px solid var(--amber); padding: 10px 12px; font-size: 13px; color: var(--ink); }
+.spot-report[hidden] { display: none; }
+.sr-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.sr-close { background: none; border: 1px solid var(--line); color: var(--ink); min-width: 32px; min-height: 32px; cursor: pointer; }
+.sr-where { font-size: 11px; color: var(--soft); margin: 4px 0 8px; }
+.sr-field { display: grid; gap: 2px; margin-bottom: 8px; font-size: 11px; color: var(--soft); }
+.sr-field select, .sr-field textarea { font: 13px var(--font-sans); color: var(--ink); background: var(--bg); border: 1px solid var(--line-strong); border-radius: 0; padding: 6px; min-height: 32px; }
+.sr-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.sr-actions button, .sr-actions a { min-height: 32px; padding: 0 10px; display: inline-flex; align-items: center; border: 1px solid var(--cyan); background: transparent; color: var(--cyan); font: 600 12px var(--font-sans); cursor: pointer; text-decoration: none; }
+.sr-actions .sr-copy { background: var(--cyan); color: var(--bg); }
+.sr-privacy { font-size: 11px; color: var(--soft); margin: 8px 0 0; line-height: 1.4; }
+.coord-report { border-color: var(--amber) !important; color: var(--amber) !important; }
+@media (max-width: 720px) {
+  .spot-report { left: 8px; right: 8px; width: auto; top: 8px; }
+  .sr-actions button, .sr-actions a, .sr-close, .sr-field select { min-height: 44px; }
+  .sr-field textarea { font-size: 16px; }
+}
+
+/* === Regional haze + tide cards (Outlook tray) === */
+.haze-source, .tide-panel { padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.hz-verdict { font-size: 16px; font-weight: 700; margin: 2px 0; color: var(--ink); }
+.hz-verdict[data-likely="true"] { color: var(--amber); }
+.hz-line { font-size: 13px; color: var(--ink); margin-top: 2px; }
+.hz-counts { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 11px; color: var(--soft); margin-top: 4px; }
+.hz-counts strong { color: var(--ink); font-size: 13px; }
+.hz-note { font-size: 11px; color: var(--soft); margin-top: 2px; line-height: 1.4; }
+.tide-panel .ws-spark { max-width: 360px; }
+
+/* === Hero Scope Switcher (Prominent Center-Map Switch for Secretary Goh) === */
+.map-scope-switcher {
+  display: inline-flex;
+  align-items: center;
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  padding: 2px;
+  gap: 2px;
+  border-radius: 4px;
+}
+.map-scope-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 0 10px;
+  font: 600 12px var(--font-sans);
+  color: var(--soft);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  border-radius: 3px;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+.map-scope-btn:hover {
+  color: var(--ink);
+  background: var(--card-bg);
+}
+.map-scope-btn.active {
+  color: var(--ink);
+  background: var(--hud-bg);
+  border-color: var(--cyan);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.map-scope-btn.active[data-scope="padawan"] {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+.map-scope-btn .scope-icon {
+  font-size: 13px;
+}
+
+/* === Hero Map Toggle Button === */
+.hero-map-toggle {
+  min-height: 22px;
+  font-size: 11px;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  color: var(--soft);
+  cursor: pointer;
+  white-space: nowrap;
+  border-radius: 3px;
+}
+.hero-map-toggle:hover, .hero-map-toggle.active {
+  color: var(--cyan);
+  border-color: var(--cyan);
+  background: var(--hud-bg);
+}
+
+/* === Ward Category Filter Bar (Padawan Operational Clusters) === */
+.ward-category-bar {
+  display: flex;
+  align-items: center;
+  background: var(--hud-bg);
+  border-bottom: 1px solid var(--line-strong);
+  padding: 5px 10px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.ward-category-bar[hidden] {
+  display: none !important;
+}
+.ward-cat-track {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.ward-cat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 0 9px;
+  font: 500 11px var(--font-sans);
+  color: var(--soft);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+.ward-cat-chip:hover {
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+.ward-cat-chip.active {
+  color: var(--ink);
+  font-weight: 600;
+  border-color: var(--cat-color, var(--cyan));
+  background: color-mix(in srgb, var(--cat-color, var(--cyan)) 14%, var(--card-bg));
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.ward-cat-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.ward-cat-count {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 2px;
+  background: var(--line);
+  color: var(--ink);
+}
+.ward-cat-chip.active .ward-cat-count {
+  background: var(--cat-color, var(--cyan));
+  color: #fff;
+}
+
+/* === Hero Map Mode (Collapses tray to tab bar, map expands to full height) === */
+.col-map.hero-map-active .deep-tray {
+  flex: 0 0 32px !important;
+  min-height: 32px !important;
+  max-height: 32px !important;
+  overflow: hidden !important;
+}
+.col-map.hero-map-active .deep-tray .tray-pane {
+  display: none !important;
+}
+.tray-collapse-btn {
+  margin-left: auto;
+  background: transparent;
+  border: none;
+  color: var(--soft);
+  font-size: 13px;
+  padding: 0 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  transition: color 0.15s ease;
+}
+.tray-collapse-btn:hover {
+  color: var(--ink);
+}
+.tray-collapse-btn.collapsed .collapse-icon {
+  transform: rotate(180deg);
+}
+
+/* === Ward Category Badges in Councillors & Ward Brief === */
+.ward-chip-code {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.ward-chip-cat-icon {
+  font-size: 11px;
+}
+.ward-brief-cat-pill {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }

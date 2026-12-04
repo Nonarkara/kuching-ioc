@@ -24,3 +24,6 @@ server.log
 .env.*
 !.env.example
 tmp/
+
+# non-slop render screenshots
+non-slop-shots/

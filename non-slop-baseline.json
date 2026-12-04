@@ -1,0 +1,169 @@
+{
+  "note": "These findings existed when the design law was adopted in this repository. They are a WORK QUEUE, not a clearance and not a naming. A naming has an owner, a reason, an anchor and an expiry; this file has none of those. Every entry stays here until it is fixed, or until STYLE.md names the choice on purpose (owner, reason, anchor, expiry). The gate does not fail on these, and it does fail on anything new. The key is the rule and the file, not the line: a line moves when the file is edited, and a queue that empties itself when the code shifts is not a queue.",
+  "created": "2026-12-04",
+  "tool": "non-slop",
+  "entries": [
+    {
+      "key": "accent-border-card@public/app.js",
+      "rule": "accent-border-card",
+      "file": "public/app.js",
+      "severity": "P2"
+    },
+    {
+      "key": "accent-border-card@public/styles.css",
+      "rule": "accent-border-card",
+      "file": "public/styles.css",
+      "severity": "P2"
+    },
+    {
+      "key": "cream-terracotta@public/404.html",
+      "rule": "cream-terracotta",
+      "file": "public/404.html",
+      "severity": "P1"
+    },
+    {
+      "key": "default-purple@public/app.js",
+      "rule": "default-purple",
+      "file": "public/app.js",
+      "severity": "P1"
+    },
+    {
+      "key": "default-purple@public/data.js",
+      "rule": "default-purple",
+      "file": "public/data.js",
+      "severity": "P1"
+    },
+    {
+      "key": "default-purple@server.mjs",
+      "rule": "default-purple",
+      "file": "server.mjs",
+      "severity": "P1"
+    },
+    {
+      "key": "emoji-icons@public/app.js",
+      "rule": "emoji-icons",
+      "file": "public/app.js",
+      "severity": "P1"
+    },
+    {
+      "key": "emoji-icons@public/data.js",
+      "rule": "emoji-icons",
+      "file": "public/data.js",
+      "severity": "P1"
+    },
+    {
+      "key": "emoji-icons@public/index.html",
+      "rule": "emoji-icons",
+      "file": "public/index.html",
+      "severity": "P1"
+    },
+    {
+      "key": "emoji-icons@public/index.template.html",
+      "rule": "emoji-icons",
+      "file": "public/index.template.html",
+      "severity": "P1"
+    },
+    {
+      "key": "eyebrow-caps@public/reading.css",
+      "rule": "eyebrow-caps",
+      "file": "public/reading.css",
+      "severity": "P2"
+    },
+    {
+      "key": "eyebrow-caps@public/styles.css",
+      "rule": "eyebrow-caps",
+      "file": "public/styles.css",
+      "severity": "P2"
+    },
+    {
+      "key": "font-not-loaded@public/operator-guide.css",
+      "rule": "font-not-loaded",
+      "file": "public/operator-guide.css",
+      "severity": "P1"
+    },
+    {
+      "key": "glass@public/styles.css",
+      "rule": "glass",
+      "file": "public/styles.css",
+      "severity": "P1"
+    },
+    {
+      "key": "heavy-image@docs/hero-banner.png",
+      "rule": "heavy-image",
+      "file": "docs/hero-banner.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@public/data/alphaearth/growth-padawan-2017-2020.png",
+      "rule": "heavy-image",
+      "file": "public/data/alphaearth/growth-padawan-2017-2020.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@public/data/alphaearth/growth-padawan-2017-2024.png",
+      "rule": "heavy-image",
+      "file": "public/data/alphaearth/growth-padawan-2017-2024.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@public/data/alphaearth/impervious-2024.png",
+      "rule": "heavy-image",
+      "file": "public/data/alphaearth/impervious-2024.png",
+      "severity": "P2"
+    },
+    {
+      "key": "hype-copy@server.mjs",
+      "rule": "hype-copy",
+      "file": "server.mjs",
+      "severity": "P2"
+    },
+    {
+      "key": "img-alt@public/app.js",
+      "rule": "img-alt",
+      "file": "public/app.js",
+      "severity": "P1"
+    },
+    {
+      "key": "low-contrast@public/styles.css",
+      "rule": "low-contrast",
+      "file": "public/styles.css",
+      "severity": "P1"
+    },
+    {
+      "key": "shadow-everything@public/styles.css",
+      "rule": "shadow-everything",
+      "file": "public/styles.css",
+      "severity": "P1"
+    },
+    {
+      "key": "type-scale@public/reading.css",
+      "rule": "type-scale",
+      "file": "public/reading.css",
+      "severity": "P2"
+    },
+    {
+      "key": "type-scale@public/styles.css",
+      "rule": "type-scale",
+      "file": "public/styles.css",
+      "severity": "P2"
+    },
+    {
+      "key": "z-index-guess@public/reading.css",
+      "rule": "z-index-guess",
+      "file": "public/reading.css",
+      "severity": "P1"
+    },
+    {
+      "key": "z-index-guess@public/styles.css",
+      "rule": "z-index-guess",
+      "file": "public/styles.css",
+      "severity": "P1"
+    },
+    {
+      "key": "z-index-guess@scripts/spatial/spatial-falsify.mjs",
+      "rule": "z-index-guess",
+      "file": "scripts/spatial/spatial-falsify.mjs",
+      "severity": "P1"
+    }
+  ]
+}

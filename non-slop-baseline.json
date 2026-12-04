@@ -7,163 +7,190 @@
       "key": "accent-border-card@public/app.js",
       "rule": "accent-border-card",
       "file": "public/app.js",
-      "severity": "P2"
+      "severity": "P2",
+      "scope": "file"
     },
     {
       "key": "accent-border-card@public/styles.css",
       "rule": "accent-border-card",
       "file": "public/styles.css",
-      "severity": "P2"
+      "severity": "P2",
+      "scope": "file"
     },
     {
-      "key": "cream-terracotta@public/404.html",
+      "key": "cream-terracotta",
       "rule": "cream-terracotta",
       "file": "public/404.html",
-      "severity": "P1"
+      "severity": "P1",
+      "scope": "project"
     },
     {
       "key": "default-purple@public/app.js",
       "rule": "default-purple",
       "file": "public/app.js",
-      "severity": "P1"
+      "severity": "P1",
+      "scope": "file"
     },
     {
       "key": "default-purple@public/data.js",
       "rule": "default-purple",
       "file": "public/data.js",
-      "severity": "P1"
+      "severity": "P1",
+      "scope": "file"
     },
     {
       "key": "default-purple@server.mjs",
       "rule": "default-purple",
       "file": "server.mjs",
-      "severity": "P1"
+      "severity": "P1",
+      "scope": "file"
     },
     {
       "key": "emoji-icons@public/app.js",
       "rule": "emoji-icons",
       "file": "public/app.js",
-      "severity": "P1"
+      "severity": "P1",
+      "scope": "file"
     },
     {
       "key": "emoji-icons@public/data.js",
       "rule": "emoji-icons",
       "file": "public/data.js",
-      "severity": "P1"
+      "severity": "P1",
+      "scope": "file"
     },
     {
       "key": "emoji-icons@public/index.html",
       "rule": "emoji-icons",
       "file": "public/index.html",
-      "severity": "P1"
+      "severity": "P1",
+      "scope": "file"
     },
     {
       "key": "emoji-icons@public/index.template.html",
       "rule": "emoji-icons",
       "file": "public/index.template.html",
-      "severity": "P1"
+      "severity": "P1",
+      "scope": "file"
     },
     {
       "key": "eyebrow-caps@public/reading.css",
       "rule": "eyebrow-caps",
       "file": "public/reading.css",
-      "severity": "P2"
+      "severity": "P2",
+      "scope": "file"
     },
     {
       "key": "eyebrow-caps@public/styles.css",
       "rule": "eyebrow-caps",
       "file": "public/styles.css",
-      "severity": "P2"
+      "severity": "P2",
+      "scope": "file"
     },
     {
-      "key": "font-not-loaded@public/operator-guide.css",
+      "key": "font-not-loaded",
       "rule": "font-not-loaded",
       "file": "public/operator-guide.css",
-      "severity": "P1"
+      "severity": "P1",
+      "scope": "project"
     },
     {
       "key": "glass@public/styles.css",
       "rule": "glass",
       "file": "public/styles.css",
-      "severity": "P1"
+      "severity": "P1",
+      "scope": "file"
     },
     {
       "key": "heavy-image@docs/hero-banner.png",
       "rule": "heavy-image",
       "file": "docs/hero-banner.png",
-      "severity": "P2"
+      "severity": "P2",
+      "scope": "file"
     },
     {
       "key": "heavy-image@public/data/alphaearth/growth-padawan-2017-2020.png",
       "rule": "heavy-image",
       "file": "public/data/alphaearth/growth-padawan-2017-2020.png",
-      "severity": "P2"
+      "severity": "P2",
+      "scope": "file"
     },
     {
       "key": "heavy-image@public/data/alphaearth/growth-padawan-2017-2024.png",
       "rule": "heavy-image",
       "file": "public/data/alphaearth/growth-padawan-2017-2024.png",
-      "severity": "P2"
+      "severity": "P2",
+      "scope": "file"
     },
     {
       "key": "heavy-image@public/data/alphaearth/impervious-2024.png",
       "rule": "heavy-image",
       "file": "public/data/alphaearth/impervious-2024.png",
-      "severity": "P2"
+      "severity": "P2",
+      "scope": "file"
     },
     {
       "key": "hype-copy@server.mjs",
       "rule": "hype-copy",
       "file": "server.mjs",
-      "severity": "P2"
+      "severity": "P2",
+      "scope": "file"
     },
     {
       "key": "img-alt@public/app.js",
       "rule": "img-alt",
       "file": "public/app.js",
-      "severity": "P1"
+      "severity": "P1",
+      "scope": "file"
     },
     {
       "key": "low-contrast@public/styles.css",
       "rule": "low-contrast",
       "file": "public/styles.css",
-      "severity": "P1"
+      "severity": "P1",
+      "scope": "file"
     },
     {
       "key": "shadow-everything@public/styles.css",
       "rule": "shadow-everything",
       "file": "public/styles.css",
-      "severity": "P1"
+      "severity": "P1",
+      "scope": "file"
     },
     {
       "key": "type-scale@public/reading.css",
       "rule": "type-scale",
       "file": "public/reading.css",
-      "severity": "P2"
+      "severity": "P2",
+      "scope": "file"
     },
     {
       "key": "type-scale@public/styles.css",
       "rule": "type-scale",
       "file": "public/styles.css",
-      "severity": "P2"
+      "severity": "P2",
+      "scope": "file"
     },
     {
       "key": "z-index-guess@public/reading.css",
       "rule": "z-index-guess",
       "file": "public/reading.css",
-      "severity": "P1"
+      "severity": "P1",
+      "scope": "file"
     },
     {
       "key": "z-index-guess@public/styles.css",
       "rule": "z-index-guess",
       "file": "public/styles.css",
-      "severity": "P1"
+      "severity": "P1",
+      "scope": "file"
     },
     {
       "key": "z-index-guess@scripts/spatial/spatial-falsify.mjs",
       "rule": "z-index-guess",
       "file": "scripts/spatial/spatial-falsify.mjs",
-      "severity": "P1"
+      "severity": "P1",
+      "scope": "file"
     }
   ]
 }

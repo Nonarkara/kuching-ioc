@@ -1,0 +1,103 @@
+{
+  "note": "These findings existed when the design law was adopted in this repository. They are a WORK QUEUE, not a clearance and not a naming. A naming has an owner, a reason, an anchor and an expiry; this file has none of those. Every entry stays here until it is fixed, or until STYLE.md names the choice on purpose (owner, reason, anchor, expiry). The gate does not fail on these, and it does fail on anything new. The key is the rule and the file, not the line: a line moves when the file is edited, and a queue that empties itself when the code shifts is not a queue.",
+  "created": "2026-12-04",
+  "tool": "non-slop",
+  "entries": [
+    {
+      "key": "accent-border-card@public/app.js",
+      "rule": "accent-border-card",
+      "file": "public/app.js",
+      "severity": "P2"
+    },
+    {
+      "key": "accent-border-card@public/styles.css",
+      "rule": "accent-border-card",
+      "file": "public/styles.css",
+      "severity": "P2"
+    },
+    {
+      "key": "default-font@public/index.html",
+      "rule": "default-font",
+      "file": "public/index.html",
+      "severity": "P1"
+    },
+    {
+      "key": "default-font@public/index.template.html",
+      "rule": "default-font",
+      "file": "public/index.template.html",
+      "severity": "P1"
+    },
+    {
+      "key": "default-purple@public/app.js",
+      "rule": "default-purple",
+      "file": "public/app.js",
+      "severity": "P1"
+    },
+    {
+      "key": "default-purple@public/data.js",
+      "rule": "default-purple",
+      "file": "public/data.js",
+      "severity": "P1"
+    },
+    {
+      "key": "default-purple@server.mjs",
+      "rule": "default-purple",
+      "file": "server.mjs",
+      "severity": "P1"
+    },
+    {
+      "key": "eyebrow-caps@public/styles.css",
+      "rule": "eyebrow-caps",
+      "file": "public/styles.css",
+      "severity": "P2"
+    },
+    {
+      "key": "glass@public/styles.css",
+      "rule": "glass",
+      "file": "public/styles.css",
+      "severity": "P1"
+    },
+    {
+      "key": "heavy-image@public/data/alphaearth/growth-padawan-2017-2024.png",
+      "rule": "heavy-image",
+      "file": "public/data/alphaearth/growth-padawan-2017-2024.png",
+      "severity": "P2"
+    },
+    {
+      "key": "heavy-image@public/data/alphaearth/impervious-2024.png",
+      "rule": "heavy-image",
+      "file": "public/data/alphaearth/impervious-2024.png",
+      "severity": "P2"
+    },
+    {
+      "key": "hype-copy@public/app.js",
+      "rule": "hype-copy",
+      "file": "public/app.js",
+      "severity": "P2"
+    },
+    {
+      "key": "hype-copy@server.mjs",
+      "rule": "hype-copy",
+      "file": "server.mjs",
+      "severity": "P2"
+    },
+    {
+      "key": "reduced-motion@public/styles.css",
+      "rule": "reduced-motion",
+      "file": "public/styles.css",
+      "severity": "P1"
+    },
+    {
+      "key": "shadow-everything@public/styles.css",
+      "rule": "shadow-everything",
+      "file": "public/styles.css",
+      "severity": "P1"
+    },
+    {
+      "key": "type-scale@public/styles.css",
+      "rule": "type-scale",
+      "file": "public/styles.css",
+      "severity": "P2"
+    }
+  ]
+}

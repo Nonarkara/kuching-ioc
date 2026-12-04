@@ -18,20 +18,6 @@
       "scope": "file"
     },
     {
-      "key": "default-font@public/index.html",
-      "rule": "default-font",
-      "file": "public/index.html",
-      "severity": "P1",
-      "scope": "file"
-    },
-    {
-      "key": "default-font@public/index.template.html",
-      "rule": "default-font",
-      "file": "public/index.template.html",
-      "severity": "P1",
-      "scope": "file"
-    },
-    {
       "key": "default-purple@public/app.js",
       "rule": "default-purple",
       "file": "public/app.js",
@@ -81,25 +67,11 @@
       "scope": "file"
     },
     {
-      "key": "hype-copy@public/app.js",
-      "rule": "hype-copy",
-      "file": "public/app.js",
-      "severity": "P2",
-      "scope": "file"
-    },
-    {
       "key": "hype-copy@server.mjs",
       "rule": "hype-copy",
       "file": "server.mjs",
       "severity": "P2",
       "scope": "file"
-    },
-    {
-      "key": "reduced-motion",
-      "rule": "reduced-motion",
-      "file": "public/styles.css",
-      "severity": "P1",
-      "scope": "project"
     },
     {
       "key": "shadow-everything@public/styles.css",

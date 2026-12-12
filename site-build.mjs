@@ -156,12 +156,18 @@ export function contentSecurityPolicy(html) {
 
 export async function writeRenderedIndex(options = {}) {
   const html = await renderIndexHtml(options);
-  await fs.writeFile(INDEX_OUTPUT_PATH, html);
   // The inline boot script changes every build, so its hash is written into
   // Cloudflare's _headers in the same step as the page it protects.
   const headersPath = path.join(PUBLIC_DIR, "_headers");
   const headers = await fs.readFile(headersPath, "utf8");
-  const next = headers.replace(/^  Content-Security-Policy: .*$/m, () => `  Content-Security-Policy: ${contentSecurityPolicy(html)}`);
+  const next = renderPagesHeaders(html, headers);
+  await fs.writeFile(INDEX_OUTPUT_PATH, html);
   if (next !== headers) await fs.writeFile(headersPath, next);
   return html;
+}
+
+export function renderPagesHeaders(html, headers) {
+  const directive = /^  Content-Security-Policy: .*$/m;
+  if (!directive.test(headers)) throw new Error("Pages headers are missing Content-Security-Policy");
+  return headers.replace(directive, () => `  Content-Security-Policy: ${contentSecurityPolicy(html)}`);
 }

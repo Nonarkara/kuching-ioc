@@ -1,11 +1,9 @@
 #!/usr/bin/env node
 // ---------------------------------------------------------------------------
-// Static build script for GitHub Pages deployment.
+// Snapshot build for Cloudflare Pages.
 //
-// Boots the server on an ephemeral port, fetches the dashboard payload and
-// all GIS layer endpoints, writes them to public/ as static JSON files, then
-// shuts down. GitHub Actions calls this before the Pages artifact upload so
-// the deployed site ships with the freshest data snapshot available.
+// Boots a local server, gathers and validates the release files, then writes
+// the staged snapshot to public/. The Pages workflow deploys only after success.
 //
 // Usage:  node build.mjs
 //
@@ -15,39 +13,28 @@
 
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { access, mkdir, rename, stat, writeFile } from "node:fs/promises";
-import { constants as fsConstants } from "node:fs";
+import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { setTimeout as delay } from "node:timers/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { realpathSync } from "node:fs";
 import {
   DEFAULT_LIVE_URL,
   DEFAULT_PAGES_URL,
-  INDEX_OUTPUT_PATH,
   PUBLIC_DIR,
+  renderIndexHtml,
+  renderPagesHeaders,
   resolveAssetVersion,
-  writeRenderedIndex,
 } from "./site-build.mjs";
 import { fetchGroundPulseHistory } from "./scripts/sheets-read.mjs";
 import { buildHealthPayload } from "./public/data-health.js";
 
 const BUILD_PORT = 9876;
-const LAYERS_DIR = join(PUBLIC_DIR, "api", "layers");
 const HEALTH_OUTPUT_PATH = join(PUBLIC_DIR, "health.json");
 const BASE = `http://127.0.0.1:${BUILD_PORT}`;
-const MAX_WAIT_MS = 180_000; // 3 minutes total budget for the build
-const REQUIRED_ARTIFACTS = [
-  join(PUBLIC_DIR, "api", "dashboard.json"),
-  join(PUBLIC_DIR, "api", "build-manifest.json"),
-  join(PUBLIC_DIR, "api", "layers", "drainage.json"),
-  join(PUBLIC_DIR, "api", "layers", "transit.json"),
-  join(PUBLIC_DIR, "api", "layers", "land_use.json"),
-  join(PUBLIC_DIR, "api", "layers", "flood_risk.json"),
-  join(PUBLIC_DIR, "api", "layers", "flood_zones.json"),
-  HEALTH_OUTPUT_PATH,
-  join(PUBLIC_DIR, "404.html"),
-  INDEX_OUTPUT_PATH,
-];
+const MAX_WAIT_MS = 300_000;
+const LAYER_IDS = ["drainage", "transit", "land_use", "flood_risk", "flood_zones", "mpp_wards"];
+const layerPath = (id) => `api/layers/${id}.json`;
 
 // Keys that record WHEN a bake or fetch ran, not WHAT was observed. Every bake
 // boots a fresh server with an empty cache, so these differ on every run; hashing
@@ -99,12 +86,11 @@ export async function writeHealthArtifact(parsedPayload, { buildId, bakedAt, sna
   return health;
 }
 
-async function fetchWithRetry(url, retries = 3, timeout = 120_000) {
+async function fetchWithRetry(url, signal, retries = 2, timeout = 90_000) {
   for (let attempt = 1; attempt <= retries; attempt++) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeout);
+    signal.throwIfAborted();
     try {
-      const res = await fetch(url, { signal: controller.signal });
+      const res = await fetch(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(timeout)]) });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const text = await res.text();
       if (!text || text.length < 2) throw new Error("Empty body");
@@ -112,34 +98,101 @@ async function fetchWithRetry(url, retries = 3, timeout = 120_000) {
     } catch (error) {
       console.warn(`  [attempt ${attempt}/${retries}] ${url}: ${error.message}`);
       if (attempt === retries) throw error;
-      await new Promise((r) => setTimeout(r, 2000 * attempt));
-    } finally {
-      clearTimeout(timer);
+      await delay(2000 * attempt, undefined, { signal });
     }
   }
 }
 
-async function waitForServer(maxMs = 30_000) {
+async function waitForServer(server, signal, maxMs = 30_000) {
+  let listening = false;
+  let failure;
+  server.stdout.on("data", (data) => {
+    if (data.toString().includes(`listening on ${BASE}`)) listening = true;
+  });
+  server.once("error", (error) => { failure = error; });
   const start = Date.now();
   while (Date.now() - start < maxMs) {
-    try {
-      const res = await fetch(`${BASE}/api/health`, { signal: AbortSignal.timeout(2000) });
-      if (res.ok) return;
-    } catch {
-      // not ready yet
+    if (failure || server.exitCode !== null || server.signalCode !== null) {
+      throw failure || new Error("Bake server exited before listening");
     }
-    await new Promise((r) => setTimeout(r, 500));
+    if (listening) return;
+    await delay(200, undefined, { signal });
   }
   throw new Error("Server did not become ready in time");
 }
 
-async function assertReadableFiles(paths) {
-  for (const filePath of paths) {
-    await access(filePath, fsConstants.R_OK);
-    const info = await stat(filePath);
-    if (!info.isFile() || info.size <= 0) {
-      throw new Error(`Required artifact missing or empty: ${filePath}`);
-    }
+function inspectLayer(id, body, delivery) {
+  const layer = JSON.parse(body);
+  if (layer?.type !== "FeatureCollection" || !Array.isArray(layer.features) || !layer.features.length
+      || layer.features.some(feature => feature?.type !== "Feature" || !feature.geometry)) {
+    throw new Error(`${id}: response is not a non-empty mapped FeatureCollection`);
+  }
+  return {
+    id,
+    status: delivery === "retained" ? "rejected" : "fulfilled",
+    delivery,
+    features: layer.features.length,
+    digest: computeLayerDigest(layer),
+    sha256: createHash("sha256").update(body).digest("hex"),
+    fetchedAt: layer.meta?.fetchedAt ?? null,
+    sourceUpdatedAt: layer.meta?.updatedAt ?? null,
+  };
+}
+
+export async function collectLayer(id, fetchBody, publicDir = PUBLIC_DIR) {
+  let body;
+  try {
+    body = await fetchBody();
+    return { body, receipt: inspectLayer(id, body, "current-bake") };
+  } catch {
+    console.warn(`  → ${id}: new response unavailable or invalid, using previous file if valid`);
+  }
+  // A missing or invalid retained file fails the build. Publishing with the
+  // previous valid file preserves its original dates and exact served bytes.
+  body = await readFile(join(publicDir, layerPath(id)), "utf8");
+  return { body, receipt: inspectLayer(id, body, "retained") };
+}
+
+export async function publishSnapshot(parsed, layers, options = {}) {
+  const { assetVersion, builtAt, buildDurationMs, pagesUrl, liveUrl, commitSha } = options;
+  const publicDir = options.publicDir ?? PUBLIC_DIR;
+  if (!Number.isFinite(Date.parse(parsed?.generatedAt)) || !Array.isArray(parsed.sources) || !parsed.sources.length) {
+    throw new Error("Dashboard payload lacks a generation time or source records");
+  }
+  if (layers.length !== LAYER_IDS.length || LAYER_IDS.some(id => !layers.some(layer => layer.receipt.id === id))) {
+    throw new Error("Incomplete GIS layer set");
+  }
+  const dashboard = JSON.stringify(parsed);
+  const layerDigests = Object.fromEntries(layers.map(({ receipt }) => [receipt.id, [receipt.digest, receipt.delivery]]));
+  const snapshotHash = computeSnapshotHash(parsed, layerDigests, commitSha);
+  const boardLabel = "SNAPSHOT BOARD";
+  const deploymentMode = "pages-static";
+  const manifest = {
+    assetVersion, builtAt, buildDurationMs, deploymentMode, boardLabel, pagesUrl, liveUrl,
+    dashboardSizeKb: Math.round(Buffer.byteLength(dashboard) / 1024),
+    snapshotHash,
+    layers: layers.map(({ receipt }) => receipt),
+  };
+  const index = await renderIndexHtml(manifest);
+  const headers = renderPagesHeaders(index, await readFile(join(publicDir, "_headers"), "utf8"));
+  if (!(await readFile(join(publicDir, "404.html"))).length) throw new Error("Missing Pages 404 document");
+
+  const staged = await mkdtemp(join(publicDir, "..", ".bake-"));
+  try {
+    const files = new Map(layers.map(({ body, receipt }) => [layerPath(receipt.id), body]));
+    files.set("api/dashboard.json", dashboard);
+    files.set("index.html", index);
+    files.set("_headers", headers);
+    const health = buildHealthPayload(parsed, { buildId: assetVersion, bakedAt: builtAt, snapshotHash });
+    files.set("health.json", JSON.stringify(health, null, 2));
+    files.set("api/build-manifest.json", JSON.stringify(manifest, null, 2));
+    await mkdir(join(staged, "api", "layers"), { recursive: true });
+    // Complete all fallible data preparation before replacing any output.
+    for (const [path, body] of files) await writeFile(join(staged, path), body);
+    for (const path of files.keys()) await rename(join(staged, path), join(publicDir, path));
+    return manifest;
+  } finally {
+    await rm(staged, { recursive: true, force: true });
   }
 }
 
@@ -154,6 +207,7 @@ async function main() {
   const server = spawn(process.execPath, ["server.mjs"], {
     env: {
       ...process.env,
+      HOST: "127.0.0.1",
       PORT: String(BUILD_PORT),
       ASSET_VERSION: assetVersion,
     },
@@ -163,135 +217,51 @@ async function main() {
   server.stdout.on("data", (d) => process.stdout.write(`  [server] ${d}`));
   server.stderr.on("data", (d) => process.stderr.write(`  [server:err] ${d}`));
 
+  const signal = AbortSignal.timeout(MAX_WAIT_MS);
   let exitCode = 0;
   try {
     console.log("Waiting for server...");
-    await waitForServer();
+    await waitForServer(server, signal);
     console.log("Server ready.");
 
-    // 2. Warm the public drainage cache before the dashboard payload. This
-    // lets the Pages snapshot carry connected-reach context without asking a
-    // mayor to toggle a layer and wait for a later refresh.
-    console.log("Warming /api/layers/drainage for water-path context...");
-    await fetchWithRetry(`${BASE}/api/layers/drainage`, 2, 90_000);
+    // The dashboard derives water-path context from the warm drainage cache.
+    // Keep the same layer response as the one used to warm it.
+    console.log("Warming drainage for water-path context...");
+    const drainage = await collectLayer("drainage", () => fetchWithRetry(
+      `${BASE}/api/layers/drainage`, signal, 1, 90_000,
+    ));
 
-    // 2.1. Fetch the dashboard payload. Audit #13: parse BEFORE writing so a
-    // syntactically broken response can never overwrite the committed
-    // snapshot on disk.
     console.log("Fetching /api/dashboard...");
-    const dashboard = await fetchWithRetry(`${BASE}/api/dashboard`);
+    const dashboard = await fetchWithRetry(`${BASE}/api/dashboard`, signal, 2, 120_000);
     const parsed = JSON.parse(dashboard);
-    const dashboardPath = join(PUBLIC_DIR, "api", "dashboard.json");
-    await mkdir(join(PUBLIC_DIR, "api"), { recursive: true });
-    await writeFile(dashboardPath, dashboard);
-    console.log(`  → ${dashboardPath} (${(dashboard.length / 1024).toFixed(1)} KB, ${parsed.sources?.length || "?"} sources)`);
-
-    // 2.5. Enrich Ground Pulse with the rolling archive from Google Sheets.
-    // Skips cleanly when creds aren't set or the tab is empty (first runs).
     try {
       const history = await fetchGroundPulseHistory({
         sheetId: process.env.GOOGLE_SHEETS_ID,
         saJson: process.env.GOOGLE_SERVICE_ACCOUNT_JSON,
         daysBack: 14,
+        signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
       });
-      const lanes = parsed.groundPulse?.lanes || [];
-      if (history && lanes.length) {
-        for (const lane of lanes) {
-          lane.history = history[lane.label] || [];
-        }
-        await writeFile(dashboardPath, JSON.stringify(parsed));
-        console.log(
-          `  → ground pulse history: ${lanes.map((l) => `${l.label}=${l.history.length}`).join(" ")}`,
-        );
-      } else {
-        console.log("  → ground pulse history: skipped (no sheets creds or empty archive)");
+      for (const lane of parsed.groundPulse?.lanes || []) {
+        if (history) lane.history = history[lane.label] || [];
       }
-    } catch (err) {
-      console.warn(`  → ground pulse history: ${err.message}`);
+    } catch {
+      // Provider responses may contain spreadsheet or account details.
+      console.warn("  → Ground Pulse archive unavailable");
     }
 
-    // 3. Fetch all GIS layers in parallel.
-    const layerIds = ["drainage", "transit", "land_use", "flood_risk", "flood_zones", "mpp_wards"];
-    await mkdir(LAYERS_DIR, { recursive: true });
-    console.log(`Fetching ${layerIds.length} GIS layers...`);
-    const results = await Promise.allSettled(
-      layerIds.map(async (id) => {
-        const body = await fetchWithRetry(`${BASE}/api/layers/${id}`, 2, 90_000);
-        // Audit #13: validate before writing. A body that fails to parse, or
-        // parses to something that is not a non-empty FeatureCollection, must
-        // never reach disk — the committed snapshot stays in place as a
-        // clearly recorded last-known-good layer (manifest: rejected).
-        let fc;
-        try {
-          fc = JSON.parse(body);
-        } catch (error) {
-          throw new Error(`${id}: response is not valid JSON (${error.message})`);
-        }
-        if (fc?.type !== "FeatureCollection" || !Array.isArray(fc.features) || fc.features.length === 0) {
-          throw new Error(`${id}: response is not a non-empty FeatureCollection`);
-        }
-        const path = join(LAYERS_DIR, `${id}.json`);
-        const tmpPath = `${path}.tmp`;
-        await writeFile(tmpPath, body);
-        await rename(tmpPath, path);
-        const digest = computeLayerDigest(fc);
-        console.log(`  → ${id}: ${fc.features.length} features (${(body.length / 1024).toFixed(1)} KB)`);
-        return { id, features: fc.features.length, digest };
-      }),
-    );
-    const failed = results.filter((r) => r.status === "rejected");
-    if (failed.length > 0) {
-      console.warn(`  ⚠ ${failed.length} layer(s) failed — will use client-side fallback.`);
-      failed.forEach((r) => console.warn(`    ${r.reason?.message || r.reason}`));
-    }
-
-    // 4. Write build manifest and machine-readable /health.json from baked data (no new upstream calls).
-    const builtAt = new Date().toISOString();
-    const layerDigests = Object.fromEntries(
-      results.map((r, i) => [layerIds[i], r.status === "fulfilled" ? r.value.digest : null]),
-    );
-    const snapshotHash = computeSnapshotHash(parsed, layerDigests, process.env.GITHUB_SHA || "");
-    const manifest = {
-      builtAt,
+    const layers = await Promise.all(LAYER_IDS.map((id) => id === "drainage" ? drainage
+      : collectLayer(id, () => fetchWithRetry(`${BASE}/api/layers/${id}`, signal, 1, 90_000))));
+    signal.throwIfAborted();
+    const manifest = await publishSnapshot(parsed, layers, {
+      assetVersion,
+      builtAt: new Date().toISOString(),
       buildDurationMs: Date.now() - started,
-      dashboardSizeKb: Math.round(dashboard.length / 1024),
-      assetVersion,
-      snapshotHash,
-      deploymentMode: "pages-static",
-      boardLabel: "SNAPSHOT BOARD",
       pagesUrl: process.env.PAGES_PUBLIC_URL || DEFAULT_PAGES_URL,
       liveUrl: process.env.LIVE_IOC_URL || DEFAULT_LIVE_URL,
-      layers: results.map((r, i) => ({
-        id: layerIds[i],
-        status: r.status,
-        features: r.status === "fulfilled" ? r.value.features : 0,
-      })),
-    };
-    const manifestPath = join(PUBLIC_DIR, "api", "build-manifest.json");
-    await writeFile(manifestPath, JSON.stringify(manifest, null, 2));
-    console.log(`  → ${manifestPath}`);
-
-    const health = await writeHealthArtifact(parsed, {
-      buildId: assetVersion,
-      bakedAt: builtAt,
-      snapshotHash,
+      commitSha: process.env.GITHUB_SHA || "",
     });
-    console.log(`  → ${HEALTH_OUTPUT_PATH} (${health.sources.length} sources, hash ${snapshotHash.slice(0, 12)})`);
-
-    // 5. Render the static entrypoint with the current asset version and route metadata.
-    await writeRenderedIndex({
-      assetVersion,
-      builtAt,
-      deploymentMode: "pages-static",
-      boardLabel: "SNAPSHOT BOARD",
-      pagesUrl: process.env.PAGES_PUBLIC_URL || DEFAULT_PAGES_URL,
-      liveUrl: process.env.LIVE_IOC_URL || DEFAULT_LIVE_URL,
-    });
-    console.log(`  → ${INDEX_OUTPUT_PATH}`);
-
-    // 6. Hard fail if the Pages contract is incomplete.
-    await assertReadableFiles(REQUIRED_ARTIFACTS);
-    console.log(`  → contract ok (${REQUIRED_ARTIFACTS.length} required artifacts)`);
+    for (const layer of manifest.layers) console.log(`  → ${layer.id}: ${layer.features} features (${layer.delivery})`);
+    console.log(`  → Pages snapshot ${manifest.snapshotHash.slice(0, 12)}`);
 
     console.log(`\n✓ Build complete in ${((Date.now() - started) / 1000).toFixed(1)}s`);
   } catch (error) {
@@ -300,8 +270,8 @@ async function main() {
   } finally {
     server.kill("SIGTERM");
     // Grace period.
-    await new Promise((r) => setTimeout(r, 500));
-    if (!server.killed) server.kill("SIGKILL");
+    await delay(500);
+    if (server.exitCode === null && server.signalCode === null) server.kill("SIGKILL");
   }
 
   process.exit(exitCode);

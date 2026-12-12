@@ -15,7 +15,7 @@ const HEADER_COLUMNS = "A:H"; // ts | lane | mentions_14d | mentions_24h | top_h
 const base64url = (buf) =>
   Buffer.from(buf).toString("base64").replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 
-async function getAccessToken(credentials) {
+async function getAccessToken(credentials, signal) {
   const now = Math.floor(Date.now() / 1000);
   const header = { alg: "RS256", typ: "JWT" };
   const claim = {
@@ -32,6 +32,7 @@ async function getAccessToken(credentials) {
   const jwt = `${toSign}.${base64url(signature)}`;
 
   const res = await fetch("https://oauth2.googleapis.com/token", {
+    signal,
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
@@ -39,12 +40,12 @@ async function getAccessToken(credentials) {
       assertion: jwt,
     }),
   });
-  if (!res.ok) throw new Error(`Token exchange failed: ${res.status} ${await res.text()}`);
+  if (!res.ok) throw new Error(`Token exchange failed: ${res.status}`);
   const data = await res.json();
   return data.access_token;
 }
 
-export async function fetchGroundPulseHistory({ sheetId, saJson, daysBack = 14 } = {}) {
+export async function fetchGroundPulseHistory({ sheetId, saJson, daysBack = 14, signal } = {}) {
   if (!sheetId || !saJson) return null;
   let credentials;
   try {
@@ -52,16 +53,16 @@ export async function fetchGroundPulseHistory({ sheetId, saJson, daysBack = 14 }
   } catch {
     return null;
   }
-  const token = await getAccessToken(credentials);
+  const token = await getAccessToken(credentials, signal);
 
   const url =
     `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}` +
     `/values/${encodeURIComponent(TAB)}!${HEADER_COLUMNS}`;
-  const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+  const res = await fetch(url, { signal, headers: { Authorization: `Bearer ${token}` } });
 
   // Tab missing on first run → 400; treat as "no history yet".
   if (res.status === 400 || res.status === 404) return null;
-  if (!res.ok) throw new Error(`Sheets read failed: ${res.status} ${await res.text()}`);
+  if (!res.ok) throw new Error(`Sheets read failed: ${res.status}`);
 
   const data = await res.json();
   const rows = data.values || [];

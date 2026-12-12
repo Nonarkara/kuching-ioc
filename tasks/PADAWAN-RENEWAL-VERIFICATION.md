@@ -25,3 +25,5 @@ The approved Astra plan covers the duty officer, resident and returning operator
 - The clean design scan exits successfully under the existing baseline. Advisory findings remain in legacy CSS and accessibility. The browser-profile noise is gone. Existing findings have not been marked as newly approved.
 
 Deployment uses the existing main workflow. The previous public revision is ec90126. If a launch fails, restore that exact Cloudflare Pages deployment while keeping the evidence from the failed release.
+
+The final independent review measured 61.66% map coverage at 1440 × 900, up from 31.4%. Enter opens the complete Brief & news rail and closes it again while keeping focus. The 390 × 844 map starts at 77 px and fills 83.22% of the viewport, with its controls visible. Across 320, 390, 1024 and 1440 px, expanded Tools and map-layer controls fit their widths. The long verdict was replaced with a complete action and keeps its detailed qualification with the gauge reading. The two browser comparisons falsify the original Tools overlap and undersized desktop map.

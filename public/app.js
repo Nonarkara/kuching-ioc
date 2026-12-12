@@ -4404,6 +4404,13 @@ function setupHeroMapControls() {
   $("heroMapToggleBtn")?.addEventListener("click", () => toggleHeroMapMode());
   $("trayCollapseBtn")?.addEventListener("click", () => toggleHeroMapMode());
   if (matchMedia("(min-width: 1041px)").matches) toggleHeroMapMode(true);
+  const briefButton = $("briefRailToggle");
+  briefButton?.addEventListener("click", () => {
+    const open = briefButton.getAttribute("aria-expanded") !== "true";
+    briefButton.setAttribute("aria-expanded", String(open));
+    document.querySelector(".board-grid")?.classList.toggle("brief-rail-open", open);
+    queueMapResize();
+  });
 }
 
 // Pass 2.4: Per-ward briefing — read derived stats from the existing payload + mpp_wards features.
@@ -4717,10 +4724,10 @@ function renderVerdict(payload) {
       : airBad ? (state.lang === "ms" ? `Pantau — udara AQI ${aqi}` : state.lang === "zh" ? `留意 — 空气 AQI ${aqi}` : `Keep watching — air AQI ${aqi}`) : verb;
   }
   const coverageWarning = state.lang === "ms" ? "Sahkan keadaan sungai — data tidak lengkap atau lama." : state.lang === "zh" ? "请核实河流情况：数据不完整或已过时。" : "Verify river conditions — data incomplete or outdated.";
-  if (health.uncertain && !elevatedGauge && (weatherUnknown || !(warning.activeCount > 0)) && !airBad) verb = coverageWarning;
+  if (health.uncertain && !elevatedGauge && (weatherUnknown || !(warning.activeCount > 0)) && !airBad) verb = boardText("Verify river readings", "Sahkan bacaan sungai", "核实河流水位");
   if (weatherUnknown && !health.uncertain && !floodAct && !floodPrep && !airBad) verb = t("weatherUnknown");
   const chips = [];
-  chips.push(`<span class="verdict-chip" data-tone="${health.uncertain ? "warn" : health.highest === "normal" ? "ok" : "alert"}">${health.uncertain ? t("verifyReading") : t("gauge" + health.highest[0].toUpperCase() + health.highest.slice(1))} · ${health.count}/${health.total}</span>`);
+  chips.push(`<span class="verdict-chip" title="${escapeHtml(health.uncertain ? coverageWarning : "")}" data-tone="${health.uncertain ? "warn" : health.highest === "normal" ? "ok" : "alert"}">${health.uncertain ? t("verifyReading") : t("gauge" + health.highest[0].toUpperCase() + health.highest.slice(1))} · ${health.count}/${health.total}</span>`);
   // The status is also the source action on wide screens.
   const warningLabel = weatherUnknown ? t("weatherUnverified") : warning.activeCount > 0 ? metSummary(warning) : boardText("MET check clear", "Semakan MET tiada amaran", "MET 核查无警报");
   const warningTone = weatherUnknown ? "warn" : warning.activeCount > 0 ? "alert" : "ok";

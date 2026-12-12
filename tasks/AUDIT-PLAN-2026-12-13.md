@@ -44,3 +44,9 @@ Each phase: tests, 26-width gate, deploy, live check, and a reviewer who did not
 
 ## Unverified
 Full keyboard traversal, 200% browser zoom, screen reader, a real phone, BM/ZH by a fluent reader.
+
+## Status (13 Dec 2026)
+Phases 1-3 live at 9f13f91. An independent agent reviewed the first version of the flood rule and proved 15 defects; the
+rewrite that fixes them has tests and mutations but has NOT had its own second review. Not done from phase 3: official
+boundaries (needs MPP), static river extract. Open: per-reach flow marks; calibration of 200/250 m3/s against a past flood.
+Phases 4 and 5 not started.

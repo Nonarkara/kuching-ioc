@@ -243,3 +243,8 @@ Per §13: the same mistake never happens twice.
 - **What went wrong:** a 34px row cap used overflow:hidden on the masthead, which also clipped the absolutely positioned Tools dropdown. Every gate measured the closed board only, so the open menu was never rendered.
 - **Correct behaviour:** when a container gets overflow:hidden, check every absolutely positioned descendant (dropdowns, popovers) in its open state.
 - **How to recognise:** a control that toggles open state but nothing appears; elementFromPoint over the panel returns something else.
+
+## 2026-12-13 · An extreme model run drove the flood headline
+- **What went wrong:** `peakCms` held the maximum of a 50-member ensemble and was labelled "peak". A calm board said "Get ready" (29 Nov, 12 Dec). The same rule also let real danger read as calm: ageing readings softened "Act now", `[-\\d.]` in a regex literal never matched digits so gauge rain was never read, and `round(null)` published a missing forecast as 0.
+- **Correct behaviour:** give each statistic its own name and field; keep an alert rule pure and replay real past payloads through it; test both directions, false alarm and missed danger.
+- **How to recognise:** the headline disagrees with the gauges beside it; a field that is null on every record; an arrow joining two different statistics.

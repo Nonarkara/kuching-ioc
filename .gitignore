@@ -19,3 +19,11 @@ scripts/alphaearth/raw/
 
 # non-slop render screenshots
 non-slop-shots/
+
+# Local experiments, browser profiles and generated logs.
+/.deep-research/
+/_private/
+/tmp/
+/server.log
+/scripts/arnis/.local/
+/.bake-*/

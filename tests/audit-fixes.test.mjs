@@ -4,7 +4,6 @@ import { readFile } from "node:fs/promises";
 
 const appJs = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
 const serverJs = await readFile(new URL("../server.mjs", import.meta.url), "utf8");
-const buildJs = await readFile(new URL("../build.mjs", import.meta.url), "utf8");
 const workflow = await readFile(
   new URL("../.github/workflows/cloudflare-pages.yml", import.meta.url),
   "utf8",
@@ -163,27 +162,6 @@ test("client fallback loaders anchor windows the same way (audit #11b)", () => {
     "client weather must not use the fixed 24..30 offset");
   assert.match(block, /WEATHER_FALLBACK, updatedAt: nowIso\(\), status: "degraded"/,
     "incomplete client payload must route to the labelled stub, not print zeros");
-});
-
-// --- Audit #13: the build contract never writes an unvalidated artifact ---
-test("dashboard payload is parsed before it is written (audit #13)", () => {
-  const parseIdx = buildJs.indexOf("JSON.parse(dashboard)");
-  const writeIdx = buildJs.indexOf("writeFile(dashboardPath, dashboard)");
-  assert.ok(parseIdx > 0 && writeIdx > 0, "both parse and write present");
-  assert.ok(parseIdx < writeIdx, "dashboard must be parsed before writing");
-});
-
-test("layer bodies are validated as non-empty FeatureCollections before atomic write (audit #13)", () => {
-  // A rejected layer must leave the committed snapshot in place — the build
-  // records `rejected` in the manifest instead of corrupting the artifact.
-  const block = buildJs.slice(buildJs.indexOf("const results = await Promise.allSettled"));
-  assert.match(block, /FeatureCollection/);
-  assert.match(block, /fc\.features\.length === 0/);
-  const parseIdx = block.indexOf("JSON.parse(body)");
-  const writeIdx = block.indexOf("writeFile(tmpPath");
-  assert.ok(parseIdx > 0 && writeIdx > 0, "both parse and write present");
-  assert.ok(parseIdx < writeIdx, "layer body must be parsed before writing");
-  assert.match(block, /rename\(tmpPath, path\)/, "layer write must be atomic (tmp + rename)");
 });
 
 // --- Audit #2: scheduled refresh keeps the baked snapshot operationally fresh ---

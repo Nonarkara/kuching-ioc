@@ -1431,7 +1431,7 @@ body::before { display: none !important; }
     font: 600 var(--t-micro)/1.3 var(--font-sans);
   }
   .dashboard-shell .board-grid.war-room:not(.brief-rail-open) {
-    grid-template-columns: 0 minmax(0, 1fr) clamp(252px, 21vw, 312px);
+    grid-template-columns: 0 minmax(0, 1fr) clamp(290px, 21vw, 312px);
   }
   .dashboard-shell .board-grid.war-room:not(.brief-rail-open) > .col-now {
     display: none;

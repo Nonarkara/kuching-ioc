@@ -36,6 +36,7 @@
           <h1 id="titleText" title="Greater Kuching Intelligent Operation Center">Greater Kuching IOC</h1>
           <p id="subtitleText" class="summary-lead">In collaboration with depa, PMUA, Axiom, ReTL, Thailand Smart City Office & ASCN</p>
         </div>
+        <button type="button" id="briefRailToggle" class="brief-rail-toggle" aria-controls="briefRail" aria-expanded="false" data-i18n="briefRail">Brief &amp; news</button>
         <details id="viewTools" class="view-tools">
           <summary id="viewToolsLabel">Tools</summary>
           <div id="viewToolsBody" class="view-tools-body">
@@ -99,7 +100,7 @@
 <main class="board-grid war-room">
         <!-- LEFT · what to do and what people say. One scroll column on desktop;
              display:contents on phones so the stacking order is unchanged. -->
-        <div class="col-now">
+        <div id="briefRail" class="col-now">
       <section class="brief-strip">
         <article class="brief-card" data-tone="alert">
           <div class="brief-kicker" data-i18n="briefNow">Do this today</div>

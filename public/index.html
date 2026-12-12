@@ -4,25 +4,25 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="spatial-ready" content="data-board-ready" />
-    <link rel="icon" type="image/png" href="./assets/brand/app-icon-192.png?v=2e4723419889-125928" />
-    <link rel="apple-touch-icon" href="./assets/brand/apple-touch-icon.png?v=2e4723419889-125928" />
+    <link rel="icon" type="image/png" href="./assets/brand/app-icon-192.png?v=70b35d131d20-171305" />
+    <link rel="apple-touch-icon" href="./assets/brand/apple-touch-icon.png?v=70b35d131d20-171305" />
     <link rel="manifest" href="./manifest.json" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Kuching IOC" />
-    <link rel="mask-icon" href="./favicon.svg?v=2e4723419889-125928" color="#1f4e79" />
+    <link rel="mask-icon" href="./favicon.svg?v=70b35d131d20-171305" color="#1f4e79" />
     <meta name="theme-color" content="#f6f5f2" />
     <title>Greater Kuching IOC</title>
     <meta name="description" content="Greater Kuching Intelligent Operation Center — a municipal command surface for Secretary Daniel Goh, MPP." />
     <!-- Typography per 25 Sep 2026 decision: Helvetica + Georgia system stacks.
          No Google Fonts request — no third-party font leak, tokens in styles.css. -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="" />
-    <link rel="stylesheet" href="./styles.css?v=2e4723419889-125928" />
-    <link rel="stylesheet" href="./brand.css?v=2e4723419889-125928" />
-    <link rel="stylesheet" href="./reading.css?v=2e4723419889-125928" />
-    <link rel="stylesheet" href="./research-tools.css?v=2e4723419889-125928" />
+    <link rel="stylesheet" href="./styles.css?v=70b35d131d20-171305" />
+    <link rel="stylesheet" href="./brand.css?v=70b35d131d20-171305" />
+    <link rel="stylesheet" href="./reading.css?v=70b35d131d20-171305" />
+    <link rel="stylesheet" href="./research-tools.css?v=70b35d131d20-171305" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin=""></script>
-    <script>window.__IOC_BOOT__ = {"version":"0.2.0","assetVersion":"2e4723419889-125928","builtAt":"2026-12-01T13:03:06.015Z","deploymentMode":"pages-static","boardLabel":"SNAPSHOT BOARD","pagesUrl":"https://kuching.nonarkara.org/","liveUrl":"https://kuching.nonarkara.org/"};</script>
+    <script>window.__IOC_BOOT__ = {"version":"0.2.0","assetVersion":"70b35d131d20-171305","builtAt":null,"deploymentMode":"pages-static","boardLabel":"SNAPSHOT BOARD","pagesUrl":"https://kuching.nonarkara.org/","liveUrl":"https://kuching.nonarkara.org/"};</script>
   </head>
   <body>
     <div class="dashboard-shell">
@@ -44,10 +44,10 @@
           <div class="controls-row">
             <div class="scope-toggle segmented-control" role="group" aria-label="Geographic scope">
               <button class="scope-btn active" data-scope="padawan" title="Focus on MPP jurisdiction (984 km²) — Secretary Goh's 10 wards.">
-                <span class="scope-icon">🏛️</span> <span data-i18n="scopeMyWards">My Wards (Padawan)</span>
+                <span data-i18n="scopeMyWards">My Wards (Padawan)</span>
               </button>
               <button class="scope-btn" data-scope="greater_kuching" title="Expand to all 3 councils (MPP, MBKS, DBKU) — Greater Kuching.">
-                <span class="scope-icon">🌐</span> <span data-i18n="scopeWholeKuching">Whole Kuching</span>
+                <span data-i18n="scopeWholeKuching">Whole Kuching</span>
               </button>
             </div>
             <div class="dim-toggle segmented-control" role="group" aria-label="Map dimension">
@@ -160,11 +160,9 @@
             </div>
             <div class="map-scope-switcher segmented-control" role="group" aria-label="Command Scope">
               <button type="button" class="scope-btn map-scope-btn active" data-scope="padawan" title="Focus on MPP jurisdiction (984 km²) — Secretary Goh's 10 wards.">
-                <span class="scope-icon">🏛️</span>
                 <span class="scope-label" data-i18n="scopeMyWards">My Wards (Padawan)</span>
               </button>
               <button type="button" class="scope-btn map-scope-btn" data-scope="greater_kuching" title="Expand to all 3 councils (MPP, MBKS, DBKU) — Greater Kuching.">
-                <span class="scope-icon">🌐</span>
                 <span class="scope-label" data-i18n="scopeWholeKuching">Whole Kuching</span>
               </button>
             </div>
@@ -192,7 +190,7 @@
               <summary data-i18n="buildingsEvidence">Buildings · coverage &amp; sources</summary>
               <p id="arnisWorldNote"></p>
               <p id="buildingsDataDates"></p>
-              <p data-i18n="buildingsCoverage">Pilot only, not all Padawan. Footprints may be incomplete; default 6 m heights are estimates. No flood-depth simulation.</p>
+              <p data-i18n="buildingsCoverage">Pilot only, not all Padawan. Footprints may be incomplete; footprints stay flat where source dimensions are missing. No flood-depth simulation.</p>
               <a href="./data/buildings/manifest.json" target="_blank" rel="noopener" data-i18n="buildingsManifest">Building data manifest</a>
               <a href="./data/buildings/world-manifest.json" target="_blank" rel="noopener" data-i18n="arnisManifest">Arnis world manifest</a>
             </details>
@@ -479,8 +477,8 @@
         </footer>
       </div>
     </div>
-    <script src="./app.js?v=2e4723419889-125928" type="module"></script>
-    <script src="./web-app.js?v=2e4723419889-125928" type="module"></script>
+    <script src="./app.js?v=70b35d131d20-171305" type="module"></script>
+    <script src="./web-app.js?v=70b35d131d20-171305" type="module"></script>
 
     <!-- Visitor beacon: off unless VISITOR_BEACON_URL is set at build time.
          When set, ipwho.is sees the visitor IP and the operator's sheet gets

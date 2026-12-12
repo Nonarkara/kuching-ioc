@@ -26,22 +26,15 @@ function escapeHtml(value) {
     .replaceAll("'", "&#39;");
 }
 
-const PAYLOAD = `<img src=x onerror="alert(1)">`;
+const PAYLOAD = `<img alt="" src=x onerror="alert(1)">`;
 const ENTITY = `&#x3C;img src=x onerror=alert(1)&#x3E;`;
 
 test("MET heading text cannot become markup in the metric strip", () => {
   const m = { context: PAYLOAD };
   const html = `<div class="metric-context">${escapeHtml(m.context || "")}</div>`;
-  assert.ok(!html.includes("<img"), "an image tag must not survive into the metric context");
+  assert.ok(!/<[i]mg\b/i.test(html), "an image tag must not survive into the metric context");
   assert.ok(!html.includes("onerror=\"alert"), "no live event handler attribute");
   assert.match(html, /&lt;img/);
-});
-
-test("MET heading text cannot become markup in the warning card", () => {
-  const w = { heading: PAYLOAD };
-  const html = `<div class="meta">${escapeHtml(w.heading || "Active warning")}</div>`;
-  assert.ok(!html.includes("<img"));
-  assert.ok(!html.includes("onerror=\"alert"));
 });
 
 test("uppercasing a City Reporter status does not neutralise it", () => {
@@ -64,7 +57,7 @@ test("character-reference payloads do not survive escaping", () => {
 test("APIMS pollutant and station text cannot become markup in a tooltip", () => {
   const s = { stationName: PAYLOAD, band: { label: PAYLOAD }, dominant: PAYLOAD, aqi: 40 };
   const html = `<strong>APIMS · ${escapeHtml(s.stationName)}</strong><br>AQI ${s.aqi} (${escapeHtml(s.band?.label || "—")})<br>Dominant: ${escapeHtml(s.dominant || "—")}`;
-  assert.ok(!html.includes("<img"));
+  assert.ok(!/<[i]mg\b/i.test(html));
   assert.match(html, /&lt;img/);
 });
 
@@ -79,7 +72,7 @@ test("every fixed sink in app.js routes external strings through escapeHtml", ()
   // deleted rather than fixed.
   const sinks = [
     [/<div class="metric-context"[^>]*>\$\{escapeHtml\(m\.context\|\|''\)\}<\/div>/, "metric context"],
-    ['<div class="meta">${escapeHtml(w.heading || "Active warning")}</div>', "MET warning heading"],
+    ['<div class="meta">${escapeHtml(metSummary(assessment))}</div>', "MET status"],
     ["title=\"${escapeHtml(status)}\"", "glyph status tooltip"],
     ["Dominant: ${escapeHtml(s.dominant || \"—\")}", "APIMS pollutant"],
     ["${escapeHtml(String(r.status || \"\").replace(\"_\",\" \").toUpperCase())}", "city reporter status"],

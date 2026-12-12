@@ -1,28 +1,33 @@
 # STYLE.md: deliberate choices. Do not strip.
 
-Owner: <name>. Last checked: <YYYY-MM-DD>.
+Owner: Non Arkaraprasertkul. Checked against the dashboard styles on 2026-12-12.
 
 Everything here was chosen on purpose. Agents and reviewers read this before any design review, never remove or "fix" what it lists, and ask the owner if a choice seems to cause a real problem (contrast, legibility, a broken layout). This file beats every generic rule, including Non-Slop's.
 
 ## Type
-- Display: <face>, <why>.
-- Body: <face>. Thai: <non-looped face>. Chinese: <face>.
-- <third family, if any, and its job, e.g. "JetBrains Mono for numbers">
+
+- Helvetica Neue, Helvetica and Arial for numbers, reading and controls. Use Noto Sans SC, PingFang SC and Microsoft YaHei for Chinese. Retain the Georgia stack where the display treatment calls for it.
+- TEXT + raises reading sizes. Labels and source qualifications may wrap.
 
 ## Colour
-- Ground <#hex> (<name>), ink <#hex>, accent <#hex> for <its one job>.
-- <more colours, each with a job, or why there are many>
+
+- Warm paper #f6f5f2, ink #20242c and civic navy #1f4e79 for links and map controls.
+- Night mode uses slate #0e1319 and steel blue #8fb8d6.
+- Red, amber and green communicate severity. Pair each with a word or an index band.
 
 ## Devices
-- <e.g. "Em dashes and semicolons in prose: the author's voice.">
-- <e.g. "Ornament ❦ between essay sections.">
-- <e.g. "Emoji in personal posts and playful lists; never as UI icons.">
+
+- Square edges, hairline separators and restrained controls. Keep partner marks and source credits.
+- Preserve the legend, ticker and decision charts as operating instruments.
 
 ## Layout
-- <e.g. "Single 62ch reading column with wide blank margins on essays. The empty space is the point.">
+
+- Column grid around the map. Enter through the map, read the nearby condition and time, then reach the evidence or official bulletin.
+- Longer readings belong in named disclosures. Keep controls and the data they change on the same edge.
 
 ## Voice
-- EN: <register>. TH: <register>. ZH: <register, Simplified>.
+
+- English, Bahasa Malaysia and Simplified Chinese. Keep official titles and source records available in their original language. Name a place, the observation and its time before advising an action.
 
 ## Protected voice
 <!-- Machine-readable: the scanner does not flag these. Historical lines, quotations,

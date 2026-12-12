@@ -54,7 +54,7 @@ async function processTile(key) {
       const sourceUrl=osm?`https://www.openstreetmap.org/${osm.record_id[0]==='w'?'way':'relation'}/${osm.record_id.slice(1).split('@')[0]}`:'https://explore.overturemaps.org/';
       features.push({type:'Feature',id:`${p.id}/${x}/${y}/${part}`,geometry:{type:'Polygon',coordinates:clean},properties:{
         overtureId:p.id,buildingId:p.building_id||p.id,kind:p.building_id?'building-part':'building',name:p['@name']||p.name||parentNames.get(p.building_id)||null,
-        roofShape:p.roof_shape||null,roofHeight:Number.isFinite(p.roof_height)&&p.roof_height>0&&p.roof_height<height.height-height.minHeight?p.roof_height:null,
+        roofShape:p.roof_shape||null,roofHeight:Number.isFinite(p.roof_height)&&p.roof_height>0?p.roof_height:null,
         sourceUrl,sourceDatasets:names,...height}});
       heights[height.heightSource]=(heights[height.heightSource]||0)+1;ids.add(p.building_id||p.id);
     }
@@ -72,6 +72,7 @@ const manifest={schema:1,crs:'EPSG:4326',zoom:TILE_ZOOM,bounds:REGION,release,ar
   precision:6,simplification:'Source MVT geometry; exact tile-edge clipping, no further simplification',
   source:'Overture Maps Foundation',attribution:'© OpenStreetMap contributors, Overture Maps Foundation; '+[...datasets].sort().join(', '),
   licenceUrl:'https://docs.overturemaps.org/attribution/',uniqueBuildings:ids.size,fragmentCount:tiles.reduce((s,t)=>s+t.featureCount,0),heightCounts:heights,
+  displayHeightPolicy:'The board extrudes source heights with verifiable bases. Unknown dimensions appear as flat footprints. Tagged roof heights inform the wall top; roof geometry requires source coordinates.',
   missingTiles:[],rejectedGeometry,tiles};
 await writeFile(new URL('manifest.json',out),JSON.stringify(manifest,null,2)+'\n');
 console.log({tiles:tiles.length,uniqueBuildings:ids.size,bytes:tiles.reduce((s,t)=>s+t.bytes,0),heights});

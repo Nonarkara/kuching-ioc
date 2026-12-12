@@ -42,6 +42,6 @@ await writeFile(path.join(dir,"manifest.json"),JSON.stringify({...PILOT,source:"
   precisionNote:"Public mapped footprints retain six decimals to preserve narrow rings; this is not surveyed positional accuracy.",
   featureCount:fc.features.length,heightCounts,bytes:Buffer.byteLength(body)+1,sha256:sha(body+"\n"),
   attribution:"© OpenStreetMap contributors · ODbL",licenceUrl:"https://www.openstreetmap.org/copyright",
-  caveat:"Pilot only, not complete Padawan coverage. Default height 6 m; levels × 3 m are estimates. Independent geographic dataset, not extracted Minecraft blocks."
+  caveat:"Pilot only, not complete Padawan coverage. Unknown dimensions appear as flat footprints. Independent geographic dataset, not extracted Minecraft blocks."
 },null,2)+"\n");
 console.log("Building pilot:",fc.features.length,"features",heightCounts,Buffer.byteLength(body),"bytes");

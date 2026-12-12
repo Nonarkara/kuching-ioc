@@ -2,18 +2,33 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { metres, buildingHeight, closedRing, bakeBuildings, validateBuildingAsset } from '../public/building-geometry.js';
+import { metres, buildingHeight, buildingDimensions, buildingDimensionDescription, closedRing, bakeBuildings, validateBuildingAsset } from '../public/building-geometry.js';
 import { setupBuildings3D } from '../public/buildings-3d.js';
 const ring=[[110.325,1.425],[110.326,1.425],[110.326,1.426],[110.325,1.426],[110.325,1.425]];
 const bounds={south:1.42,west:110.32,north:1.43,east:110.33};
 const way=(id=1,geometry=ring)=>({type:'way',id,tags:{building:'yes'},geometry:geometry.map(([lon,lat])=>({lon,lat}))});
-test('metres and height provenance distinguish tagged heights from estimates',()=>{
+test('new bakes preserve floor attributes without converting them into dimensions',()=>{
   assert.equal(metres('30 ft'),9.144); assert.equal(metres('unknown'),null);
   assert.equal(buildingHeight({height:'12 m'}).heightSource,'osm-height');
-  assert.equal(buildingHeight({'building:levels':'3'}).height,9);
-  assert.equal(buildingHeight({}).heightSource,'default-estimate');
-  assert.equal(buildingHeight({height:'4',min_height:'8'}).minHeight,0);
-  assert.equal(buildingHeight({height:'5000'}).height,6);
+  assert.equal(buildingHeight({'building:levels':'3'}).height,null);
+  assert.equal(buildingHeight({'building:levels':'3'}).levels,3);
+  assert.equal(buildingHeight({}).heightSource,'unavailable');
+  assert.equal(buildingHeight({height:'4',min_height:'8'}).minHeight,null);
+  assert.equal(buildingHeight({height:'5000'}).height,null);
+});
+test('legacy estimates render flat, while verified heights and bases control wall geometry',()=>{
+  const unknown = { height:6,minHeight:0,heightSource:'default-estimate' };
+  const levelsOnly = { height:9,minHeight:0,heightSource:'levels-estimate' };
+  for (const input of [unknown, levelsOnly]) {
+    assert.equal(buildingDimensions(input).wallTop,null);
+    assert.doesNotMatch(buildingDimensionDescription(input,'en'),/\d+ m/);
+  }
+  const explicit = { height:14,minHeight:3,heightSource:'overture-height',roofHeight:2 };
+  assert.equal(buildingDimensions(explicit).wallTop,null,'legacy raised base lacks provenance');
+  assert.deepEqual(buildingDimensions({...explicit,minHeightSource:'source'}),{top:14,base:3,roof:2,wallTop:12});
+  assert.equal(buildingDimensions(buildingHeight({height:12,'building:min_level':1})).wallTop,null);
+  assert.equal(buildingDimensions(buildingHeight({height:12,min_height:'unknown'})).wallTop,null);
+  assert.equal(buildingDimensions(buildingHeight({height:12})).wallTop,12);
 });
 test('rings require lon/lat, closure and non-degenerate geometry',()=>{
   assert.ok(closedRing(ring)); assert.equal(closedRing(ring.slice(0,-1)),null);
@@ -79,7 +94,10 @@ test('building toggle uses a separate source, survives refreshes and preserves 2
   const prior={document:globalThis.document,window:globalThis.window,fetch:globalThis.fetch};
   t.after(()=>Object.assign(globalThis,prior));
   const dom=fakeDOM(); globalThis.document=dom; globalThis.window={Cesium:fakeCesium()};
-  const fc=bakeBuildings([way()],bounds), meta={bounds,featureCount:1,crs:'EPSG:4326'};
+  const explicit=way(2,ring.map(([lon,lat])=>[lon+0.002,lat]));
+  explicit.tags.height='12';
+  const fc=bakeBuildings([way(),explicit],bounds), meta={bounds,featureCount:2,crs:'EPSG:4326'};
+  Object.assign(fc.features[0].properties,{height:6,minHeight:0,heightSource:'default-estimate'});
   const calls=[], dataSources=[];
   let dimension='2d', requests=0, operationalClears=0, frames=0;
   const viewer={entities:{removeAll:()=>operationalClears++},dataSources:{add:async s=>dataSources.push(s)},
@@ -90,7 +108,10 @@ test('building toggle uses a separate source, survives refreshes and preserves 2
     setDimension:async d=>{dimension=d;calls.push(d);},getLang:()=> 'en',version:'fixture'});
   await dom.nodes.get('buildingsToggle').events.click();
   assert.equal(dimension,'3d'); assert.equal(dataSources.length,1); assert.equal(operationalClears,0);
-  assert.equal(dataSources[0].entities.items.length,2); assert.ok(frames>0);
+  assert.equal(dataSources[0].entities.items.length,3); assert.ok(frames>0);
+  const [unknown, tagged] = dataSources[0].entities.items;
+  assert.equal(unknown.polygon.extrudedHeight,undefined);
+  assert.equal(tagged.polygon.extrudedHeight,12);
   api.dimensionChanged('2d'); assert.equal(dataSources[0].show,false);
   api.dimensionChanged('3d'); assert.equal(dataSources[0].show,true);
   dimension='2d'; api.dimensionChanged('2d');
@@ -105,4 +126,36 @@ test('building toggle uses a separate source, survives refreshes and preserves 2
     getLang:()=> 'en',version:'fixture'});
   await globalThis.document.nodes.get('buildingsToggle').events.click();
   assert.equal(dimension,'2d'); assert.equal(globalThis.document.nodes.get('buildingsDetails').dataset.layerState,'error');
+});
+
+test('a late pilot response cannot publish buildings after returning to 2D',async t=>{
+  const prior={document:globalThis.document,window:globalThis.window,fetch:globalThis.fetch};
+  t.after(()=>Object.assign(globalThis,prior));
+  const dom=fakeDOM();
+  globalThis.document=dom;
+  globalThis.window={Cesium:fakeCesium()};
+  let dimension='2d';
+  let resume;
+  const response = new Promise(resolve=>{resume=resolve;});
+  const fc=bakeBuildings([way()],bounds);
+  const meta={bounds,featureCount:1,crs:'EPSG:4326'};
+  globalThis.fetch=async url=>{
+    await response;
+    return {ok:true,json:async()=>url.includes('world-manifest')
+      ? {generator:'Arnis',bytes:10,verification:{structurallyVerified:true}}
+      : url.includes('manifest') ? meta : fc};
+  };
+  const dataSources=[];
+  const viewer={dataSources:{add:async source=>dataSources.push(source)},scene:{requestRender(){}}};
+  const api=setupBuildings3D({getViewer:()=>viewer,getDimension:()=>dimension,
+    setDimension:async d=>{dimension=d;},getLang:()=> 'en',version:'fixture'});
+  const pending=dom.nodes.get('buildingsToggle').events.click();
+  await Promise.resolve();
+  dimension='2d';
+  api.dimensionChanged(dimension);
+  resume();
+  await pending;
+  assert.deepEqual(dataSources,[]);
+  assert.equal(dom.nodes.get('buildingsToggle')['aria-pressed'],'false');
+  assert.equal(dom.nodes.get('buildingsToggle').disabled,false);
 });

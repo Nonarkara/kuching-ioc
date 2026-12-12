@@ -16,6 +16,7 @@
   "source": "Overture Maps Foundation",
   "attribution": "© OpenStreetMap contributors, Overture Maps Foundation; Google Open Buildings, Microsoft ML Buildings, OpenStreetMap",
   "licenceUrl": "https://docs.overturemaps.org/attribution/",
+  "displayHeightPolicy": "Legacy tiles retain estimate fields for compatibility. The board extrudes source heights with verifiable bases. Unknown dimensions appear as flat footprints. Tagged roof heights inform the wall top; roof geometry requires source coordinates.",
   "uniqueBuildings": 307684,
   "fragmentCount": 310878,
   "heightCounts": {

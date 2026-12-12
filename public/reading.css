@@ -1384,7 +1384,7 @@ body::before { display: none !important; }
 /* The legend (~460px) and the controls (~340px) share the row only when the map
    column fits both; narrower, the controls take their own row (at 1041px the
    legend ran under the buttons). */
-@container mappanel (max-width: 820px) {
+@container mappanel (max-width: 960px) {
   .dashboard-shell .map-panel > .map-footer { grid-column: 1 / -1; }
   .dashboard-shell .map-panel > .map-entry { grid-column: 1 / -1; grid-row: 5; justify-content: flex-end; }
 }
@@ -1436,4 +1436,11 @@ body::before { display: none !important; }
   .dashboard-shell .board-grid.war-room:not(.brief-rail-open) > .col-now {
     display: none;
   }
+}
+
+/* Phone legend: "MPP (approximate outline)" made the key wider than the screen
+   and its last entries were cut off. Let it wrap inside the frame. */
+@media screen and (max-width: 1040px) {
+  .dashboard-shell .map-footer .map-legend { flex: 1 1 100%; min-width: 0; flex-wrap: wrap; row-gap: 2px; }
+  .dashboard-shell .map-legend .legend-item { white-space: nowrap; }
 }

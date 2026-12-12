@@ -182,6 +182,14 @@ export const CITY_DEMOGRAPHICS = {
   roadNetworkKm: 2340,
 };
 
+// Which MPP ward a river gauge stands in, only where MPP's own directory names the
+// place. The drawn ward outlines were made by hand (commit 8ee9db7) and cannot
+// answer this. Checked against the directory by tests/approximate-outlines.test.mjs.
+export const GAUGE_WARD = {
+  "batu-kitang": "I",  // ward area text: "Kota Sentosa & Batu Kitang"
+  "desa-wira": "JL",   // locality: "TMN DESA WIRA, JLN DESA WIRA"
+};
+
 export const URBAN_LAYERS = [
   { id: "land_use", label: "Land Use (CKAN)", type: "geojson", url: "/api/layers/land_use", color: "#4ade80", active: false },
   { id: "flood_risk", label: "Flood gauge evidence", type: "geojson", url: "/api/layers/flood_risk", color: "#f87171", active: false },
@@ -459,7 +467,7 @@ export const TRANSLATIONS = {
     pinCat_drain: "Blocked drain", pinCat_flood: "Flooding / ponding", pinCat_tree: "Fallen tree", pinCat_refuse: "Missed rubbish collection", pinCat_road: "Road damage / pothole", pinCat_light: "Streetlight out", pinCat_other: "Other",
     pinCopy: "Copy report", pinCopied: "Copied — paste into Talikhidmat", pinSave: "Save pin on this device", pinSaved: "Saved on this device",
     pinPrivacy: "Nothing is sent from this board. Copy the text into Talikhidmat (MPP's official channel). Saved pins stay in this browser only.",
-    pinReportHead: "Problem", pinLocation: "Location", pinWard: "MPP ward", pinOutsideMpp: "Outside MPP wards on this map", pinTime: "Reported", pinMine: "Your pin · this browser only",
+    pinReportHead: "Problem", pinLocation: "Location", pinWard: "MPP ward", pinOutsideMpp: "Ward not confirmed", pinTime: "Reported", pinMine: "Your pin · this browser only",
     trayCoverage: "Who covers", waterRelief: "Water supply & relief centres", waterReliefSub: "Batu Kitang intake · DID gauges · JKM",
     intakeReach: "Batu Kitang intake reach · Sg. Sarawak", intakeNote: "River level where the Batu Kitang plant draws water (DID gauge). Not a supply or treatment reading.",
     band_normal: "Normal", band_alert: "Alert", band_warning: "Warning", band_danger: "Danger", feedUnavailable: "Source unreachable right now — no reading shown.",
@@ -585,7 +593,7 @@ export const TRANSLATIONS = {
     pinCat_drain: "Longkang tersumbat", pinCat_flood: "Banjir / air bertakung", pinCat_tree: "Pokok tumbang", pinCat_refuse: "Sampah tidak dikutip", pinCat_road: "Jalan rosak / berlubang", pinCat_light: "Lampu jalan padam", pinCat_other: "Lain-lain",
     pinCopy: "Salin laporan", pinCopied: "Disalin — tampal ke Talikhidmat", pinSave: "Simpan pin pada peranti ini", pinSaved: "Disimpan pada peranti ini",
     pinPrivacy: "Tiada apa yang dihantar dari papan ini. Salin teks ke Talikhidmat (saluran rasmi MPP). Pin yang disimpan kekal dalam pelayar ini sahaja.",
-    pinReportHead: "Masalah", pinLocation: "Lokasi", pinWard: "Wad MPP", pinOutsideMpp: "Di luar wad MPP pada peta ini", pinTime: "Dilaporkan", pinMine: "Pin anda · pelayar ini sahaja",
+    pinReportHead: "Masalah", pinLocation: "Lokasi", pinWard: "Wad MPP", pinOutsideMpp: "Wad belum disahkan", pinTime: "Dilaporkan", pinMine: "Pin anda · pelayar ini sahaja",
     trayCoverage: "Siapa urus", waterRelief: "Bekalan air & pusat pemindahan", waterReliefSub: "Muka sauk Batu Kitang · tolok JPS · JKM",
     intakeReach: "Muka sauk Batu Kitang · Sg. Sarawak", intakeNote: "Paras sungai di tempat loji Batu Kitang mengambil air (tolok JPS). Bukan bacaan bekalan atau rawatan.",
     band_normal: "Normal", band_alert: "Waspada", band_warning: "Amaran", band_danger: "Bahaya", feedUnavailable: "Sumber tidak dapat dicapai sekarang — tiada bacaan ditunjukkan.",
@@ -711,7 +719,7 @@ export const TRANSLATIONS = {
     pinCat_drain: "排水渠堵塞", pinCat_flood: "淹水 / 积水", pinCat_tree: "树木倒塌", pinCat_refuse: "垃圾未收", pinCat_road: "路面损坏 / 坑洞", pinCat_light: "路灯不亮", pinCat_other: "其他",
     pinCopy: "复制报告", pinCopied: "已复制——请粘贴到 Talikhidmat", pinSave: "在此设备保存标记", pinSaved: "已保存在此设备",
     pinPrivacy: "本看板不会发送任何内容。请将文字复制到 Talikhidmat（MPP 官方渠道）。保存的标记只留在此浏览器中。",
-    pinReportHead: "问题", pinLocation: "位置", pinWard: "MPP 选区", pinOutsideMpp: "不在此地图的 MPP 选区内", pinTime: "报告时间", pinMine: "您的标记 · 仅此浏览器",
+    pinReportHead: "问题", pinLocation: "位置", pinWard: "MPP 选区", pinOutsideMpp: "选区未确认", pinTime: "报告时间", pinMine: "您的标记 · 仅此浏览器",
     trayCoverage: "谁负责", waterRelief: "供水与疏散中心", waterReliefSub: "Batu Kitang 取水口 · 水利灌溉局水位站 · 福利局",
     intakeReach: "Batu Kitang 取水河段 · 砂拉越河", intakeNote: "Batu Kitang 水厂取水处的河流水位（水利灌溉局水位站）。不是供水或净水读数。",
     band_normal: "正常", band_alert: "警戒", band_warning: "警告", band_danger: "危险", feedUnavailable: "暂时无法连接数据源——不显示读数。",

@@ -33,7 +33,7 @@ const {
   round, aqiBand, weatherCodeLabel, kmBetween, classifyAircraft,
   sourceRecord, buildMapLayers, URBAN_LAYERS, ECONOMY_FALLBACK, RIVER_BYPASS_PROJECT, MPP_WARD_PROJECTS, MPP_WARD_PROJECTS_ILLUSTRATIVE,
   WARD_TENSION, WARD_TENSION_ILLUSTRATIVE, MPP_OFFICIAL_SERVICES,
-  MPP_WARD_CATEGORIES, WARD_TO_CATEGORY
+  MPP_WARD_CATEGORIES, WARD_TO_CATEGORY, GAUGE_WARD
 } = await import(__dataUrl__);
 const healthModule = await import(`./data-health.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const dataHealth = (p, scope, at = Date.now()) => healthModule.dataHealth(p, scope, at);
@@ -1553,7 +1553,7 @@ function renderMap(payload) {
 
   visibleJurisdictions.forEach(item => {
     item.polygons.forEach(ring => {
-      window.L.polygon(ring.map(p=>[p[1],p[0]]), { color:item.accent, weight:2.5, fillOpacity:0.08, fillColor:item.accent }).addTo(state.boundaryLayerGroup);
+      window.L.polygon(ring.map(p=>[p[1],p[0]]), { color:item.accent, weight:2.5, dashArray:"8 5", fillOpacity:0.08, fillColor:item.accent } /* dashed: hand-drawn, not a surveyed boundary */).addTo(state.boundaryLayerGroup);
     });
     const lat = item.polygons[0].reduce((s,p)=>s+p[1],0)/item.polygons[0].length;
     const lon = item.polygons[0].reduce((s,p)=>s+p[0],0)/item.polygons[0].length;
@@ -1811,7 +1811,8 @@ function baseLegendHTML() {
   const jurs = isPadawanScope() ? items.filter(j => j.id === "mpp") : items;
   const hydro = (payload?.mapScene?.hydroBands || []).filter(b => b.id !== "reference");
   const dot = (color, label) => `<span class="legend-item"><span class="legend-dot" style="background:${color}"></span>${escapeHtml(label)}</span>`;
-  return jurs.map(j => dot(j.accent, j.code)).join("") + dot("#7ec8ff", "River") + hydro.map(b => dot(b.color, b.label)).join("");
+  const approx = boardText("approximate outline", "garis anggaran", "大致轮廓");
+  return jurs.map(j => dot(j.accent, `${j.code} (${approx})`)).join("") + dot("#7ec8ff", "River") + hydro.map(b => dot(b.color, b.label)).join("");
 }
 
 function renderGisLegend(activeLayerIds) {
@@ -1828,7 +1829,7 @@ function renderGisLegend(activeLayerIds) {
       { label: t("drainage"), color: "#a9cfee" },
     ],
     mpp_wards: [
-      { label: "MPP wards", color: "#ffffff" },
+      { label: boardText("MPP wards (approximate)", "Wad MPP (anggaran)", "MPP 选区（大致）"), color: "#ffffff" },
     ],
     transit: [
       { label: "Transit", color: "#fbbf24" },
@@ -2028,7 +2029,7 @@ function renderUrbanLayerToggle() {
             const lang = state.lang || "en";
             const catName = featCat ? (featCat.name[lang] || featCat.name.en) : "";
             const catBadge = featCat ? ` <span class="ward-tooltip-cat" style="color:${featCat.color}; font-size:11px;">· ${featCat.icon} ${escapeHtml(catName)}</span>` : "";
-            const tooltip = `<strong>Ward ${escapeHtml(p.wardCode ?? "")}${p.wardLabel ? " // " + escapeHtml(p.wardLabel) : ""}</strong>${catBadge}<br>${escapeHtml(p.area || "")}<br><em>Click to filter councillors + localities</em>`;
+            const tooltip = `<strong>Ward ${escapeHtml(p.wardCode ?? "")}${p.wardLabel ? " // " + escapeHtml(p.wardLabel) : ""}</strong>${catBadge}<br>${escapeHtml(p.area || "")}<br>${escapeHtml(boardText("Approximate outline, drawn by hand. Not the official boundary.", "Garis anggaran, dilukis tangan. Bukan sempadan rasmi.", "手绘大致轮廓，并非官方边界。"))}<br><em>Click to filter councillors + localities</em>`;
             lyr.bindTooltip(tooltip, { className: "marker-tooltip", sticky: true });
             lyr.on("click", () => setActiveWard(state.activeWard === p.wardCode ? null : p.wardCode));
             return;
@@ -3409,7 +3410,7 @@ function renderFloodAction(payload) {
   el.innerHTML = `
     <div class="fa-kicker">${t("floodAction")}</div>
     <div class="fa-verb">${escapeHtml(verb)}</div>
-    <div class="fa-reason">${escapeHtml(health.uncertain && verb !== coverageWarning ? coverageWarning : (reason && reason !== verb ? reason : ""))}</div>
+    <div class="fa-reason">${escapeHtml([reason && reason !== verb ? reason : "", health.uncertain && verb !== coverageWarning ? coverageWarning : ""].filter(Boolean).join(". ").replace("..", "."))}</div>
     <div class="fa-watch-head"><span>Water watch</span><strong>${fa.score ?? "—"}<small>/100</small></strong><em>attention index · not a flood forecast</em></div>
     <div class="fa-story" aria-label="Water situation from observation to action">
       <div class="fa-story-row"><span>01 · observation in payload</span><strong>${escapeHtml(pathStation?.name || "Padawan gauges")}</strong><p>${escapeHtml(level)} · ${escapeHtml(pathStation?.observedAt || "Observation time unavailable")}</p></div>
@@ -3633,8 +3634,9 @@ function renderCitizenReports(payload) {
 // Main forecast first; the wettest model run only ever appears under its own name.
 function riverOutlookText(ff) {
   const day = (iso) => { const m = /^\d{4}-(\d{2})-(\d{2})/.exec(iso || ""); return m ? `${Number(m[2])}/${Number(m[1])}` : "—"; };
-  const main = boardText(`Main forecast, next 10 days: peak ${ff?.peakCms ?? "—"} m³/s.`, `Ramalan utama, 10 hari: puncak ${ff?.peakCms ?? "—"} m³/s.`, `主要预测（未来10天）：峰值 ${ff?.peakCms ?? "—"} m³/s。`);
-  if (ff?.worstCaseCms == null) return main;
+  if (ff?.peakCms == null && ff?.worstCaseCms == null) return boardText("River forecast unavailable.", "Ramalan sungai tidak tersedia.", "河流预测暂缺。");
+  const main = ff.peakCms == null ? boardText("Main forecast missing.", "Ramalan utama tiada.", "主要预测缺失。") : boardText(`Main forecast, next 10 days: peak ${ff?.peakCms ?? "—"} m³/s.`, `Ramalan utama, 10 hari: puncak ${ff?.peakCms ?? "—"} m³/s.`, `主要预测（未来10天）：峰值 ${ff?.peakCms ?? "—"} m³/s。`);
+  if (ff.worstCaseCms == null) return main;
   return `${main} ${boardText(`Wettest single model run: ${ff.worstCaseCms} m³/s (${day(ff.worstCaseDate)}).`, `Satu larian model paling basah: ${ff.worstCaseCms} m³/s (${day(ff.worstCaseDate)}).`, `最湿的单次模拟：${ff.worstCaseCms} m³/s（${day(ff.worstCaseDate)}）。`)}`;
 }
 
@@ -3685,7 +3687,7 @@ function renderFloodForecast(floodForecast) {
     <div class="flood-station">${floodForecast?.station ?? "Sarawak River"}</div>
     <div class="flood-today">
       <span class="flood-value ${warnPeak ? "flood-peak-warn" : ""}">${today != null ? today : "—"}</span>
-      <span class="flood-unit">m³/s ${escapeHtml(boardText("today", "hari ini", "今日"))}</span>
+      <span class="flood-unit">m³/s · ${escapeHtml(floodForecast?.forecast?.[0]?.date || "—")}</span>
     </div>
     <div class="flood-model">${escapeHtml(riverOutlookText(floodForecast))}</div>
     ${spark}
@@ -4485,14 +4487,10 @@ function renderWardBrief(wardCode, payload) {
         : `<a class="ward-brief-phone" href="tel:082615566">${PUBLIC_SWITCHBOARD}</a>`}`
     : "—";
 
-  // Hydro stations whose snapped catchment overlaps this ward (best-effort heuristic).
-  const hydroNear = (payload?.infobanjir?.stations || []).filter(s => {
-    if (!feat?.geometry) return false;
-    if (s.lat == null || s.lon == null) return false;
-    return pointInRing([s.lon, s.lat], feat.geometry);
-  });
+  // Only gauges MPP's own directory places in this ward.
+  const hydroNear = (payload?.infobanjir?.stations || []).filter(s => GAUGE_WARD[s.id] === wardCode);
   const lang = state.lang || "en";
-  const hydroNoneText = lang === "ms" ? "tiada dalam wad" : lang === "zh" ? "选区内无监测站" : "none in ward";
+  const hydroNoneText = lang === "ms" ? "tiada yang disahkan" : lang === "zh" ? "无已确认的监测站" : "none confirmed";
   const hydroSummary = hydroNear.length
     ? hydroNear.slice(0, 2).map(s => `${escapeHtml(s.name)} ${s.waterLevelM != null ? escapeHtml(s.waterLevelM) + "m" : ""} (${escapeHtml(s.bandLabel || s.band)})`).join(" · ")
     : hydroNoneText;
@@ -4749,7 +4747,8 @@ function renderVerdict(payload) {
       : airBad ? (state.lang === "ms" ? `Pantau — udara AQI ${aqi}` : state.lang === "zh" ? `留意 — 空气 AQI ${aqi}` : `Keep watching — air AQI ${aqi}`) : verb;
   }
   const coverageWarning = state.lang === "ms" ? "Sahkan keadaan sungai — data tidak lengkap atau lama." : state.lang === "zh" ? "请核实河流情况：数据不完整或已过时。" : "Verify river conditions — data incomplete or outdated.";
-  if (health.uncertain && !elevatedGauge && (weatherUnknown || !(warning.activeCount > 0)) && !airBad) verb = boardText("Verify river readings", "Sahkan bacaan sungai", "核实河流水位");
+  // Never soften "Get ready" or "Act now" because a reading aged; the chip says it did.
+  if (health.uncertain && !floodAct && !floodPrep && !elevatedGauge && (weatherUnknown || !(warning.activeCount > 0)) && !airBad) verb = boardText("Verify river readings", "Sahkan bacaan sungai", "核实河流水位");
   if (weatherUnknown && !health.uncertain && !floodAct && !floodPrep && !airBad) verb = t("weatherUnknown");
   const chips = [];
   chips.push(`<span class="verdict-chip" title="${escapeHtml(health.uncertain ? coverageWarning : "")}" data-tone="${health.uncertain ? "warn" : health.highest === "normal" ? "ok" : "alert"}">${health.uncertain ? t("verifyReading") : t("gauge" + health.highest[0].toUpperCase() + health.highest.slice(1))} · ${health.count}/${health.total}</span>`);
@@ -4872,9 +4871,8 @@ function renderCascade(payload) {
     </table>`;
 }
 
-// Zone 3 — hazard × exposure. Worst gauge inside each ward (point-in-polygon
-// against the official MPP ward boundaries) beside the rated holdings that
-// sit behind it, and the councillor who owns the response.
+// Zone 3 — hazard × exposure. The gauge MPP's directory places in each ward
+// (GAUGE_WARD), beside the rated holdings behind it and the ward's councillor.
 function renderWardRisk(payload) {
   const el = $("wardRiskPanel");
   if (!el) return;
@@ -4894,21 +4892,12 @@ function renderWardRisk(payload) {
     holdings[w].locs += 1;
   }
 
-  // Hazard: worst live gauge band inside each ward polygon (when boundaries
-  // are cached — boot() re-renders this panel after they load).
   const gaugeByWard = {};
-  const feats = state.wardFeatures || [];
-  if (feats.length) {
-    const stations = (payload.infobanjir?.stations || []).filter(s => s.lat && s.lon && s.band !== "reference");
-    for (const s of stations) {
-      const feat = feats.find(f => pointInRing([s.lon, s.lat], f.geometry));
-      const code = feat?.properties?.wardCode;
-      if (!code) continue;
-      const cur = gaugeByWard[code];
-      if (!cur || (BAND_TONE_ORDER[s.band] ?? 9) < (BAND_TONE_ORDER[cur.band] ?? 9)) {
-        gaugeByWard[code] = { band: s.band || "na", name: s.name };
-      }
-    }
+  for (const g of payload.infobanjir?.stations || []) {
+    const code = GAUGE_WARD[g.id];
+    if (!code || g.band === "reference") continue;
+    const cur = gaugeByWard[code];
+    if (!cur || (BAND_TONE_ORDER[g.band] ?? 9) < (BAND_TONE_ORDER[cur.band] ?? 9)) gaugeByWard[code] = { band: g.band || "na", name: g.name };
   }
 
   const rows = wards.map(w => {
@@ -4920,7 +4909,7 @@ function renderWardRisk(payload) {
   }).sort((a, b) => (BAND_TONE_ORDER[a.tone] ?? 9) - (BAND_TONE_ORDER[b.tone] ?? 9) || b.props - a.props);
 
   el.innerHTML = `
-    <div class="ward-risk-note">${rows.some(r => r.props) ? "Worst gauge in the ward × rated holdings behind it." : "Worst gauge in the ward. Rated-holding counts are withheld in the public build."} ${feats.length ? "Click a ward for its brief + councillor contacts." : "Ward boundaries loading — gauge column fills in shortly."}</div>
+    <div class="ward-risk-note">${escapeHtml(boardText("A gauge is listed only where MPP's directory names its ward. Open a ward for its brief and councillors.", "Tolok disenaraikan hanya jika direktori MPP menamakan wadnya. Buka wad untuk ringkasan dan ahli majlis.", "仅在 MPP 名录注明选区时才列出监测站。打开选区可查看简报和议员。"))}</div>
     ${rows.map(r => `
       <div class="ward-risk-row" data-ward="${r.code}" role="button" tabindex="0" title="Open ward ${r.code} brief">
         <span class="wr-dot" data-tone="${r.tone}"></span>
@@ -4990,17 +4979,14 @@ function renderCatchmentStory(station) {
   const path = station.catchment;
   const observedRain = payload.metrics?.find((metric) => metric.id === "rain6h"); // Forecast metric, not an observation.
 
-  // Councillor join — same point-in-polygon path the ward matrix uses, so the
-  // ACT row can name the person who owns the response.
+  // Councillor join — only where MPP's directory names the gauge's ward. Naming
+  // the wrong councillor is worse than naming none.
   let councillor = null, wardLabel = null;
-  if ((state.wardFeatures || []).length && station.lat != null && station.lon != null) {
-    const feat = state.wardFeatures.find(f => pointInRing([station.lon, station.lat], f.geometry));
-    const code = feat?.properties?.wardCode;
-    if (code) {
-      const ward = (payload.mppCouncillors?.wards || [])
-        .find(w => w.code === code || (w.codeGroup || []).includes(code));
-      if (ward) { wardLabel = ward.label; councillor = ward.councillors?.[0]; }
-    }
+  const gaugeWard = GAUGE_WARD[station.id];
+  if (gaugeWard) {
+    const ward = (payload.mppCouncillors?.wards || [])
+      .find(w => w.code === gaugeWard || (w.codeGroup || []).includes(gaugeWard));
+    if (ward) { wardLabel = ward.label; councillor = ward.councillors?.[0]; }
   }
 
   // WHY — the causal chain in plain language. Sealed ground shortens the lag;
@@ -5959,7 +5945,7 @@ function renderCesiumEntities(payload) {
       viewer.entities.add({
         name: `ward-label-${code}`,
         position: Cesium.Cartesian3.fromDegrees(c[0], c[1], 40),
-        label: { text: `${w?.label || code}${who ? "\n" + who : ""}`, font: "12px sans-serif", fillColor: Cesium.Color.WHITE,
+        label: { text: `${w?.label || code} (${boardText("approx.", "anggaran", "大致")})${who ? "\n" + who : ""}`, font: "12px sans-serif", fillColor: Cesium.Color.WHITE,
           outlineColor: Cesium.Color.BLACK, outlineWidth: 2, style: Cesium.LabelStyle.FILL_AND_OUTLINE,
           showBackground: true, backgroundColor: color.withAlpha(0.55), disableDepthTestDistance: Number.POSITIVE_INFINITY,
           scaleByDistance: new Cesium.NearFarScalar(3000, 1.0, 90000, 0.4) },
@@ -6167,17 +6153,15 @@ function savePins(pins) {
   try { localStorage.setItem(PIN_KEY, JSON.stringify(pins.slice(0, 50))); } catch { /* private mode: pins stay in memory */ }
 }
 
+// The outline under a dropped pin is hand-drawn, so the report says which ward it
+// looks like and asks the council to confirm. It never names a councillor from it.
 function spotContext(lat, lon) {
-  let ward = null, councillor = null;
   const feat = (state.wardFeatures || []).find((f) => pointInRing([lon, lat], f.geometry));
   const code = feat?.properties?.wardCode || null;
-  if (code) {
-    const w = (state.payload?.mppCouncillors?.wards || []).find((x) => x.code === code || (x.codeGroup || []).includes(code));
-    ward = { code, label: w?.label || feat.properties.wardLabel || code };
-    const c = w?.councillors?.[0];
-    if (c) councillor = [c.title, c.name].filter(Boolean).join(" ");
-  }
-  return { ward, councillor, inMpp: !!code };
+  if (!code) return { ward: null };
+  const w = (state.payload?.mppCouncillors?.wards || []).find((x) => x.code === code || (x.codeGroup || []).includes(code));
+  const label = w?.label || feat.properties.wardLabel || code;
+  return { ward: { code, label: boardText(`near ${label}, please confirm`, `berhampiran ${label}, sila sahkan`, `${label}附近，请确认`) } };
 }
 
 function spotReportText(lat, lon, category, note) {
@@ -6189,7 +6173,7 @@ function spotReportText(lat, lon, category, note) {
     note ? `${t("pinNote")}: ${note}` : null,
     `${t("pinLocation")}: ${lat.toFixed(6)}, ${lon.toFixed(6)}`,
     `Google Maps: https://maps.google.com/?q=${lat.toFixed(6)},${lon.toFixed(6)}`,
-    ctx.ward ? `${t("pinWard")}: ${ctx.ward.label}${ctx.councillor ? ` · ${ctx.councillor}` : ""}` : t("pinOutsideMpp"),
+    ctx.ward ? `${t("pinWard")}: ${ctx.ward.label}` : t("pinOutsideMpp"),
     `${t("pinTime")}: ${new Date().toLocaleString(L === "zh" ? "zh-CN" : L === "ms" ? "ms-MY" : "en-MY", { timeZone: "Asia/Kuching" })}`,
   ].filter(Boolean);
   return { text: lines.join("\n"), ctx };
@@ -6210,7 +6194,7 @@ function openSpotReport(lat, lon) {
   panel.hidden = false;
   panel.innerHTML = `
     <div class="sr-head"><strong>${escapeHtml(t("pinTitle"))}</strong><button type="button" class="sr-close" aria-label="${escapeHtml(t("csClose"))}">✕</button></div>
-    <div class="sr-where">${lat.toFixed(6)}, ${lon.toFixed(6)} · ${ctx.ward ? escapeHtml(ctx.ward.label) + (ctx.councillor ? " · " + escapeHtml(ctx.councillor) : "") : escapeHtml(t("pinOutsideMpp"))}</div>
+    <div class="sr-where">${lat.toFixed(6)}, ${lon.toFixed(6)} · ${ctx.ward ? escapeHtml(ctx.ward.label) : escapeHtml(t("pinOutsideMpp"))}</div>
     <label class="sr-field"><span>${escapeHtml(t("pinCategory"))}</span>
       <select class="sr-cat">${PIN_CATEGORIES.map((c) => `<option value="${c}">${escapeHtml(t("pinCat_" + c))}</option>`).join("")}</select></label>
     <label class="sr-field"><span>${escapeHtml(t("pinNote"))}</span><textarea class="sr-note" rows="2" maxlength="280" placeholder="${escapeHtml(t("pinNoteHint"))}"></textarea></label>

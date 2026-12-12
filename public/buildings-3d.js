@@ -1,21 +1,24 @@
-import { validateBuildingAsset } from "./building-geometry.js";
+const version = new URL(import.meta.url).searchParams.get("v") || "";
+const { validateBuildingAsset, buildingDimensions, buildingDimensionDescription } = await import(
+  `./building-geometry.js?v=${encodeURIComponent(version)}`
+);
 const COPY = {
   en: { off:"3D buildings · pilot", on:"Hide 3D buildings", focus:"Focus pilot",
-    idle:"Kota Padawan pilot · heights estimated · not a flood model.",
+    idle:"Kota Padawan pilot · flat footprints where height is unknown.",
     busy:"Preparing the building pilot…", error:"Building layer unavailable. Use the 2D map; retry the pilot button.",
-    count:"mapped footprints", height:"Height", estimate:"estimated", attribute:"source attribute, not surveyed",
+    count:"mapped footprints",
     flat:"Flat-ground browser model; Arnis world has separate terrain.", source:"Source", download:"Download Arnis world",
     world:"Arnis Java world · structurally checked; not play-tested.", dates:"Data dates", unknown:"Unnamed building" },
   ms: { off:"Bangunan 3D · rintis", on:"Sembunyikan bangunan 3D", focus:"Fokus rintis",
-    idle:"Rintis Kota Padawan · ketinggian dianggarkan · bukan model banjir.",
+    idle:"Rintis Kota Padawan · tapak rata jika ketinggian tidak diketahui.",
     busy:"Menyediakan bangunan rintis…", error:"Lapisan bangunan tidak tersedia. Gunakan peta 2D; cuba butang rintis semula.",
-    count:"tapak bangunan dipetakan", height:"Ketinggian", estimate:"anggaran", attribute:"atribut sumber, bukan tinjauan",
+    count:"tapak bangunan dipetakan",
     flat:"Model pelayar di atas tanah rata; dunia Arnis mempunyai rupa bumi berasingan.", source:"Sumber", download:"Muat turun dunia Arnis",
     world:"Dunia Java Arnis · struktur diperiksa; belum diuji dalam permainan.", dates:"Tarikh data", unknown:"Bangunan tanpa nama" },
   zh: { off:"3D建筑 · 试点", on:"隐藏3D建筑", focus:"定位试点",
-    idle:"Kota Padawan试点 · 建筑高度为估算 · 并非洪水模型。",
+    idle:"Kota Padawan试点 · 高度未知的建筑显示为平面轮廓。",
     busy:"正在准备建筑试点…", error:"建筑图层暂不可用。请使用2D地图，或再次点击试点按钮。",
-    count:"个已绘制建筑轮廓", height:"高度", estimate:"估算", attribute:"来源属性，非实地测量",
+    count:"个已绘制建筑轮廓",
     flat:"浏览器模型采用平地；Arnis世界另有地形。", source:"来源", download:"下载Arnis世界",
     world:"Arnis Java世界 · 已检查文件结构，未在游戏中测试。", dates:"数据日期", unknown:"未命名建筑" },
 };
@@ -25,18 +28,19 @@ export function setupBuildings3D({ getViewer, getDimension, setDimension, getLan
   const status=document.getElementById("buildingsStatus"), attribution=document.getElementById("buildingsAttribution");
   const picked=document.getElementById("buildingSelection"), download=document.getElementById("arnisDownload");
   if (!button || !status || !focusButton || !picked || !download || !attribution) return null;
-  let enabled=false, busy=false, error=false, layer=null, manifest=null, selection=null, world=null, handler=null;
+  let enabled=false, activation=null, error=false, layer=null, manifest=null, selection=null, world=null, handler=null;
   const features=new Map();
   const copy=()=>COPY[getLang()] || COPY.en;
   function render() {
     const c=copy();
+    const busy = activation !== null;
     const visible=enabled && getDimension()==="3d";
     button.textContent=visible ? c.on : c.off;
     button.setAttribute("aria-pressed",String(visible)); button.disabled=busy;
     focusButton.textContent=c.focus; focusButton.disabled=!enabled || busy;
     download.textContent=c.download;
     status.textContent=busy ? c.busy : error ? c.error : enabled && manifest
-      ? manifest.featureCount+" "+c.count+" · "+c.estimate+" · "+c.flat : c.idle;
+      ? manifest.featureCount+" "+c.count+" · "+c.flat : c.idle;
     document.getElementById("arnisWorldNote").textContent=c.world;
     document.getElementById("buildingsDataDates").textContent=manifest ? c.dates+": OSM "+(manifest.osmBaseTime?.slice(0,10) || "—")+" · Overture "+(manifest.overture?.release || "—") : "";
     attribution.textContent=manifest?.attribution || "© OpenStreetMap contributors, Overture Maps Foundation";
@@ -44,7 +48,7 @@ export function setupBuildings3D({ getViewer, getDimension, setDimension, getLan
     if (selection) {
       const p=selection.properties, title=document.createElement("strong"), detail=document.createElement("span"), link=document.createElement("a");
       title.textContent=p.name || c.unknown;
-      detail.textContent=c.height+": "+p.height+" m · "+(["osm-height","overture-height"].includes(p.heightSource)?c.attribute:c.estimate);
+      detail.textContent=buildingDimensionDescription(p, getLang());
       if (p.overtureId) detail.textContent+=" · Overture ID: "+p.overtureId;
       link.textContent=c.source; link.href=p.sourceUrl; link.target="_blank"; link.rel="noopener";
       picked.append(title,detail,link);
@@ -57,37 +61,40 @@ export function setupBuildings3D({ getViewer, getDimension, setDimension, getLan
     if (!viewer || !manifest || getDimension()!=="3d") return;
     const b=manifest.bounds;
     const sphere=C.BoundingSphere.fromRectangle3D(C.Rectangle.fromDegrees(b.west,b.south,b.east,b.north));
-    viewer.camera.flyToBoundingSphere(sphere,{offset:new C.HeadingPitchRange(C.Math.toRadians(25),C.Math.toRadians(-40),1900),duration:1});
-    button.closest?.(".building-tools")?.scrollIntoView({ block: "start", behavior: "instant" });
+    const reducedMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    viewer.camera.flyToBoundingSphere(sphere,{offset:new C.HeadingPitchRange(C.Math.toRadians(25),C.Math.toRadians(-40),1900),duration:reducedMotion ? 0 : 0.7});
+    button.closest?.(".map-panel")?.scrollIntoView({ block: "start", behavior: "instant" });
     viewer.scene.requestRender();
   }
-  async function load() {
+  async function load(signal) {
     if (layer) return;
     const base="./data/buildings/", suffix="?v="+encodeURIComponent(version);
     const read=async name=>{
-      const r=await fetch(base+name+suffix,{signal:AbortSignal.timeout(15000)});
+      const r=await fetch(base+name+suffix,{signal});
       if (!r.ok) throw new Error("Building asset HTTP "+r.status);
       return r.json();
     };
     const [fc,meta,wm]=await Promise.all([read("padawan-pilot.geojson"),read("manifest.json"),read("world-manifest.json")]);
+    if (signal.aborted || getDimension() !== "3d") return;
     validateBuildingAsset(fc,meta);
     if (wm.generator!=="Arnis" || wm.verification?.structurallyVerified!==true
       || !Number.isFinite(wm.bytes) || wm.bytes<=0 || wm.bytes>24*1024*1024) throw new Error("Arnis world not verified");
     const viewer=getViewer(), C=window.Cesium;
     if (!viewer || !C) throw new Error("3D viewer unavailable");
     const source=new C.CustomDataSource("padawan-building-pilot");
+    source.show = false;
     const hierarchy=rings=>new C.PolygonHierarchy(
       C.Cartesian3.fromDegreesArray(rings[0].slice(0,-1).flat()),
       rings.slice(1).map(r=>new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray(r.slice(0,-1).flat()))));
     for (const f of fc.features) {
       const p=f.properties;
-      if (f.geometry?.type!=="Polygon" || !Number.isFinite(p.height) || p.height<=p.minHeight) throw new Error("Invalid building geometry/height");
+      const { base, wallTop } = buildingDimensions(p);
       const id="building:"+f.id;
       source.entities.add({id,name:p.name || p.kind || "Building",polygon:{
-        hierarchy:hierarchy(f.geometry.coordinates),height:p.minHeight,extrudedHeight:p.height,
+        hierarchy:hierarchy(f.geometry.coordinates),
+        ...(wallTop !== null ? { height: base, extrudedHeight: wallTop } : {}),
         material:C.Color.fromCssColorString(p.osmId===958011498?"#1f4e79":"#b7c5ce"),outline:false,
       }});
-      features.set(id,f);
     }
     const b=meta.bounds;
     source.entities.add({id:"building-pilot-boundary",polyline:{
@@ -95,6 +102,11 @@ export function setupBuildings3D({ getViewer, getDimension, setDimension, getLan
       width:2,material:C.Color.fromCssColorString("#b45309"),clampToGround:true}});
     // A dedicated data source survives operational marker refreshes.
     await viewer.dataSources.add(source);
+    if (signal.aborted || getDimension() !== "3d") {
+      viewer.dataSources.remove?.(source, true);
+      return;
+    }
+    for (const f of fc.features) features.set("building:" + f.id, f);
     layer=source; manifest=meta; world=wm;
     handler=new C.ScreenSpaceEventHandler(viewer.scene.canvas);
     handler.setInputAction(event=>{
@@ -104,30 +116,49 @@ export function setupBuildings3D({ getViewer, getDimension, setDimension, getLan
     },C.ScreenSpaceEventType.LEFT_CLICK);
   }
   button.addEventListener("click",async()=>{
-    if (busy) return;
+    if (activation) return;
     if (enabled && getDimension()==="3d") {enabled=false; layer.show=false; selection=null; render(); getViewer()?.scene.requestRender(); return;}
     const previousDimension=getDimension();
-    busy=true; error=false; render();
+    const operation = new AbortController();
+    activation = operation;
+    error=false;
+    render();
+    let timer;
     try {
-      await setDimension("3d"); await load();
+      await setDimension("3d");
+      if (operation.signal.aborted) return;
+      if (getDimension() !== "3d") throw new Error("3D viewer unavailable");
+      timer = setTimeout(() => operation.abort(new DOMException("Building pilot timed out", "TimeoutError")), 15000);
+      await load(operation.signal);
+      if (operation.signal.aborted && operation.signal.reason?.name === "TimeoutError") throw operation.signal.reason;
+      if (operation.signal.aborted || getDimension() !== "3d") return;
       enabled=true; layer.show=getDimension()==="3d";
       document.dispatchEvent?.(new Event("pilot-buildings-active"));
       focus();
     } catch (e) {
+      if (operation.signal.aborted && operation.signal.reason?.name !== "TimeoutError") return;
       error=true; enabled=false; if (layer) layer.show=false;
       console.warn("Building pilot unavailable",e.message);
       if (previousDimension==="2d") await setDimension("2d");
-    } finally {busy=false; render(); getViewer()?.scene.requestRender();}
+    } finally {
+      clearTimeout(timer);
+      operation.abort();
+      if (activation === operation) activation = null;
+      render();
+      getViewer()?.scene.requestRender();
+    }
   });
   focusButton.addEventListener("click",async()=>{
     await setDimension("3d"); focus();
   });
   document.addEventListener("operator-language",render);
   document.addEventListener("regional-buildings-active",()=>{
+    activation?.abort();
     enabled=false; selection=null; if(layer) layer.show=false; render();
   });
   render();
   return { dimensionChanged(dim) {
+    if (dim === "2d") activation?.abort();
     if (layer) layer.show=enabled && dim==="3d";
     if (dim==="3d" && enabled) focus();
     render();

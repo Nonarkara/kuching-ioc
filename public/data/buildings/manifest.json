@@ -33,7 +33,7 @@
   "sha256": "661fe52b0f9adcb1fc63273ac395c8dba7c6900c37ed9d4c75e0f4972dd791cc",
   "attribution": "© OpenStreetMap contributors, Overture Maps Foundation; Microsoft ML Buildings, Google Open Buildings",
   "licenceUrl": "https://docs.overturemaps.org/attribution/",
-  "caveat": "Pilot only, not complete Padawan coverage. Default height 6 m; levels × 3 m are estimates. Independent geographic dataset, not extracted Minecraft blocks.",
+  "caveat": "Pilot only, not complete Padawan coverage. The baked asset retains legacy height estimates for compatibility. The board displays those features as flat footprints. Independent geographic dataset, not extracted Minecraft blocks.",
   "overture": {
     "release": "2026-09-23.1",
     "added": 556,

@@ -8,14 +8,65 @@ export function metres(value) {
   return Number.isFinite(n) ? n : null;
 }
 export function buildingHeight(tags = {}) {
-  const explicit = metres(tags.height), levels = metres(tags["building:levels"]);
-  const base = metres(tags.min_height) ?? (metres(tags["building:min_level"]) ?? 0) * 3;
-  const candidate = explicit ?? (levels !== null && levels > 0 ? levels * 3 : 6);
-  const valid = candidate > base && candidate <= 300 && base <= 300;
-  return { height: valid ? Math.round(candidate * 100) / 100 : 6,
-    minHeight: valid ? Math.round(base * 100) / 100 : 0,
-    heightSource: !valid ? "default-estimate" : explicit !== null ? "osm-height"
-      : levels !== null && levels > 0 ? "levels-estimate" : "default-estimate" };
+  const top = metres(tags.height);
+  const base = metres(tags.min_height);
+  const invalidBase = base === null && tags.min_height != null && String(tags.min_height).trim() !== "";
+  const floorCount = value => /^\d+(?:\.\d+)?$/.test(String(value).trim()) ? metres(value) : null;
+  const levels = floorCount(tags["building:levels"]);
+  const minLevel = floorCount(tags["building:min_level"]);
+  const valid = top !== null && top > (base ?? 0) && top <= 300;
+  return {
+    height: valid ? top : null,
+    minHeight: valid ? base : null,
+    heightSource: valid ? "osm-height" : "unavailable",
+    minHeightSource: valid && base !== null ? "source" : valid && invalidBase ? "unavailable" : null,
+    ...(levels !== null ? { levels } : {}),
+    ...(minLevel !== null ? { minLevel } : {}),
+  };
+}
+
+const explicitHeight = source => source === "osm-height" || source === "overture-height";
+
+// Legacy snapshots still carry numbers for estimates. Those are migration
+// metadata. A positive legacy base may also have been derived from floor count.
+export function buildingDimensions(p) {
+  const top = explicitHeight(p.heightSource) && Number.isFinite(p.height)
+    && p.height > 0 && p.height <= 300 ? p.height : null;
+  let base = null;
+  if (Number.isFinite(p.minHeight) && p.minHeight >= 0
+    && (p.minHeight === 0 || p.minHeightSource === "source")) base = p.minHeight;
+  if (p.minHeight == null && p.minHeightSource == null && !(p.minLevel > 0)) base = 0;
+  const roof = top !== null && Number.isFinite(p.roofHeight)
+    && p.roofHeight > 0 && p.roofHeight < top ? p.roofHeight : null;
+  // A roof height establishes an eave elevation, but does not locate an apex.
+  const wallTop = top === null || base === null || top - (roof ?? 0) <= base
+    ? null : top - (roof ?? 0);
+  return { top, base, roof, wallTop };
+}
+
+const DIMENSION_COPY = {
+  en: { height: "Source height", roof: "Tagged roof height", levels: "Floors", flat: "Flat footprint", unknown: "Height unavailable" },
+  ms: { height: "Ketinggian sumber", roof: "Ketinggian bumbung dalam data", levels: "Tingkat", flat: "Tapak rata", unknown: "Ketinggian tidak diketahui" },
+  zh: { height: "来源高度", roof: "记录的屋顶高度", levels: "楼层数", flat: "平面轮廓", unknown: "高度未知" },
+};
+
+export function buildingDimensionDescription(p, lang) {
+  const copy = DIMENSION_COPY[lang] || DIMENSION_COPY.en;
+  const { top, roof, wallTop } = buildingDimensions(p);
+  const fields = [top === null ? copy.unknown : `${copy.height} ${top} m`];
+  if (roof !== null) fields.push(`${copy.roof} ${roof} m`);
+  if (Number.isFinite(p.levels) && p.levels > 0) fields.push(`${copy.levels} ${p.levels}`);
+  if (wallTop === null) fields.push(copy.flat);
+  return fields.join(" · ");
+}
+
+function validHeightProperties(p) {
+  if (p.heightSource === "unavailable") return p.height === null && p.minHeight === null;
+  const min = p.minHeight ?? 0;
+  return (explicitHeight(p.heightSource) || ["levels-estimate", "default-estimate"].includes(p.heightSource))
+    && Number.isFinite(p.height) && Number.isFinite(min) && min >= 0 && p.height > min && p.height <= 300
+    && (p.minHeightSource == null || p.minHeightSource === "source" && Number.isFinite(p.minHeight)
+      || p.minHeightSource === "unavailable" && p.minHeight === null);
 }
 export function closedRing(points) {
   if (!Array.isArray(points) || points.length < 4) return null;
@@ -103,9 +154,7 @@ export function validateBuildingAsset(fc, manifest) {
     if (!f.id || ids.has(f.id) || f.geometry?.type!=="Polygon" || !Array.isArray(rings)
       || !rings.length || rings.some(r=>!closedRing(r))) throw new Error("Invalid building rings or duplicate id");
     ids.add(f.id);
-    if (!p || !Number.isFinite(p.height) || !Number.isFinite(p.minHeight) || p.minHeight<0
-      || p.height<=p.minHeight || p.height>300
-      || !["osm-height","overture-height","levels-estimate","default-estimate"].includes(p.heightSource)
+    if (!p || !validHeightProperties(p)
       || !/^https:\/\/(www\.openstreetmap\.org\/(way|relation)\/\d+|explore\.overturemaps\.org\/)$/i.test(p.sourceUrl || ""))
       throw new Error("Invalid building height or provenance");
     const points=rings[0].slice(0,-1), c=points.reduce((a,x)=>[a[0]+x[0]/points.length,a[1]+x[1]/points.length],[0,0]);

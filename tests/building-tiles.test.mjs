@@ -52,12 +52,16 @@ test('regional loader preserves operational entities, reuses cache and toggles b
   for(const id of ['regionalBuildings','assemblyFocus','regionalStatus','viewToolsLabel','mapOptionsLabel','regionalAttribution','regionalSelection','regionalEvidenceTitle','regionalEvidenceText','regionalManifest'])nodes.set(id,make());
   globalThis.document={getElementById:k=>nodes.get(k),createElement:make,addEventListener:(k,f)=>events[k]=f,dispatchEvent(){},querySelector:()=>null};
   globalThis.matchMedia=()=>({matches:true});
-  const event=()=>({addEventListener(fn){this.fn=fn;}}),prim=[];let operationalClears=0,dim='2d';
+  const event=()=>({addEventListener(fn){this.fn=fn;}}),prim=[],ground=[];let operationalClears=0,dim='2d',pickedId,inspect;
   const camera={moveStart:event(),moveEnd:event(),flyToBoundingSphere(_,options){setTimeout(options.complete,0);},pickEllipsoid:p=>({longitude:110.347+p.x*.000001,latitude:1.561+p.y*.000001})};
   const viewer={camera,entities:{removeAll(){operationalClears++;}},scene:{canvas:{clientWidth:100,clientHeight:100},globe:{ellipsoid:{}},requestRender(){},primitives:{add:p=>{prim.push(p);return p;},remove:p=>prim.splice(prim.indexOf(p),1)}}};
+  viewer.scene.groundPrimitives={add:p=>{ground.push(p);return p;},remove:p=>ground.splice(ground.indexOf(p),1)};
+  viewer.scene.pick=()=>({id:pickedId});
   const C={Math:{toDegrees:n=>n,toRadians:n=>n},Cartesian2:class{constructor(x,y){this.x=x;this.y=y;}},Cartographic:{fromCartesian:x=>x},Cartesian3:{fromDegrees:()=>({}),fromDegreesArray:x=>x,fromDegreesArrayHeights:x=>x},
-    BoundingSphere:class{},HeadingPitchRange:class{},ScreenSpaceEventHandler:class{setInputAction(){}},ScreenSpaceEventType:{LEFT_CLICK:1},
-    PolygonHierarchy:class{},GeometryInstance:class{constructor(o){Object.assign(this,o);}},PolygonGeometry:class{},Primitive:class{},PerInstanceColorAppearance:class{static VERTEX_FORMAT={};},ColorGeometryInstanceAttribute:{fromColor:x=>x},Color:{fromCssColorString:x=>x}};
+    BoundingSphere:class{},HeadingPitchRange:class{},ScreenSpaceEventHandler:class{setInputAction(fn){inspect=fn;}},ScreenSpaceEventType:{LEFT_CLICK:1},
+    PolygonHierarchy:class{},GeometryInstance:class{constructor(o){Object.assign(this,o);}},PolygonGeometry:class{constructor(o){Object.assign(this,o);}},
+    Primitive:class{constructor(o){Object.assign(this,o);}},GroundPrimitive:class{static isSupported(){return true;}constructor(o){Object.assign(this,o);}},
+    PerInstanceColorAppearance:class{static VERTEX_FORMAT={};},ColorGeometryInstanceAttribute:{fromColor:x=>x},Color:{fromCssColorString:x=>x}};
   globalThis.window={Cesium:C};let requests=0;
   globalThis.fetch=async url=>{requests++;const raw=await readFile(new URL(url.includes('manifest')?'manifest.json':url.split('greater-kuching/')[1].split('?')[0],root));return{ok:true,text:async()=>raw.toString()};};
   const api=setupRegionalBuildings({getViewer:()=>viewer,getDimension:()=>dim,setDimension:async d=>{dim=d;},getLang:()=> 'en'});
@@ -65,12 +69,28 @@ test('regional loader preserves operational entities, reuses cache and toggles b
   // Wait for the first activation to settle into the loaded state.
   let start=Date.now();while((dim!=='3d'||!/mapped pieces/.test(nodes.get('regionalStatus').textContent))&&Date.now()-start<5000)await new Promise(r=>setTimeout(r,50));
   if(camera.moveEnd?.fn)await camera.moveEnd.fn();
-  assert.equal(dim,'3d');assert.ok(prim.length);assert.equal(operationalClears,0);assert.match(nodes.get('regionalStatus').textContent,/mapped pieces/);
+  assert.equal(dim,'3d');assert.ok(ground.length);assert.equal(operationalClears,0);assert.match(nodes.get('regionalStatus').textContent,/mapped pieces/);
+  const flat=ground.flatMap(p=>p.geometryInstances);
+  assert.ok(flat.every(item=>item.geometry.extrudedHeight===undefined));
+  pickedId=flat[0].id;
+  inspect({position:{}});
+  assert.match(nodes.get('regionalSelection').children[0].textContent,/Flat footprint/);
   const initialRequests=requests;if(camera.moveEnd?.fn)await camera.moveEnd.fn();assert.equal(requests,initialRequests,'Tiles are reused from bounded cache');
   nodes.get('regionalBuildings').events.click();
   // Toggling off is synchronous via setDimension('2d').
   start=Date.now();while(dim!=='2d'&&Date.now()-start<2000)await new Promise(r=>setTimeout(r,50));
-  assert.equal(dim,'2d');assert.equal(prim.length,0);
+  assert.equal(dim,'2d');assert.equal(prim.length,0);assert.equal(ground.length,0);
+  nodes.get('assemblyFocus').events.click();
+  start=Date.now();while(!/mapped pieces/.test(nodes.get('regionalStatus').textContent)&&Date.now()-start<5000)await new Promise(r=>setTimeout(r,50));
+  assert.equal(dim,'3d');
+  const assembly=prim.flatMap(p=>p.geometryInstances).find(item=>Math.abs(item.geometry.extrudedHeight-45.98)<1e-6);
+  assert.ok(assembly,'Assembly walls use the tagged top minus tagged roof height');
+  assert.equal(assembly.geometry.perPositionHeight,undefined,'No invented roof apex');
+  pickedId=assembly.id;
+  inspect({position:{}});
+  assert.match(nodes.get('regionalSelection').children[0].textContent,/Sarawak Assembly · Source height 83.39 m · Tagged roof height 37.41 m/);
+  await nodes.get('regionalBuildings').events.click();
+  assert.equal(prim.length,0);assert.equal(ground.length,0);
 });
 test('regional loader refuses to strand the user in 3D when the manifest 5xxs',async t=>{
   // Standalone activation, all fetches 5xx — must not strand the user in 3D.

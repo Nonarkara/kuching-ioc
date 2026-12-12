@@ -2,7 +2,7 @@
 
 Two deliverables, not interchangeable:
 
-- Browser model: EPSG:4326 OSM/Overture footprints, flat ground, explicitly estimated 6 m heights.
+- Browser model: EPSG:4326 OSM/Overture footprints, flat ground, explicit source heights only.
 - Minecraft model: real pinned Arnis output with its own terrain/projection metadata, structurally checked, not play-tested.
 
 ## Rebuild geographic assets without refetching
@@ -34,7 +34,7 @@ The supplied ZIP is the real 4,900-chunk pilot, not a manifest placeholder. The 
 
 The mapped MPP townhall landmark is OSM way 958011498, not a surveyed control point. The pilot rectangle is about 1.2 km² and is not the municipal boundary.
 
-OSM input has 53 accepted footprints; the browser supplements these with 556 filtered Overture features from release 2026-09-23.1. All 609 lack height attributes and are explicitly rendered as default 6 m estimates. Overture detector footprints can contain false positives or outdated buildings. No invented extra buildings are added.
+OSM input has 53 accepted footprints; the browser supplements these with 556 filtered Overture features from release 2026-09-23.1. All 609 lack height attributes. The current board renders flat, selectable footprints. Older pilot files retain their estimated heights for compatibility, and new bakes store missing heights as null. Overture detector footprints can contain false positives or outdated buildings. No invented extra buildings are added.
 
 Arnis reported 583 added Overture buildings in its generation path, which includes its own padded generation bounds and filtering. Browser and Minecraft counts need not agree; they are different representations and are not labelled as the same mesh.
 

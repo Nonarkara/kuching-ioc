@@ -2060,11 +2060,12 @@ const HYDRO_BANDS = [
 
 
 // Documented / recently activated PPS and permanent centres for Greater Kuching.
-// Coords approximate from public reporting; capacity notes from press + state statements.
+// No coordinates: two entries name no building, and the third had only a guess.
+// Each links to a map search by name. Capacity notes from press + state statements.
 const FLOOD_SHELTERS = [
-  { id: "sk-beradek", name: "SK Beradek Permanent Disaster Relocation Centre (PPKB)", area: "Padawan", council: "MPP", lat: 1.42, lon: 110.30, status: "under-construction", note: "RM8.5M permanent centre; targeted completion Mar 2026 (Borneo Post 2025-12).", maps: "https://www.google.com/maps/search/?api=1&query=SK+Beradek+Padawan" },
-  { id: "pps-kuching-1", name: "Kuching temporary PPS (school / community hall — activate on order)", area: "Kuching", council: "MBKS/DBKU", lat: 1.55, lon: 110.35, status: "standby", note: "Jan 2025: 2 PPS opened in Kuching for 162 evacuees incl. Bau households (Borneo Post).", maps: "https://www.google.com/maps/search/?api=1&query=Kuching+flood+relief+centre" },
-  { id: "pps-bau", name: "Bau district PPS (activate on JPAM / district order)", area: "Bau / West Padawan", council: "MPP", lat: 1.42, lon: 110.15, status: "standby", note: "Used in Jan 2025 multi-district event; confirm open status via JPAM before directing public.", maps: "https://www.google.com/maps/search/?api=1&query=Bau+Sarawak+flood+relief" },
+  { id: "sk-beradek", name: "SK Beradek Permanent Disaster Relocation Centre (PPKB)", area: "Padawan", council: "MPP", status: "under-construction", note: "RM8.5M permanent centre; targeted completion Mar 2026 (Borneo Post 2025-12).", maps: "https://www.google.com/maps/search/?api=1&query=SK+Beradek+Padawan" },
+  { id: "pps-kuching-1", name: "Kuching temporary PPS (school / community hall — activate on order)", area: "Kuching", council: "MBKS/DBKU", status: "standby", note: "Jan 2025: 2 PPS opened in Kuching for 162 evacuees incl. Bau households (Borneo Post).", maps: "https://www.google.com/maps/search/?api=1&query=Kuching+flood+relief+centre" },
+  { id: "pps-bau", name: "Bau district PPS (activate on JPAM / district order)", area: "Bau / West Padawan", council: "MPP", status: "standby", note: "Used in Jan 2025 multi-district event; confirm open status via JPAM before directing public.", maps: "https://www.google.com/maps/search/?api=1&query=Bau+Sarawak+flood+relief" },
 ];
 
 const FLOOD_HOTLINES = [
@@ -2124,7 +2125,7 @@ function parseIhydroMapMarkers(html) {
       return mm ? Number.parseFloat(mm[1]) : null;
     };
     const dailyRf = (() => {
-      const mm = info.match(/Daily RF\s*:\s*([-\\d.]+)\s*mm/i);
+      const mm = info.match(/Daily RF\s*:\s*([-\d.]+)\s*mm/i);
       return mm ? Number.parseFloat(mm[1]) : null;
     })();
     const name = rawName.replace(/-(Combine|Rainfall|Water)$/i, "").trim();
@@ -2376,6 +2377,7 @@ async function loadInfobanjir() {
         ...station,
         rainfallPastMm: rain.pastMm,
         rainfallTodayMm: station.rainfallTodayMm ?? rain.todayMm,
+        rainfallObserved: station.rainfallTodayMm != null,
         rainfallTomorrowMm: rain.tomorrowMm,
       };
     });
@@ -3761,12 +3763,14 @@ async function loadFloodForecast() {
         const min = data.daily?.river_discharge_min ?? [];
         const max = data.daily?.river_discharge_max ?? [];
         const mean = data.daily?.river_discharge_mean ?? [];
+        // round(null) is 0, and a missing forecast must never read as a dry river.
+        const cms = (v) => (Number.isFinite(v) ? round(v, 1) : null);
         const days = dates.map((d, i) => ({
             date: d,
-            dischargeCms: round(dis[i] ?? null, 1),
-            minCms: round(min[i] ?? null, 1),
-            maxCms: round(max[i] ?? null, 1),
-            meanCms: round(mean[i] ?? null, 1),
+            dischargeCms: cms(dis[i]),
+            minCms: cms(min[i]),
+            maxCms: cms(max[i]),
+            meanCms: cms(mean[i]),
           }));
         return {
           ...p,
@@ -3787,7 +3791,10 @@ async function loadFloodForecast() {
         // type checker happy if the inner retry ever stops throwing.
         return null;
       }
-      const primary = okResults.find((r) => r.id === "kuching") || okResults[0];
+      // The flow marks belong to the Kuching reach. Another reach is an order of
+      // magnitude smaller and would read as calm, so a missing Kuching stays missing.
+      const primary = okResults.find((r) => r.id === "kuching")
+        || { label: "Sarawak River at Kuching", ...summariseDischarge([]), forecast: [] };
       // Live if every requested point responded; "partial" if at least one
       // responded. The dashboard tells the user which reaches are missing
       // from the rail instead of pretending the whole basin is ungauged.
@@ -3802,6 +3809,7 @@ async function loadFloodForecast() {
         forecast: primary.forecast,
         peakCms: primary.peakCms,
         peakDate: primary.peakDate,
+        peakMeanCms: primary.peakMeanCms,
         worstCaseCms: primary.worstCaseCms,
         worstCaseDate: primary.worstCaseDate,
         todayCms: primary.todayCms,

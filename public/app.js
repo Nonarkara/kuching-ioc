@@ -2703,6 +2703,11 @@ function currentDirectives(payload) {
 function renderDirectives(ops) {
   const root = $("operationList");
   if (!root) return;
+  if (!ops.length) {
+    const label = boardText("No current task cards in this snapshot.", "Tiada kad tugas semasa dalam salinan data ini.", "此快照暂无当前任务卡。");
+    root.innerHTML = `<p>${escapeHtml(label)} <a href="${escapeHtml(metBulletinUrl(state.payload?.metWarnings))}" target="_blank" rel="noopener noreferrer">${escapeHtml(metBulletinLabel())} ↗</a></p>`;
+    return;
+  }
   const table = loadDirectiveState();
   const now = Date.now();
   let mutated = false;
@@ -3068,6 +3073,7 @@ function openEvidenceDialog(title, html) {
   dialog.innerHTML = `<header><h2 id="evidenceTitle">${escapeHtml(title)}</h2><button type="button" data-close>${escapeHtml(evidenceText('close', state.lang))}</button></header>${html}`;
   dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
   if (!dialog.open) dialog.showModal();
+  return dialog;
 }
 
 function openLocalityEvidence(code) {
@@ -3078,7 +3084,7 @@ function openLocalityEvidence(code) {
   state.activeLocality = e.code;
   state.researchSelection = { kind: 'locality', id: e.code };
   const copy = key => escapeHtml(evidenceText(key, state.lang));
-  openEvidenceDialog(evidenceText('title', state.lang), `<p><strong>${escapeHtml(e.name)}</strong> · ${escapeHtml(e.code)}</p>
+  const dialog = openEvidenceDialog(evidenceText('title', state.lang), `<p><strong>${escapeHtml(e.name)}</strong> · ${escapeHtml(e.code)}</p>
     <p>${e.ward ? 'MPP · ' + escapeHtml(e.ward) : copy('unknownWard')}${e.constituency ? ' · ' + escapeHtml(e.constituency) : ''}</p>
     <p>${copy('noPoint')}</p><h3>${copy('regional')}</h3>${waterEvidenceHtml(state.payload)}
     <p>Open-Meteo · ${copy(e.weather.status)} · ${escapeHtml(e.weather.observedAt || '—')} MYT</p><p>${copy('modelLimit')}</p>
@@ -3087,6 +3093,14 @@ function openLocalityEvidence(code) {
     <p>${copy(e.reportStatus !== 'live' ? 'noReports' : 'reports')}</p>
     <h3>${copy('next')}</h3><p>${copy('nextText')}</p>
     <p><a href="https://mpp.sarawak.gov.my/" target="_blank" rel="noopener noreferrer">MPP ↗</a> · <a href="https://talikhidmat.sarawak.gov.my/" target="_blank" rel="noopener noreferrer">Talikhidmat ↗</a></p>`);
+  dialog.addEventListener("close", () => {
+    // Ward selection replaces the locality rows. Restore focus to the new
+    // button for this record, rather than the detached original opener.
+    if (document.querySelector("dialog[open]")) return;
+    const row = [...document.querySelectorAll("#localityList .locality-row")]
+      .find(node => node.dataset.code === e.code);
+    (row?.querySelector(".locality-evidence-open") || document.querySelector('.tray-tab[data-pane="localities"]'))?.focus();
+  }, { once: true });
   const investigate = document.createElement('button');
   investigate.type = 'button'; investigate.textContent = researchText('open', state.lang);
   investigate.addEventListener('click', () => openResearchTools({ system: 'padawan', lang: state.lang, context: { label: e.name } }));

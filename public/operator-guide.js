@@ -74,7 +74,7 @@ export function setupOperatorGuide(version = '') {
       for (let parent = target.parentElement; parent; parent = parent.parentElement) {
         if (parent.tagName === 'DETAILS') parent.open = true;
       }
-      const focusTarget = id === 'operationList' ? target.querySelector('.operation-card') || target : target;
+      const focusTarget = id === 'operationList' ? target.querySelector('.operation-card, a') || target : target;
       if (focusTarget === target) target.tabIndex = -1;
       const tools = document.getElementById('viewTools');
       if (tools) tools.open = false;

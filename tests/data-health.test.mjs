@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { dataHealth, HEALTH_SOURCE_KEYS, buildHealthPayload } from '../public/data-health.js';
+import { dataHealth, recentRiverReadings, HEALTH_SOURCE_KEYS, buildHealthPayload } from '../public/data-health.js';
 import { computeSnapshotHash, computeLayerDigest, shouldSkipScheduledDeploy, writeHealthArtifact } from '../build.mjs';
 const now = Date.parse('2026-09-25T00:00:00Z');
 const station = { focus:'padawan', waterLevelM:0, band:'normal', observedAt:'25-09-2026 08:00' };
@@ -19,6 +19,15 @@ test('Padawan does not borrow other councils’ coverage or hazard band', () => 
   const p = payload([station,{focus:'other',waterLevelM:4,band:'danger'}]);
   assert.equal(dataHealth(p,'padawan',now).highest,'normal');
   assert.equal(dataHealth(p,'greater_kuching',now).highest,'danger');
+});
+
+test('only fresh classified readings in the selected scope can drive gauge actions', () => {
+  const oldDanger = { ...station, observedAt: '25-09-2026 05:00', waterLevelM: 5, band: 'danger' };
+  const metroWarning = { ...station, focus: 'metro', waterLevelM: 4, band: 'warning' };
+  const hydro = { status: 'live', stations: [station, oldDanger, metroWarning] };
+  assert.deepEqual(recentRiverReadings(hydro, 'padawan', now), [station]);
+  assert.deepEqual(recentRiverReadings(hydro, 'greater_kuching', now), [station, metroWarning]);
+  assert.deepEqual(recentRiverReadings({ ...hydro, status: 'reference' }, 'padawan', now), []);
 });
 test('old, invalid and future timestamps require review', () => {
   for (const generatedAt of ['2026-09-24T00:00:00Z','invalid','2026-09-26T00:00:00Z']) {

@@ -1,5 +1,5 @@
 // UI coverage checks are not a flood model or an agency freshness standard.
-import { malaysiaTime } from './met-weather.js';
+import { malaysiaTime } from './met-weather.js?v=20261212';
 import { nrebObservationTime } from './evidence.js';
 
 // Source keys that data-health.js directly evaluates (river gauges + official warnings).
@@ -13,10 +13,34 @@ export function observationHealth(station, now = Date.now()) {
   return { ageMinutes, status, uncertain: status !== 'recent' };
 }
 
+export function recentRiverReadings(hydro, scope = 'greater_kuching', at = Date.now()) {
+  if (['offline', 'reference', 'error'].includes(hydro?.status)) return [];
+  return (hydro?.stations || []).filter(station =>
+    (scope !== 'padawan' || station.focus === 'padawan')
+    && Number.isFinite(station.waterLevelM)
+    && ['normal', 'alert', 'warning', 'danger'].includes(station.band)
+    && !observationHealth(station, at).uncertain);
+}
+
 export function warningHealth(met, now = Date.now()) {
-  const age = (now - Date.parse(met?.updatedAt)) / 60000;
-  return { uncertain: !['live', 'clear'].includes(met?.status)
-    || !Number.isFinite(age) || age < -5 || age > 120 };
+  const status = met?.status;
+  const age = (now - malaysiaTime(met?.updatedAt)) / 60000;
+  const hasFullWindows = Array.isArray(met?.bulletins);
+  const records = hasFullWindows ? met.bulletins : Array.isArray(met?.items) ? met.items : [];
+  const windows = records.map(item => ({
+    item,
+    start: malaysiaTime(item?.validFrom),
+    end: malaysiaTime(item?.validTo),
+  })).filter(({ start, end }) => Number.isFinite(start) && Number.isFinite(end) && start <= end);
+  const items = windows.filter(({ start, end }) => start <= now && now <= end).map(({ item }) => item);
+  let state;
+  if (!['live', 'clear', 'partial'].includes(status)) state = 'offline';
+  else if (!Number.isFinite(age) || age < -5 || age > 120) state = 'stale';
+  else if (status === 'partial' || records.length !== windows.length
+    || (!hasFullWindows && (status === 'live' && !records.length || met.activeCount !== records.length))) state = 'partial';
+  else state = items.length ? 'active' : 'clear';
+  const uncertain = state !== 'active' && state !== 'clear';
+  return { uncertain, state, activeCount: uncertain ? null : items.length, items, scope: 'regional-text' };
 }
 
 export function dataHealth(payload = {}, scope = 'padawan', now = Date.now()) {
@@ -26,7 +50,7 @@ export function dataHealth(payload = {}, scope = 'padawan', now = Date.now()) {
   const stations = (payload.infobanjir?.stations || []).filter(s => scope !== 'padawan' || s.focus === 'padawan');
   const readings = stations.filter(s => typeof s.waterLevelM === 'number' && Number.isFinite(s.waterLevelM));
   const ranks = { normal: 0, alert: 1, warning: 2, danger: 3 };
-  const classified = readings.filter(s => s.band in ranks);
+  const classified = readings.filter(s => Object.hasOwn(ranks, s.band));
   const outdatedReadings = readings.filter(s => observationHealth(s, now).uncertain).length;
   const highest = classified.reduce((band, s) => ranks[s.band] > ranks[band] ? s.band : band, 'normal');
   return { ageHours, outdated, count: readings.length, total: stations.length,
@@ -42,6 +66,7 @@ export function dataHealth(payload = {}, scope = 'padawan', now = Date.now()) {
 // consumer parsing as UTC cannot read a reading as 8 hours fresher than it is.
 function myt(value) {
   const s = String(value || '').trim();
+  if (!Number.isFinite(malaysiaTime(s))) return null;
   let m = s.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/);
   if (m) return `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:00+08:00`;
   m = s.match(/^(\d{2})-(\d{2})-(\d{4}) (\d{2}):(\d{2})$/);
@@ -53,6 +78,11 @@ function latestStation(stations) {
   return times.length ? times.sort().at(-1) : null;
 }
 
+function observedIso(value) {
+  const time = malaysiaTime(value);
+  return Number.isFinite(time) ? new Date(time).toISOString() : null;
+}
+
 export function buildHealthPayload(payload = {}, { buildId = null, bakedAt = null, snapshotHash = null } = {}) {
   // observed_at is only ever a real observation time from the source. Where the
   // payload carries none, it is null; when the board fetched it is fetched_at.
@@ -60,6 +90,7 @@ export function buildHealthPayload(payload = {}, { buildId = null, bakedAt = nul
     'open-meteo-weather': myt(payload.climate?.weather?.observedAt),
     'open-meteo-air': myt(payload.climate?.air?.observedAt),
     'did-ihydro': latestStation(payload.infobanjir?.stations),
+    'doe-apims': observedIso(payload.apims?.worst?.observedAt),
     'nreb-api': (() => {
       const time = nrebObservationTime(payload.nrebApi?.takenAt);
       return time === null ? null : new Date(time).toISOString();
@@ -69,7 +100,7 @@ export function buildHealthPayload(payload = {}, { buildId = null, bakedAt = nul
     'open-meteo-weather': payload.climate?.weather?.updatedAt,
     'open-meteo-air': payload.climate?.air?.updatedAt,
     'did-ihydro': payload.infobanjir?.updatedAt,
-    'official-warnings': payload.metWarnings?.updatedAt,
+    'official-warnings': payload.metWarnings?.status === 'unavailable' ? null : payload.metWarnings?.updatedAt,
     'nreb-api': payload.nrebApi?.fetchedAt,
     'doe-apims': payload.apims?.updatedAt,
     'firms-borneo': payload.regionalFires?.updatedAt,

@@ -47,7 +47,8 @@ export function hazeState(payload) {
   const apims = payload?.apims;
   if (apims?.status === "live" && Number.isFinite(apims.worst?.aqi)) {
     return { tier: "official", source: "DOE APIMS", api: apims.worst.aqi, band: apiBand(apims.worst.aqi),
-      station: apims.worst.stationName || "Kuching", takenAt: apims.updatedAt || null, url: null, worst: null, local };
+      station: apims.worst.stationName || "Kuching", takenAt: apims.worst.observedAt || null,
+      url: apims.sourceUrl || null, worst: null, local };
   }
   const model = payload?.climate?.air?.current?.aqi;
   if (Number.isFinite(model)) {

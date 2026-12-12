@@ -60,3 +60,15 @@ test("the bake and the board both read haze through the shared module", () => {
   assert.match(app, /await import\(`\.\/haze\.js/);
   assert.match(app.slice(app.indexOf("function renderVerdict")), /hazeState\(payload\)/);
 });
+test("APIMS keeps station observation time separate from mirror retrieval", () => {
+  const apims = {
+    status: "live",
+    updatedAt: "2026-11-30T13:14:00Z",
+    sourceUrl: "https://eqms.doe.gov.my/APIMS/main",
+    worst: { aqi: 70, stationName: "Samarahan", observedAt: "2026-11-30T19:00:00+08:00" },
+  };
+  assert.equal(hazeState({ apims }).takenAt, apims.worst.observedAt);
+  assert.equal(hazeState({ apims }).station, "Samarahan");
+  assert.equal(hazeState({ apims }).url, apims.sourceUrl);
+  assert.equal(hazeState({ apims: { ...apims, worst: { aqi: 70 } } }).takenAt, null);
+});

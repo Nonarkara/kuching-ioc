@@ -3,7 +3,8 @@ import path from "node:path";
 import fs from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { renderIndexHtml, resolveAssetVersion } from "./site-build.mjs";
-import { normalizeMetWeather } from "./public/met-weather.js";
+import { malaysiaTime, normalizeMetWeather } from "./public/met-weather.js";
+import { recentRiverReadings, warningHealth } from "./public/data-health.js";
 import { classifyRainRegime, summariseOpenMeteo, RAIN_REGIME_OPEN_METEO_URL } from "./public/rain-regime.js";
 import { summariseTide, TIDE_URL } from "./public/tide.js";
 import { anchorHourIndex } from "./public/open-meteo-anchor.js";
@@ -2437,7 +2438,7 @@ function floodActionBand(score) {
 function buildFloodAction({ infobanjir, weather, floodForecast, metWarnings, news }) {
   const stations = infobanjir?.stations || [];
   const padawan = stations.filter((s) => s.focus === "padawan");
-  const scoredStations = (padawan.length ? padawan : stations).filter((s) => s.waterLevelM != null);
+  const scoredStations = recentRiverReadings(infobanjir, "padawan");
   const bandScore = { normal: 0, alert: 40, warning: 70, danger: 95, reference: 0 };
   let score = 0;
   const drivers = [];
@@ -2455,10 +2456,10 @@ function buildFloodAction({ infobanjir, weather, floodForecast, metWarnings, new
     }
   }
 
-  const rain6h = Array.isArray(weather?.nextHours)
+  const rain6h = weather?.status === "live" && Array.isArray(weather.nextHours)
     ? round(weather.nextHours.reduce((sum, hour) => sum + (hour.precipitationMm || 0), 0), 1)
     : null;
-  const rainToday = weather?.daily?.rainTotalMm
+  const rainToday = (weather?.status === "live" ? weather.daily?.rainTotalMm : null)
     ?? scoredStations.reduce((m, s) => Math.max(m, s.rainfallTodayMm || 0), 0);
   if (rainToday >= 50) { score = Math.max(score, 55); drivers.push(`Basin rain ${round(rainToday, 0)} mm today`); }
   else if (rainToday >= 25) { score = Math.max(score, 30); drivers.push(`Basin rain ${round(rainToday, 0)} mm today`); }
@@ -2469,10 +2470,10 @@ function buildFloodAction({ infobanjir, weather, floodForecast, metWarnings, new
   if (peak != null && peak >= 250) { score = Math.max(score, 50); drivers.push(`GloFAS peak ${peak} m³/s`); }
   else if (todayQ != null && todayQ >= 200) { score = Math.max(score, 35); drivers.push(`GloFAS discharge ${todayQ} m³/s`); }
 
-  const metActive = metWarnings?.activeCount || 0;
-  if (metActive > 0) {
-    score = Math.max(score, 40);
-    drivers.push(`${metActive} MET Malaysia warning(s) active`);
+  // Bulletin text matches supply regional context. The flood score uses basin
+  // readings and models, which have a location and a defined relationship.
+  if (warningHealth(metWarnings).state === "active") {
+    drivers.push("Check MET Malaysia bulletins for affected areas and times");
   }
 
   // Northeast monsoon floor (Nov–Feb) — never imply the season is "over".
@@ -2490,14 +2491,14 @@ function buildFloodAction({ infobanjir, weather, floodForecast, metWarnings, new
   ).slice(0, 4);
 
   let reality = "CALM";
-  const measuredBad = ["alert", "warning", "danger"].includes(infobanjir?.highestBand);
-  if (floodNews.length >= 2 && measuredBad) reality = "CONFIRMED";
-  else if (floodNews.length >= 2 && !measuredBad) reality = "OVERSTATED";
-  else if (floodNews.length < 2 && measuredBad) reality = "UNDERSTATED";
+  const measuredBand = worst?.band || "reference";
+  if (!scoredStations.length || scoredStations.length < padawan.length) reality = "VERIFY GAUGES";
+  else if (floodNews.length > 0) reality = "CROSS-CHECK";
+  else if (measuredBand !== "normal") reality = "ELEVATED GAUGE";
 
   const checklists = {
     normal: [
-      "No flood action required — keep one eye on Batu Kitang and Desa Wira gauges.",
+      "Review Batu Kitang and Desa Wira gauges and check official guidance before choosing action.",
       "Drainage crews stay on routine sweeps along Penrissen / Batu Kawa.",
     ],
     watch: [
@@ -2528,7 +2529,8 @@ function buildFloodAction({ infobanjir, weather, floodForecast, metWarnings, new
     verbBm: meta.verbBm,
     verbZh: meta.verbZh,
     tone: meta.tone,
-    reason: drivers[0] || (monsoon ? "Monsoon window — no gauge above Alert." : "All monitored gauges below Alert."),
+    reason: drivers[0] || (scoredStations.length === padawan.length && scoredStations.length > 0
+      ? "Recent Padawan gauge readings are below Alert." : "Check Padawan observation coverage."),
     drivers: drivers.slice(0, 5),
     checklist: checklists[band],
     worstStation: worst ? {
@@ -2539,16 +2541,14 @@ function buildFloodAction({ infobanjir, weather, floodForecast, metWarnings, new
     realityCheck: {
       verdict: reality,
       newsCount: floodNews.length,
-      measuredBand: infobanjir?.highestBand || "reference",
+      measuredBand,
       headlines: floodNews.map((n) => ({ title: n.title, source: n.source, url: n.url || n.link || null })),
     },
     shelters: FLOOD_SHELTERS,
     hotlines: FLOOD_HOTLINES,
     source: infobanjir?.source || "DID Sarawak iHYDRO",
     sourceUrl: infobanjir?.sourceUrl || IHYDRO_MAP_URL,
-    confidence: infobanjir?.status === "live"
-      ? `Live DID gauges · ${infobanjir.liveCount}/${infobanjir.stationCount} reporting`
-      : "Reference hold — live DID feed degraded",
+    confidence: `${scoredStations.length}/${padawan.length} Padawan gauges with recent classified observations`,
   };
 }
 
@@ -2583,7 +2583,8 @@ async function loadApimsAqi() {
           const isMatch =
             cityName.includes(station.label.toLowerCase()) ||
             cityName.includes(station.query.toLowerCase());
-          const aqi = Number.isFinite(d.aqi) ? Math.round(d.aqi) : null;
+          const aqi = Number.isFinite(d.aqi) && d.aqi >= 0 ? Math.round(d.aqi) : null;
+          const observed = malaysiaTime(d.time?.iso);
           return {
             ...station,
             status: aqi == null || !isMatch ? "degraded" : "live",
@@ -2598,7 +2599,7 @@ async function loadApimsAqi() {
             resolvedCityName: d.city?.name || null,
             lat: isMatch && geo.length ? geo[0] : null,
             lon: isMatch && geo.length ? geo[1] : null,
-            observedAt: isMatch ? d.time?.iso || null : null,
+            observedAt: isMatch && Number.isFinite(observed) ? new Date(observed).toISOString() : null,
           };
         } catch (error) {
           return { ...station, status: "offline", aqi: null, error: error.message };
@@ -3381,9 +3382,8 @@ function buildSummary(weather, air, airport, jurisdictions, news, padawanZoning,
   const effectiveAqi = haze?.api ?? air.current.aqi;
   if (effectiveAqi >= 75) conditions.push("air-quality watch");
   if (airport.movements.totalTracked >= 6) conditions.push("airport spillover");
-  if (infobanjir?.highestBand && ["alert", "warning", "danger"].includes(infobanjir.highestBand)) {
-    conditions.push(`hydro ${infobanjir.highestBand}`);
-  }
+  const elevated = recentRiverReadings(infobanjir).filter(s => s.band !== "normal");
+  if (elevated.length) conditions.push("elevated gauges");
 
   const posture =
     conditions.length >= 3
@@ -3395,8 +3395,8 @@ function buildSummary(weather, air, airport, jurisdictions, news, padawanZoning,
           : "stable";
 
   // Narrative headlines that tell a human what's happening, not just what the label is.
-  const hydroLabel = infobanjir?.highestBand && infobanjir.highestBand !== "normal" && infobanjir.highestBand !== "reference"
-    ? ` Sg. Sarawak basin is at ${infobanjir.highestBandLabel} — gauge crews should be on standby.`
+  const hydroLabel = elevated.length
+    ? ` ${elevated.map(s => `${s.name}: ${s.bandLabel || s.band}`).join(", ")}. Check nearby conditions.`
     : "";
   const aqiLabel = effectiveAqi > 100
     ? ` Haze: ${haze?.source || "air"} reads ${effectiveAqi} (${haze?.band ? hazeAdvice(haze.band).label : "Unhealthy"}) in ${haze?.station || "Kuching"} — keep sensitive groups indoors and stop open burning.`
@@ -3404,7 +3404,7 @@ function buildSummary(weather, air, airport, jurisdictions, news, padawanZoning,
       ? ` Air quality is moderate but trending — keep DOE haze trajectory in view.`
       : "";
   const rainLabel = rain6h >= 8
-    ? ` ${rain6h}mm expected in the next 6 hours — that's enough to overwhelm Sg. Maong if drains aren't clear.`
+    ? ` The model expects ${rain6h} mm in the next 6 hours. Check local drains and field reports.`
     : rain6h >= 4
       ? ` ${rain6h}mm rain in the forecast — not critical, but Batu Kawa drainage teams should stay aware.`
       : "";
@@ -3412,8 +3412,8 @@ function buildSummary(weather, air, airport, jurisdictions, news, padawanZoning,
   const headlineMap = {
     stretched: `Multiple pressure vectors active across Greater Kuching.${hydroLabel}${aqiLabel}${rainLabel} Coordinate across all three councils now.`,
     watch: `Greater Kuching is in watch mode — the system is holding, but the weather-air mix can turn within an hour.${hydroLabel}${aqiLabel}${rainLabel}`,
-    "steady-watch": `Padawan is stable enough to clear backlog while keeping one eye on the basin.${hydroLabel}${aqiLabel}${rainLabel}`,
-    stable: `Greater Kuching is calm. Use this window for maintenance, inspections, and the backlog that piles up during watch cycles.`,
+    "steady-watch": `Check the current readings and relevant agency guidance.${hydroLabel}${aqiLabel}${rainLabel}`,
+    stable: "Review observation coverage and official warnings before planning work.",
   };
 
   return {
@@ -3424,6 +3424,7 @@ function buildSummary(weather, air, airport, jurisdictions, news, padawanZoning,
 }
 
 function buildMetricCards(weather, air, airport, jurisdictions, news, padawanZoning, trends, metWarnings, nrebApi) {
+  const warnings = warningHealth(metWarnings);
   const rain6h = round(weather.nextHours.reduce((sum, hour) => sum + hour.precipitationMm, 0), 1);
   const padawan = jurisdictions.items.find((item) => item.id === "mpp");
   const totalKnownProperties = jurisdictions.items.reduce((sum, item) => sum + (item.properties ?? 0), 0);
@@ -3451,7 +3452,11 @@ function buildMetricCards(weather, air, airport, jurisdictions, news, padawanZon
     { id: "population", label: "Known population", value: totalKnownPopulation, unit: "", tone: "neutral", context: "Official profiles where disclosed" },
     { id: "headlines", label: "Local headlines", value: news.counts?.total ?? news.items.length, unit: "", tone: (news.counts?.total ?? news.items.length) >= 10 ? "neutral" : "muted", context: "official + EN/BM/ZH lanes" },
     { id: "trends", label: "MY trend matches", value: trends.localMatchCount, unit: "", tone: trends.localMatchCount > 0 ? "focus" : "muted", context: trends.summary },
-    { id: "flood-watch", label: "Flood watch", value: metWarnings?.activeCount ?? null, unit: "alert", tone: metWarnings?.status === "unavailable" || (metWarnings?.activeCount ?? 0) > 0 ? "warn" : "neutral", context: metWarnings?.status === "unavailable" ? "Warning status unavailable — check MET bulletin" : (metWarnings?.activeCount ?? 0) > 0 ? (metWarnings.items[0]?.heading ?? "Active MET warning") : "No active regional MET warnings at last check" },
+    { id: "flood-watch", label: "MET bulletins", value: warnings.activeCount, unit: "",
+      tone: warnings.state === "clear" ? "neutral" : "warn",
+      context: warnings.uncertain ? "Check official MET bulletin"
+        : warnings.state === "active" ? "Mention the region. Verify affected areas."
+          : "No current mentions of the region in this response" },
   ];
 }
 
@@ -3578,26 +3583,30 @@ function buildOperations({ weather, air, airport, news, jurisdictions, padawanZo
     }));
   }
 
-  // Hydrology directive — escalates from ground-truth river levels.
-  if (infobanjir?.highestBand && !["normal", "reference"].includes(infobanjir.highestBand)) {
-    const triggered = infobanjir.stations.filter((s) => ["alert", "warning", "danger"].includes(s.band));
+  // Use the station's threshold and a recent observation. A metro-wide
+  // headline cannot communicate whether a particular Padawan gauge is high.
+  const hydroOrder = { alert: 1, warning: 2, danger: 3 };
+  const triggered = recentRiverReadings(infobanjir).filter(s => s.band !== "normal")
+    .sort((a, b) => hydroOrder[b.band] - hydroOrder[a.band]);
+  if (triggered.length) {
     const triggerLine = triggered.map((s) => `${s.name} (${s.bandLabel} ${s.waterLevelM ?? "—"}m)`).join(", ");
     const worst = triggered[0];
-    const bandMs = { alert: "WASPADA", warning: "AMARAN", danger: "BAHAYA" }[infobanjir.highestBand] || infobanjir.highestBandLabel.toUpperCase();
-    const bandZh = { alert: "警戒", warning: "警告", danger: "危险" }[infobanjir.highestBand] || infobanjir.highestBandLabel;
+    const bandMs = { alert: "WASPADA", warning: "AMARAN", danger: "BAHAYA" }[worst.band];
+    const bandZh = { alert: "警戒", warning: "警告", danger: "危险" }[worst.band];
     items.push(withI18n({
       severity: "high",
       owner: "Hydrology Watch",
-      title: `River posture ${infobanjir.highestBandLabel.toUpperCase()}`,
+      sourceId: "did-ihydro",
+      title: `${worst.name}: ${worst.bandLabel || worst.band}`,
       detail: `JPS Infobanjir: ${triggerLine || "watch the upper Sarawak basin"}. Cross-reference rain forecast (${rain6h}mm/6h).`,
       humanContext: worst?.humanBrief || [worst?.affectedEstimate, worst?.lastEvent].filter(Boolean).join(". ") || null,
     }, {
       owner: "Pemantauan Hidrologi",
-      title: `Status sungai ${bandMs}`,
+      title: `${worst.name}: ${bandMs}`,
       detail: `JPS Infobanjir: ${triggerLine || "pantau lembangan hulu Sarawak"}. Semak bersama ramalan hujan (${rain6h}mm/6j).`,
     }, {
       owner: "水文监测",
-      title: `河流状态：${bandZh}`,
+      title: `${worst.name}：${bandZh}`,
       detail: `JPS Infobanjir：${triggerLine || "留意砂拉越河上游流域"}。请对照降雨预报（${rain6h}mm/6小时）。`,
     }));
   }
@@ -3749,42 +3758,54 @@ function buildOperations({ weather, air, airport, news, jurisdictions, padawanZo
     }
   }
 
-  // MET Malaysia active weather warnings.
-  if (metWarnings?.activeCount > 0) {
-    const w = metWarnings.items[0];
+  // Bulletin titles are original agency copy. The regional match remains a
+  // prompt to inspect coverage, even when the retrieval is complete.
+  const warnings = warningHealth(metWarnings);
+  if (warnings.state === "active") {
+    const w = warnings.items[0];
+    const until = new Date(malaysiaTime(w.validTo));
+    const validityLabel = lang => until.toLocaleString(lang, {
+      timeZone: "Asia/Kuching", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
+    }) + " MYT";
     items.push(withI18n({
       severity: "high",
       owner: "MET Malaysia",
-      title: w.heading || "Active Weather Warning",
-      detail: `${w.text || "Official MET warning active for Sarawak/Kuching region."} Valid until ${w.validTo ? new Date(w.validTo).toLocaleString("en-MY", { timeZone: "Asia/Kuching", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "—"}.`,
-      humanContext: metWarnings.activeCount > 1 ? `${metWarnings.activeCount} concurrent warnings active.` : null,
+      sourceId: "official-warnings",
+      title: w.heading || "MET bulletin",
+      detail: `${w.text} Listed validity ends ${validityLabel("en-MY")}.`.trim(),
+      humanContext: "The bulletin mentions the region. Check official coverage and times before acting.",
     }, {
-      title: w.headingBm || w.heading || "Amaran cuaca aktif",
-      detail: w.textBm ? `${w.textBm} Sah sehingga ${w.validTo ? new Date(w.validTo).toLocaleString("ms-MY", { timeZone: "Asia/Kuching", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "—"}.` : undefined,
-      humanContext: metWarnings.activeCount > 1 ? `${metWarnings.activeCount} amaran serentak aktif.` : null,
+      title: w.headingBm || w.heading || "Buletin MET",
+      detail: `${w.textBm || w.text} Tempoh sah berakhir ${validityLabel("ms-MY")}.`.trim(),
+      humanContext: "Buletin menyebut rantau ini. Sahkan kawasan dan tempoh yang terlibat sebelum bertindak.",
     }, {
-      humanContext: metWarnings.activeCount > 1 ? `${metWarnings.activeCount} 项警报同时生效。` : null,
+      detail: `${w.text} 公告所列有效期至 ${validityLabel("zh-MY")}。`.trim(),
+      humanContext: "公告提到本区域。采取行动前请核对官方公告的适用地点和时段。",
     }));
   }
 
-  // Proactive Flood Directive
-  if (metWarnings?.forecast?.hasRain || rain6h >= 5) {
-    const fcText = metWarnings?.forecast?.text || `${rain6h}mm / 6h`;
+  // Keep the agency's daily forecast separate from the six-hour model.
+  const todayMyt = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+  const wetMetDay = metWarnings?.forecast?.date === todayMyt && metWarnings.forecast.hasRain;
+  if (wetMetDay || rain6h >= 5) {
+    const metText = wetMetDay ? metWarnings.forecast.text : null;
+    const rainText = `${rain6h} mm / 6 h`;
+    const fcText = metText || rainText;
     items.push(withI18n({
       severity: "high",
       owner: "Flood Command",
       title: `Pre-emptive drain clearance: ${fcText}`,
-      detail: `MET Malaysia indicates ${fcText}. Projected rainfall ${rain6h}mm. Focus on Penrissen and Batu Kawa sectors.`,
+      detail: `${metText ? "MET Malaysia daily forecast: " + metText + ". " : ""}Rain model: ${rainText}. Check Penrissen and Batu Kawa.`,
       humanContext: "Sg. Maong is the first urban drain to back up. Watch the Kuala Maong gauge against its 2.0 m alert level.",
     }, {
       owner: "Arahan Banjir",
       title: `Pembersihan longkang awal: ${fcText}`,
-      detail: `MET Malaysia menunjukkan ${fcText}. Unjuran hujan ${rain6h}mm. Utamakan sektor Penrissen dan Batu Kawa.`,
+      detail: `${metText ? "Ramalan harian MET Malaysia: " + metText + ". " : ""}Model hujan: ${rainText}. Semak Penrissen dan Batu Kawa.`,
       humanContext: "Sg. Maong ialah longkang bandar pertama yang melimpah. Pantau tolok Kuala Maong berbanding paras waspada 2.0 m.",
     }, {
       owner: "防洪指挥",
       title: `提前清理排水渠：${fcText}`,
-      detail: `MET Malaysia 显示 ${fcText}。预计降雨 ${rain6h}mm。重点关注 Penrissen 与 Batu Kawa 区域。`,
+      detail: `${metText ? "气象局每日预报：" + metText + "。" : ""}模型预测降雨：${rain6h} 毫米／6 小时。请核查 Penrissen 和 Batu Kawa。`,
       humanContext: "Sg. Maong 是最先回涌的市区排水渠。请对照 2.0 m 警戒水位留意 Kuala Maong 水位站。",
     }));
   }
@@ -4559,7 +4580,7 @@ async function buildDashboard() {
   const [
     weather, air, airport, jurisdictions, news, fires, quakes,
     padawanZoning, trends, govStats,
-    infobanjirRaw, apims, ckanHarvest, exchange, metWarnings, floodForecast,
+    infobanjirRaw, apims, ckanHarvest, exchange, firstMet, floodForecast,
     mppCouncillors, mppLocalities, forecast, alphaEarth, imperviousData, cityReports,
     mppService, nrebApi,
   ] = await Promise.all([
@@ -4606,6 +4627,13 @@ async function buildDashboard() {
     return fn();
   }));
   const [waterSupply, rainRegime, mppCoverage, reliefCentres, dosmDistricts, regionalFires, tide] = wave2Results;
+  // One fresh attempt after the busiest fan-out has settled. A successful
+  // empty response remains clear and never triggers another gateway request.
+  let metWarnings = firstMet;
+  if (firstMet.status === "unavailable") {
+    cache.delete("met-warnings");
+    metWarnings = await loadMetWarnings();
+  }
 
   // Catchment enrichment compounds Infobanjir + OSM drainage. Pure post-process,
   // no extra fetches — only runs if drainage cache is hot.

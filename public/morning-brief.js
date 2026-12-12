@@ -1,10 +1,10 @@
-import { dataHealth, warningHealth } from './data-health.js';
+import { dataHealth, warningHealth } from './data-health.js?v=20261212';
 
 // Deterministic summaries; original directives remain in expandable evidence.
 export function morningBrief(p, lang = 'en', scope = 'padawan', at = Date.now()) {
   const pick = (en, ms, zh) => lang === 'ms' ? ms : lang === 'zh' ? zh : en;
-  const h = dataHealth(p, scope, at), met = p.metWarnings;
-  const unknown = warningHealth(met, at).uncertain;
+  const h = dataHealth(p, scope, at);
+  const warnings = warningHealth(p.metWarnings, at);
   const number = id => {
     const v = p.metrics?.find(m => m.id === id)?.value;
     return typeof v === 'number' && Number.isFinite(v) ? v : null;
@@ -16,11 +16,11 @@ export function morningBrief(p, lang = 'en', scope = 'padawan', at = Date.now())
       : h.highest !== 'normal'
         ? pick('Review elevated gauges and confirm affected locations with field staff.', 'Semak tolok yang meningkat dan sahkan lokasi terjejas dengan petugas lapangan.', '查看水位偏高的测站，并请现场人员确认受影响地点。')
         : pick('Review river trends; normal readings do not rule out local flooding.', 'Semak trend sungai; bacaan normal tidak menolak kemungkinan banjir setempat.', '查看河流水位趋势；正常读数不能排除局部积水。'),
-    unknown
-      ? (met?.activeCount > 0 ? pick(`${met.activeCount} dated MET warnings returned. `, `${met.activeCount} amaran MET bertarikh diterima. `, `收到${met.activeCount}则有有效期的气象警报。`) : '') + pick('Check the official MET bulletin; warning status is incomplete, unavailable or outdated.', 'Semak buletin rasmi MET; status amaran tidak lengkap, tidak tersedia atau sudah lama.', '核对气象局官方公告；警报状态不完整、暂不可用或已过时。')
-      : met.activeCount > 0
-        ? pick(`Review ${met.activeCount} MET warnings and their validity periods.`, `Semak ${met.activeCount} amaran MET serta tempoh sahnya.`, `查看${met.activeCount}则气象局警报及其有效期。`)
-        : pick('Keep checking MET updates; no active regional warning was returned at the last check.', 'Terus semak kemas kini MET; tiada amaran wilayah aktif diterima pada semakan terakhir.', '继续关注气象局更新；上次查询未返回有效的区域警报。'),
+    warnings.uncertain
+      ? pick('Check the official MET bulletin. A verified warning status is unavailable.', 'Semak buletin rasmi MET. Status amaran yang disahkan tidak tersedia.', '请核对气象局官方公告。已核实的警报状态暂不可用。')
+      : warnings.state === 'active'
+        ? pick('Read the MET bulletins mentioning the region. Verify the areas and times that apply.', 'Baca buletin MET yang menyebut rantau ini. Sahkan kawasan dan tempoh yang terlibat.', '阅读提到本区域的气象局公告，核实适用地点和时段。')
+        : pick('No current MET bulletin in this snapshot mentions the region. Keep checking official updates.', 'Tiada buletin MET semasa dalam petikan data ini yang menyebut rantau ini. Terus semak kemas kini rasmi.', '此快照中暂无提到本区域的有效气象局公告。请继续关注官方更新。'),
     pick('Confirm priority locations and responsibilities at shift handover. Marks here are personal, not dispatched jobs.', 'Sahkan lokasi keutamaan dan tanggungjawab semasa pertukaran syif. Tanda di sini bersifat peribadi, bukan arahan kerja.', '交班时确认重点地点与负责人。此处任务标记仅供个人记录，不代表已派工。'),
   ];
   const next = [

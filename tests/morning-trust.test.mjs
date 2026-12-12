@@ -18,6 +18,33 @@ test('MET official fields select earliest current Kuching day and Malay rain', (
   const result = normalizeMetWeather([], [f('2026-10-17'),f('2026-10-11'),f('2026-10-10')], at);
   assert.equal(result.forecast.date, '2026-10-11');
   assert.equal(result.forecast.hasRain, true); assert.equal(result.forecast.language,'ms');
+  assert.equal(normalizeMetWeather([], [{...f('2026-10-11'),summary_forecast:'Tiada hujan'}], at).forecast.hasRain,false);
+});
+test('MET validity is evaluated against MYT each time a snapshot is read', () => {
+  const upcoming = {valid_from:'2026-10-11T10:15:00',valid_to:'2026-10-11T10:45:00',text_en:'Kuching'};
+  const unrelated = {...upcoming,text_en:'Kedah'};
+  const met = normalizeMetWeather([upcoming, unrelated], [], at);
+  assert.equal(warningHealth(met, at).state, 'clear');
+  const active = warningHealth(met, at + 30 * 60000);
+  assert.equal(active.state, 'active');
+  assert.equal(active.scope, 'regional-text');
+  assert.equal(active.activeCount, 1);
+  assert.equal(warningHealth(met, at + 45 * 60000 + 1000).state, 'clear');
+  assert.equal(warningHealth(met, at + 121 * 60000).state, 'stale');
+});
+test('malformed and truncated warnings cannot establish a complete count', () => {
+  const starts = '2026-10-11T09:00:00', ends = '2026-10-11T11:00:00';
+  const relevant = {valid_from:starts,valid_to:ends,text_en:'Kuching'};
+  const broken = {...relevant,valid_from:ends,valid_to:starts};
+  const m = normalizeMetWeather([relevant, broken], [], at);
+  const partial = warningHealth(m, at);
+  assert.equal(partial.state, 'partial');
+  assert.equal(partial.activeCount, null);
+  assert.equal(partial.items.length, 1);
+  assert.equal(warningHealth({ ...m, status:'live', activeCount:9, bulletins:undefined }, at).state, 'partial');
+  assert.equal(warningHealth({ ...m, status:'offline' }, at).state, 'offline');
+  assert.equal(malaysiaTime('2026-02-30T10:00:00'), NaN);
+  assert.equal(malaysiaTime('2026-10-12T00:05:00'), Date.parse('2026-10-11T16:05:00Z'));
 });
 test('timezone-less warnings and iHYDRO times use Malaysia UTC+8', () => {
   assert.equal(malaysiaTime('11-10-2026 10:00'), at);

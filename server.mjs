@@ -1,4 +1,5 @@
 import http from "node:http";
+import { floodActionRule, summariseDischarge } from "./flood-action.mjs";
 import path from "node:path";
 import fs from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -2057,13 +2058,6 @@ const HYDRO_BANDS = [
   { id: "reference", label: "Reference", tone: "muted", color: "#8aa2c8" },
 ];
 
-const FLOOD_ACTION_BANDS = {
-  // Plain speech for a Secretary, not radio codes for an operator.
-  normal:  { verb: "Rivers look fine", verbBm: "Sungai tenang",     verbZh: "河况平稳", scoreMin: 0,  tone: "good" },
-  watch:   { verb: "Keep watching",    verbBm: "Terus pantau",      verbZh: "继续留意", scoreMin: 20, tone: "muted" },
-  prepare: { verb: "Get ready",        verbBm: "Bersedia",          verbZh: "做好准备", scoreMin: 45, tone: "warn" },
-  act:     { verb: "Act now",          verbBm: "Bertindak sekarang", verbZh: "立即行动", scoreMin: 70, tone: "alert" },
-};
 
 // Documented / recently activated PPS and permanent centres for Greater Kuching.
 // Coords approximate from public reporting; capacity notes from press + state statements.
@@ -2428,127 +2422,14 @@ async function loadInfobanjir() {
   });
 }
 
-function floodActionBand(score) {
-  if (score >= FLOOD_ACTION_BANDS.act.scoreMin) return "act";
-  if (score >= FLOOD_ACTION_BANDS.prepare.scoreMin) return "prepare";
-  if (score >= FLOOD_ACTION_BANDS.watch.scoreMin) return "watch";
-  return "normal";
-}
-
-function buildFloodAction({ infobanjir, weather, floodForecast, metWarnings, news }) {
-  const stations = infobanjir?.stations || [];
-  const padawan = stations.filter((s) => s.focus === "padawan");
-  const scoredStations = recentRiverReadings(infobanjir, "padawan");
-  const bandScore = { normal: 0, alert: 40, warning: 70, danger: 95, reference: 0 };
-  let score = 0;
-  const drivers = [];
-
-  const worst = scoredStations.reduce((acc, s) => {
-    const order = ["normal", "alert", "warning", "danger"];
-    if (!acc) return s;
-    return order.indexOf(s.band) > order.indexOf(acc.band) ? s : acc;
-  }, null);
-
-  if (worst) {
-    score = Math.max(score, bandScore[worst.band] || 0);
-    if (worst.band !== "normal") {
-      drivers.push(`${worst.name} at ${worst.bandLabel} (${worst.waterLevelM} m)`);
-    }
-  }
-
-  const rain6h = weather?.status === "live" && Array.isArray(weather.nextHours)
-    ? round(weather.nextHours.reduce((sum, hour) => sum + (hour.precipitationMm || 0), 0), 1)
-    : null;
-  const rainToday = (weather?.status === "live" ? weather.daily?.rainTotalMm : null)
-    ?? scoredStations.reduce((m, s) => Math.max(m, s.rainfallTodayMm || 0), 0);
-  if (rainToday >= 50) { score = Math.max(score, 55); drivers.push(`Basin rain ${round(rainToday, 0)} mm today`); }
-  else if (rainToday >= 25) { score = Math.max(score, 30); drivers.push(`Basin rain ${round(rainToday, 0)} mm today`); }
-  else if (rain6h != null && rain6h >= 15) { score = Math.max(score, 35); drivers.push(`${rain6h} mm rain / 6h`); }
-
-  const peak = floodForecast?.peakCms;
-  const todayQ = floodForecast?.todayCms;
-  if (peak != null && peak >= 250) { score = Math.max(score, 50); drivers.push(`GloFAS peak ${peak} m³/s`); }
-  else if (todayQ != null && todayQ >= 200) { score = Math.max(score, 35); drivers.push(`GloFAS discharge ${todayQ} m³/s`); }
-
-  // Bulletin text matches supply regional context. The flood score uses basin
-  // readings and models, which have a location and a defined relationship.
-  if (warningHealth(metWarnings).state === "active") {
-    drivers.push("Check MET Malaysia bulletins for affected areas and times");
-  }
-
-  // Northeast monsoon floor (Nov–Feb) — never imply the season is "over".
-  const month = new Date().getUTCMonth() + 1;
-  const monsoon = month >= 11 || month <= 2;
-  if (monsoon && score < 20) {
-    score = 20;
-    drivers.push("Northeast monsoon window — stay informed");
-  }
-
-  const band = floodActionBand(score);
-  const meta = FLOOD_ACTION_BANDS[band];
-  const floodNews = (news?.items || []).filter((n) =>
-    /flood|banjir|inundat|PPS|evacuee|relief centre|water level|paras air/i.test(`${n.title || ""} ${n.summary || ""}`),
-  ).slice(0, 4);
-
-  let reality = "CALM";
-  const measuredBand = worst?.band || "reference";
-  if (!scoredStations.length || scoredStations.length < padawan.length) reality = "VERIFY GAUGES";
-  else if (floodNews.length > 0) reality = "CROSS-CHECK";
-  else if (measuredBand !== "normal") reality = "ELEVATED GAUGE";
-
-  const checklists = {
-    normal: [
-      "Review Batu Kitang and Desa Wira gauges and check official guidance before choosing action.",
-      "Drainage crews stay on routine sweeps along Penrissen / Batu Kawa.",
-    ],
-    watch: [
-      "Check iHYDRO Padawan gauges twice today (Batu Kitang, Batu Kawa, Desa Wira, Siniawan).",
-      "Pre-position one mobile crew for Penrissen / Kota Padawan ponding.",
-      "Share status with MBKS — Maong backflow crosses the council line.",
-    ],
-    prepare: [
-      "Raise valuables / electrics in Desa Wira, Sinar Budi Baru, and riverside kampungs.",
-      "Confirm JPAM PPS open/closed status before directing residents.",
-      "Clear critical drains: Penrissen, Batu Kawa, Sg. Maong junctions.",
-      "Brief ward councillors in flood-prone localities (Wards H / I / NPQ).",
-    ],
-    act: [
-      "Follow JPAM / district official instructions — this board does not issue evacuation orders.",
-      "Open nearest standby PPS only when JPAM activates it; use hotlines below.",
-      "Close flooded road segments (Penrissen, Batu Kawa, Satok) and publish diversions.",
-      "Coordinate MPP + MBKS + DBKU — treat the basin as one system.",
-    ],
-  };
-
+// The rule itself lives in flood-action.mjs so it can be replayed in tests.
+function buildFloodAction(inputs) {
   return {
-    status: infobanjir?.status || "reference",
-    updatedAt: nowIso(),
-    score: Math.min(100, Math.round(score)),
-    band,
-    verb: meta.verb,
-    verbBm: meta.verbBm,
-    verbZh: meta.verbZh,
-    tone: meta.tone,
-    reason: drivers[0] || (scoredStations.length === padawan.length && scoredStations.length > 0
-      ? "Recent Padawan gauge readings are below Alert." : "Check Padawan observation coverage."),
-    drivers: drivers.slice(0, 5),
-    checklist: checklists[band],
-    worstStation: worst ? {
-      id: worst.id, name: worst.name, band: worst.band, level: worst.waterLevelM, council: worst.council,
-    } : null,
-    padawanLive: infobanjir?.padawanLiveCount ?? scoredStations.length,
-    metroLive: infobanjir?.liveCount ?? 0,
-    realityCheck: {
-      verdict: reality,
-      newsCount: floodNews.length,
-      measuredBand,
-      headlines: floodNews.map((n) => ({ title: n.title, source: n.source, url: n.url || n.link || null })),
-    },
+    ...floodActionRule(inputs),
     shelters: FLOOD_SHELTERS,
     hotlines: FLOOD_HOTLINES,
-    source: infobanjir?.source || "DID Sarawak iHYDRO",
-    sourceUrl: infobanjir?.sourceUrl || IHYDRO_MAP_URL,
-    confidence: `${scoredStations.length}/${padawan.length} Padawan gauges with recent classified observations`,
+    source: inputs.infobanjir?.source || "DID Sarawak iHYDRO",
+    sourceUrl: inputs.infobanjir?.sourceUrl || IHYDRO_MAP_URL,
   };
 }
 
@@ -3880,19 +3761,17 @@ async function loadFloodForecast() {
         const min = data.daily?.river_discharge_min ?? [];
         const max = data.daily?.river_discharge_max ?? [];
         const mean = data.daily?.river_discharge_mean ?? [];
-        return {
-          ...p,
-          forecast: dates.map((d, i) => ({
+        const days = dates.map((d, i) => ({
             date: d,
             dischargeCms: round(dis[i] ?? null, 1),
             minCms: round(min[i] ?? null, 1),
             maxCms: round(max[i] ?? null, 1),
             meanCms: round(mean[i] ?? null, 1),
-          })),
-          // Peak computed off the ensemble max so a single high-member
-          // doesn't get averaged away — operators want the worst case.
-          peakCms: max.length ? round(Math.max(...max.filter((v) => v != null)), 1) : null,
-          todayCms: round(dis[0] ?? null, 1),
+          }));
+        return {
+          ...p,
+          forecast: days,
+          ...summariseDischarge(days),
           spreadCms: max.length && min.length
             ? round((max.find((v) => v != null) ?? 0) - (min.find((v) => v != null) ?? 0), 1)
             : null,
@@ -3922,10 +3801,13 @@ async function loadFloodForecast() {
         model: "GloFAS seamless v4 via Open-Meteo (50-member ensemble)",
         forecast: primary.forecast,
         peakCms: primary.peakCms,
+        peakDate: primary.peakDate,
+        worstCaseCms: primary.worstCaseCms,
+        worstCaseDate: primary.worstCaseDate,
         todayCms: primary.todayCms,
         reaches: okResults.map((r) => ({
           id: r.id, label: r.label, lat: r.lat, lon: r.lon,
-          todayCms: r.todayCms, peakCms: r.peakCms, spreadCms: r.spreadCms,
+          todayCms: r.todayCms, peakCms: r.peakCms, worstCaseCms: r.worstCaseCms, spreadCms: r.spreadCms,
         })),
         // Surface which points were asked for and which did not respond,
         // so a "partial" status is honest about its own gap.
@@ -3941,6 +3823,7 @@ async function loadFloodForecast() {
         // No invented discharge: an unreachable model shows "—", not a curve.
         forecast: [],
         peakCms: null,
+        worstCaseCms: null,
         todayCms: null,
         reaches: [],
       };

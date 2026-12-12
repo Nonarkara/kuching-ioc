@@ -1059,7 +1059,7 @@ async function buildFallbackDashboard() {
     floodForecast: {
       status: "fallback", station: "Sarawak River at Kuching", units: "m³/s",
       model: "unreachable",
-      todayCms: null, peakCms: null,
+      todayCms: null, peakCms: null, worstCaseCms: null,
       forecast: [],
     },
     mapScene: { hydroBands: defaultHydroBands },
@@ -2472,7 +2472,7 @@ function composeEvents(payload) {
   const peak = payload?.floodForecast?.peakCms;
   if (peak != null && peak > 200) {
     out.push({ t: Date.parse(payload.floodForecast.updatedAt || payload.generatedAt) || Date.now(),
-      type: "FLOOD", text: `GloFAS peak ${peak} m³/s on Sarawak River` });
+      type: "FLOOD", text: `River model: main forecast peaks at ${peak} m³/s on Sarawak River` });
   }
   // News headlines (official-tier preferred). Last 24h.
   const news = (payload?.news?.items || [])
@@ -3395,7 +3395,9 @@ function renderFloodAction(payload) {
     || stations.find((station) => station.focus === "padawan")
     || null;
   const level = pathStation?.waterLevelM != null ? `${pathStation.waterLevelM} m · ${pathStation.bandLabel || pathStation.band}` : "No current level returned";
-  const pressures = (fa.drivers || []).filter(driver => !/\bMET\b/.test(driver));
+  const reason = fa.reasonCode === "model-worst-case" ? riverOutlookText(payload.floodForecast) : fa.reason;
+  // The reason line already prints the model driver; do not say it twice.
+  const pressures = (fa.drivers || []).filter(driver => !/\bMET\b/.test(driver) && !(fa.reasonCode === "model-worst-case" && driver === fa.reason));
   const pressure = [...pressures.slice(0, 1), metSummary(warningHealth(payload.metWarnings))].join(" · ");
   const pathText = pathStation?.catchment?.status === "snapped"
     ? `${pathStation.catchment.segmentCount} mapped drainage segments · ${pathStation.catchment.totalLengthKm} km connected reach`
@@ -3407,7 +3409,7 @@ function renderFloodAction(payload) {
   el.innerHTML = `
     <div class="fa-kicker">${t("floodAction")}</div>
     <div class="fa-verb">${escapeHtml(verb)}</div>
-    <div class="fa-reason">${escapeHtml(health.uncertain && verb !== coverageWarning ? coverageWarning : (fa.reason && fa.reason !== verb ? fa.reason : ""))}</div>
+    <div class="fa-reason">${escapeHtml(health.uncertain && verb !== coverageWarning ? coverageWarning : (reason && reason !== verb ? reason : ""))}</div>
     <div class="fa-watch-head"><span>Water watch</span><strong>${fa.score ?? "—"}<small>/100</small></strong><em>attention index · not a flood forecast</em></div>
     <div class="fa-story" aria-label="Water situation from observation to action">
       <div class="fa-story-row"><span>01 · observation in payload</span><strong>${escapeHtml(pathStation?.name || "Padawan gauges")}</strong><p>${escapeHtml(level)} · ${escapeHtml(pathStation?.observedAt || "Observation time unavailable")}</p></div>
@@ -3628,6 +3630,14 @@ function renderCitizenReports(payload) {
   el.innerHTML = summary + items;
 }
 
+// Main forecast first; the wettest model run only ever appears under its own name.
+function riverOutlookText(ff) {
+  const day = (iso) => { const m = /^\d{4}-(\d{2})-(\d{2})/.exec(iso || ""); return m ? `${Number(m[2])}/${Number(m[1])}` : "—"; };
+  const main = boardText(`Main forecast, next 10 days: peak ${ff?.peakCms ?? "—"} m³/s.`, `Ramalan utama, 10 hari: puncak ${ff?.peakCms ?? "—"} m³/s.`, `主要预测（未来10天）：峰值 ${ff?.peakCms ?? "—"} m³/s。`);
+  if (ff?.worstCaseCms == null) return main;
+  return `${main} ${boardText(`Wettest single model run: ${ff.worstCaseCms} m³/s (${day(ff.worstCaseDate)}).`, `Satu larian model paling basah: ${ff.worstCaseCms} m³/s (${day(ff.worstCaseDate)}).`, `最湿的单次模拟：${ff.worstCaseCms} m³/s（${day(ff.worstCaseDate)}）。`)}`;
+}
+
 function renderFloodForecast(floodForecast) {
   const el = $("floodForecast");
   if (!el) return;
@@ -3675,8 +3685,9 @@ function renderFloodForecast(floodForecast) {
     <div class="flood-station">${floodForecast?.station ?? "Sarawak River"}</div>
     <div class="flood-today">
       <span class="flood-value ${warnPeak ? "flood-peak-warn" : ""}">${today != null ? today : "—"}</span>
-      <span class="flood-unit">m³/s now · peak ${peak ?? "—"} m³/s over the outlook</span>
+      <span class="flood-unit">m³/s ${escapeHtml(boardText("today", "hari ini", "今日"))}</span>
     </div>
+    <div class="flood-model">${escapeHtml(riverOutlookText(floodForecast))}</div>
     ${spark}
     <div class="flood-days">
       ${next4.map(d => {
@@ -4751,7 +4762,7 @@ function renderVerdict(payload) {
   const ff = payload.floodForecast;
   if (ff?.todayCms != null && ff?.peakCms != null) {
     const rising = ff.peakCms > ff.todayCms * 1.15;
-    chips.push(`<span class="verdict-chip" data-tone="${rising ? "warn" : "ok"}" title="River flow now to today's peak">Flow ${Math.round(ff.todayCms)}→${Math.round(ff.peakCms)} m³/s</span>`);
+    chips.push(`<span class="verdict-chip" data-tone="${rising ? "warn" : "ok"}" title="${escapeHtml(riverOutlookText(ff))}">${escapeHtml(boardText("Flow", "Aliran", "流量"))} ${Math.round(ff.todayCms)}→${Math.round(ff.peakCms)} m³/s</span>`);
   }
 
   // No reason line here any more. It was morningBrief().now[0] — the same
@@ -5437,6 +5448,7 @@ function setLang(lang) {
       if (st) renderCatchmentStory(st);
     }
     renderFloodAction(state.payload);
+    renderFloodForecast(state.payload.floodForecast);
     renderHydroGauges(state.payload);
     renderForecastRail(state.payload);
     renderInsights(state.payload);

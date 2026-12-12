@@ -98,7 +98,7 @@ html[data-text-scale="large"] .dashboard-shell .controls-row button { font-size:
 html, body { overflow-x: clip; }
 .dashboard-shell .masthead {
   display:flex; align-items:center; justify-content:space-between; gap:8px;
-  min-height:48px; padding:0 8px; position:relative; z-index:1002; box-sizing:border-box;
+  min-height:48px; padding:0 8px; position:relative; z-index:1000; box-sizing:border-box;
   border-bottom:2px solid var(--line-strong);
 }
 .dashboard-shell .masthead .title-block { display:block; min-width:0; padding:0; flex:1; }
@@ -115,7 +115,7 @@ html, body { overflow-x: clip; }
 }
 .view-tools-body {
   position:absolute; top:100%; right:0; width:min(540px,100%);
-  max-height:calc(100dvh - 60px); overflow-y:auto; background:var(--card-bg);
+  max-height:calc(100dvh - 60px); overflow-y:auto; background:var(--bg);
   padding:12px; border:2px solid var(--line-strong); box-sizing:border-box;
 }
 .view-tools:not([open]) > .view-tools-body { display:none; }
@@ -1274,7 +1274,7 @@ body::before { display: none !important; }
   }
   .dashboard-shell .map-frame {
     order: 0;
-    height: clamp(380px, calc(100dvh - 110px), 740px);
+    height: clamp(380px, calc(100dvh - 138px), 740px);
   }
   .dashboard-shell .map-entry {
     order: 1;
@@ -1337,7 +1337,7 @@ body::before { display: none !important; }
 @media screen and (min-width: 1041px) {
   .dashboard-shell .masthead { overflow: visible; }
   .dashboard-shell .masthead .view-tools-body {
-    z-index: 1003; left: 0; right: auto; width: min(380px, calc(100vw - 16px));
+    z-index: 1000; left: 0; right: auto; width: min(380px, calc(100vw - 16px));
     background: var(--bg); /* --card-bg is translucent: the brief showed through */
   }
 }
@@ -1387,4 +1387,31 @@ body::before { display: none !important; }
 @container mappanel (max-width: 820px) {
   .dashboard-shell .map-panel > .map-footer { grid-column: 1 / -1; }
   .dashboard-shell .map-panel > .map-entry { grid-column: 1 / -1; grid-row: 5; justify-content: flex-end; }
+}
+
+/* Keep the warning source beside its status. The phone already exposes the
+   bulletin in the verdict header, so its folded checks need no second link. */
+.dashboard-shell .verdict-source { color: inherit; text-underline-offset: 2px; }
+.dashboard-shell .operation-card .directive-state-label {
+  color: var(--soft);
+  font-size: var(--t-micro);
+  margin-inline-start: .5em;
+}
+.dashboard-shell .operation-card:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: -2px;
+}
+
+.dashboard-shell .masthead:has(.view-tools[open]) {
+  position: relative;
+  z-index: 1100;
+  overflow: visible;
+}
+.dashboard-shell .view-tools-body {
+  overflow-wrap: anywhere;
+}
+.dashboard-shell .view-tools-body :where(.status-block, .control-pack, .partner-row, .operator-tools, .runtime-meta) {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }

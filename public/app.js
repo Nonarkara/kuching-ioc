@@ -335,6 +335,7 @@ function buildRuntimeDetail(delivery, payload) {
   if (payloadStamp) parts.push(`Payload ${payloadStamp}`);
   if (delivery.mode === "static-snapshot" && delivery.snapshotBuiltAt) {
     parts.push(`Snapshot ${formatBadgeStamp(delivery.snapshotBuiltAt)}`);
+    parts.push(boardText("Scheduled every 4 h", "Dijadualkan setiap 4 jam", "计划每 4 小时更新"));
   } else if (delivery.mode === "live-api" && delivery.boardBuiltAt) {
     parts.push(`Board ${formatBadgeStamp(delivery.boardBuiltAt)}`);
   }
@@ -1331,11 +1332,17 @@ const METRIC_SOURCES = {
 // cadence; captioning those with the weather's timestamp is a fresh wrong
 // provenance, the same defect as the literal it replaces.
 function renderMetrics(metrics) {
+  const assessment = warningHealth(state.payload?.metWarnings);
+  metrics = metrics.map(m => m.id === "flood-watch"
+    ? { ...m, value: assessment.activeCount, unit: "", tone: assessment.uncertain || assessment.activeCount > 0 ? "warn" : "neutral", context: metSummary(assessment) }
+    : m);
   state.lastMetrics = metrics;
   $("metricBand").innerHTML = metrics.slice(0,12).map(m => {
     const prov = METRIC_SOURCES[m.id];
     const nreb = m.id === 'nreb-api' ? nrebFreshness(state.payload?.nrebApi, Date.now(), state.lang) : null;
-    const fresh = nreb?.label || (prov ? metricFreshness(state.payload, m.id, prov.fresh) : "");
+    const fresh = m.id === "flood-watch"
+      ? (state.payload?.metWarnings?.updatedAt ? formatBadgeStamp(state.payload.metWarnings.updatedAt) : "—")
+      : nreb?.label || (prov ? metricFreshness(state.payload, m.id, prov.fresh) : "");
     const provHtml = prov
       ? `<div class="metric-source"><span class="src-name" title="${escapeHtml(prov.src)}">${escapeHtml(prov.src)}</span><span class="src-fresh" title="${escapeHtml(nreb?.title || fresh)}">${escapeHtml(fresh)}</span></div>`
       : "";
@@ -1350,7 +1357,7 @@ function renderMetrics(metrics) {
     </article>`;
   }).join("");
   $('metricBand').querySelectorAll('[data-evidence-metric]').forEach(button => button.addEventListener('click', () => {
-    const m = state.payload?.metrics?.find(x => x.id === button.dataset.evidenceMetric);
+    const m = state.lastMetrics?.find(x => x.id === button.dataset.evidenceMetric);
     if (!m) return;
     const prov = METRIC_SOURCES[m.id];
     const context = m.id === 'nreb-api' && state.payload?.nrebApi?.takenAt ? String(m.context || '').replace(' · ' + state.payload.nrebApi.takenAt, '') : m.context || '';
@@ -1359,7 +1366,7 @@ function renderMetrics(metrics) {
       ${m.id === 'nreb-api' ? `<p>${escapeHtml(evidenceText('observation', state.lang))}: ${escapeHtml(state.payload?.nrebApi?.takenAt || '—')} MYT</p><p>${escapeHtml(evidenceText('retrieved', state.lang))}: ${escapeHtml(state.payload?.nrebApi?.fetchedAt || '—')}</p>` : ''}
       <p>${escapeHtml(evidenceText('verify', state.lang))}</p>
       ${['heat','rain6h','aqi','pm25'].includes(m.id) ? `<p>${escapeHtml(evidenceText('modelLimit', state.lang))}</p>` : ''}
-      ${prov?.link ? `<a href="${safeUrl(prov.link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(evidenceText('source', state.lang))} ↗</a>` : ''}`);
+      ${prov?.link ? `<a href="${m.id === "flood-watch" ? escapeHtml(metBulletinUrl(state.payload?.metWarnings)) : safeUrl(prov.link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(evidenceText('source', state.lang))} ↗</a>` : ''}`);
   }));
 }
 
@@ -1896,6 +1903,23 @@ function renderUrbanLayerToggle() {
   container.querySelectorAll("button").forEach(btn => btn.addEventListener("click", async () => {
     const layer = URBAN_LAYERS.find(l => l.id === btn.dataset.id);
     if (!layer) return;
+    if (layer.id === "flood_zones") {
+      btn.disabled = true;
+      try {
+        await loadFloodZoneFeatures();
+        const records = state.floodZoneFeatures || [];
+        openEvidenceDialog(t("flood_zones"), `<p>${escapeHtml(boardText("Historical reports by place. Flood boundaries are unavailable.", "Laporan sejarah mengikut tempat. Sempadan banjir tidak tersedia.", "按地点查看历史报告。暂无可核实的洪水范围。"))}</p>
+          ${records.length ? `<ul>${records.map(({ properties: p = {} }) => `<li><strong>${escapeHtml(p.name || "—")}</strong><p lang="en">${escapeHtml(p.description || "")}</p><small>${escapeHtml(p.sourceNote || "")}</small></li>`).join("")}</ul>` : `<p>${escapeHtml(evidenceText("unknown", state.lang))}</p>`}`);
+      } finally {
+        btn.disabled = false;
+      }
+      return;
+    }
+    if (layer.id === "flood_risk") {
+      openEvidenceDialog(t("floodRisk"), `${waterEvidenceHtml(state.payload)}
+        <p>${escapeHtml(boardText("Gauge readings describe conditions at each station. Flood extent is unavailable.", "Bacaan tolok menunjukkan keadaan di setiap stesen. Keluasan banjir tidak tersedia.", "水位读数反映各测站的情况。暂无洪水范围。"))}</p>`);
+      return;
+    }
 
     layer.active = !layer.active;
     btn.classList.toggle("active", layer.active);
@@ -1961,11 +1985,6 @@ function renderUrbanLayerToggle() {
             weight: rank >= 5 ? 3.2 : rank >= 4 ? 2.6 : rank >= 3 ? 2 : 1.4,
             opacity: 0.9,
           };
-        }
-        if (layer.id === "flood_zones") {
-          const sevColor = { critical: "#ef4444", high: "#f97316", seasonal: "#eab308" };
-          const c = sevColor[props.severity] || layer.color;
-          return { color: c, weight: 2, opacity: 0.9, fillColor: c, fillOpacity: 0.25 };
         }
         if (layer.id === "mpp_wards") {
           const featCatId = WARD_TO_CATEGORY[props.wardCode];
@@ -2249,8 +2268,8 @@ function captureSnapshot(p) {
     hydroBand: p?.infobanjir?.highestBand ?? null,
     hydroWorstName: p?.infobanjir?.stations?.[0]?.name ?? null,
     hydroWorstLevel: p?.infobanjir?.stations?.[0]?.waterLevelM ?? null,
-    metActive: p?.metWarnings?.activeCount ?? 0,
-    metHeading: p?.metWarnings?.items?.[0]?.heading ?? null,
+    metActive: warningHealth(p?.metWarnings).activeCount,
+    metHeading: warningHealth(p?.metWarnings).uncertain ? null : p?.metWarnings?.items?.[0]?.heading ?? null,
     rain6h: p?.metrics?.find(m => m.id === "rain6h")?.value ?? null,
     floodPeak: p?.floodForecast?.peakCms ?? null,
     posture: p?.summary?.posture ?? null,
@@ -2286,7 +2305,11 @@ function diffSnapshots(prev, curr) {
       text: `${curr.hydroWorstName} ${sign}${delta}m`,
       tone: "warn" });
   }
-  if (prev.metActive !== curr.metActive) {
+  if (prev.metActive == null && curr.metActive != null) {
+    lines.push({ glyph: "↻", text: metSummary(warningHealth(state.payload?.metWarnings)), tone: "cool" });
+  } else if (prev.metActive != null && curr.metActive == null) {
+    lines.push({ glyph: "!", text: t("weatherUnverified"), tone: "warn" });
+  } else if (prev.metActive !== curr.metActive) {
     if (curr.metActive > prev.metActive) {
       lines.push({ glyph: "+",
         text: `MET warning${curr.metActive > 1 ? "s" : ""} active: ${curr.metHeading || "see brief"}`,
@@ -2373,7 +2396,7 @@ function composeTodayBrief(payload) {
   const postureLabel = postureHuman[postureRaw] || postureRaw;
   segments.push(`<span class="brief-posture" data-posture="${escapeHtml(postureRaw)}">${escapeHtml(postureLabel)}</span>`);
 
-  const metCount = payload?.metWarnings?.activeCount || 0;
+  const metCount = warningHealth(payload?.metWarnings).activeCount;
   if (metCount > 0) {
     segments.push(`<span class="brief-flag" data-tone="alert">${metCount} weather warning${metCount > 1 ? "s" : ""}</span>`);
   } else {
@@ -2417,9 +2440,9 @@ function composeEvents(payload) {
   const cutoff = Date.now() - 24 * 3600 * 1000;
   // MET warnings
   for (const w of payload?.metWarnings?.items || []) {
-    const t = Date.parse(w.validFrom || payload.metWarnings.updatedAt);
+    const t = Date.parse(w.validFrom);
     if (t && t >= cutoff) {
-      out.push({ t, type: "MET", text: `${w.heading || "Active warning"}${w.validTo ? " · valid until " + new Date(w.validTo).toLocaleTimeString("en-MY",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"Asia/Kuching"}) : ""}` });
+      out.push({ t, type: "MET", text: `${w.heading || "MET bulletin"}${w.validTo ? " · valid until " + new Date(w.validTo).toLocaleTimeString("en-MY",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"Asia/Kuching"}) : ""}` });
     }
   }
   // Hydro: any non-normal stations as events at the payload generatedAt
@@ -2484,27 +2507,54 @@ function renderEventsStack(payload) {
 }
 
 // --- Pass 3.7: COMMAND EXPORT — WhatsApp clipboard, plain-text sitrep, print ---
+function metBulletinUrl(met) {
+  return safeUrl(met?.sourceUrl || "https://www.met.gov.my/en/cuaca/amaran/");
+}
+
+function boardText(en, ms, zh) {
+  return state.lang === "ms" ? ms : state.lang === "zh" ? zh : en;
+}
+
+function metBulletinLabel() {
+  return boardText("MET bulletin", "Buletin MET", "气象局公告");
+}
+
+function metSummary(assessment) {
+  if (assessment.uncertain) return t("weatherUnverified");
+  if (assessment.activeCount > 0) {
+    return boardText(`${assessment.activeCount} regional MET bulletins`, `${assessment.activeCount} buletin wilayah MET`, `${assessment.activeCount} 则气象局区域公告`);
+  }
+  return boardText("No active regional warnings at last check", "Tiada amaran wilayah aktif pada semakan terakhir", "上次核查未发现生效的区域警报");
+}
+
 function buildSitrepText(p) {
   const now = new Date();
   const stamp = now.toLocaleString("en-MY", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kuching" });
   const health = dataHealth(p, state.scope);
-  const posture = health.uncertain ? "VERIFY DATA / FIELD CONDITIONS" : (p.summary?.posture || "unconfirmed").toUpperCase();
-  const acts = (p.operations || []).filter(o => o.severity === "high").slice(0, 3);
-  const allOps = p.operations || [];
+  const warning = warningHealth(p.metWarnings);
+  const posture = health.uncertain || warning.uncertain ? boardText("Verify conditions", "Sahkan keadaan", "核实情况") : (p.summary?.posture || "unconfirmed").toUpperCase();
+  const allOps = currentDirectives(p);
+  const acts = allOps.filter(o => o.severity === "high").slice(0, 3);
   const env = [];
   const heat = p.metrics?.find(m => m.id === "heat");
   if (heat) env.push(`Heat index ${heat.value}°C · ${heat.context}`);
-  const aqi = p.apims?.worst;
-  if (aqi?.aqi != null) env.push(`AQI ${aqi.aqi} (APIMS ${aqi.stationName || aqi.label})`);
+  const airReading = hazeState(p);
+  if (airReading) env.push(`${airReading.source} · ${airReading.station} · ${airReading.tier === "official" ? "API" : "AQI (model)"} ${airReading.api} · ${compactNrebObservation(airReading.takenAt, state.lang) || evidenceText("unknown", state.lang)}`);
   const rain = p.metrics?.find(m => m.id === "rain6h");
   if (rain) env.push(`Rain next 6h: ${rain.value}mm`);
-  const ib = p.infobanjir;
-  if (ib?.stations?.length) {
-    const worst = ib.stations[0];
-    env.push(`${worst.name}: ${worst.waterLevelM != null ? worst.waterLevelM + "m" : "ref"} (${worst.bandLabel || worst.band})`);
+  const selection = state.researchSelection;
+  const stationId = selection?.kind === "gauge" ? selection.id : null;
+  const selectedLocality = selection?.kind === "locality"
+    ? p.mppLocalities?.items?.find(item => item.code === selection.id) : null;
+  const place = selectedLocality?.name || selectedLocality?.locality || selectedLocality?.label
+    || (state.scope === "padawan" ? "Padawan · MPP" : "Greater Kuching");
+  const stations = (p.infobanjir?.stations || []).filter(s => state.scope !== "padawan" || s.focus === "padawan");
+  const station = stationId ? stations.find(s => s.id === stationId) : stations[0];
+  if (station) {
+    const reading = waterEvidence(p, station.id, Date.now());
+    if (reading) env.push(`DID iHYDRO · ${reading.name}: ${reading.level == null ? "—" : reading.level + " m"} · ${reading.observedAt ? reading.observedAt + " MYT" : evidenceText("unknown", state.lang)} · ${evidenceText(reading.age.status, state.lang)}`);
   }
-  const met = p.metWarnings;
-  if (met?.activeCount > 0) env.push(`MET warning in payload: ${met.items?.[0]?.heading || "Check official bulletin"}`);
+  env.push(`MET Malaysia · ${metSummary(warning)} · ${metBulletinUrl(p.metWarnings)}`);
   const air = p.airport?.movements;
 
   // Hotlines — copy-paste-ready phone numbers. Secretary Goh pastes this
@@ -2521,26 +2571,27 @@ function buildSitrepText(p) {
   const medium = allOps.filter(o => o.severity === "medium").slice(0, 3);
 
   const lines = [
-    "🛰 KUCHING SITREP · " + stamp,
-    `DATA TIMESTAMP: ${p.generatedAt || "Unknown"} · ${p.delivery?.modeLabel || "Check source times"}`,
-    "Verify observation times before action. Task marks are browser-local, not dispatched assignments.",
+    boardText("Shift brief", "Ringkasan syif", "交班简报") + " · " + stamp + " MYT",
+    place,
+    `${boardText("Snapshot", "Salinan data", "数据快照")} · ${p.generatedAt || evidenceText("unknown", state.lang)}`,
+    boardText("Verify observation times before action. Task marks stay in this browser.", "Sahkan masa pemerhatian sebelum bertindak. Tanda tugas disimpan dalam pelayar ini.", "行动前请核对观测时间。任务标记保存在此浏览器中。"),
     "",
-    "POSTURE: " + posture + (p.summary?.headline ? " — " + p.summary.headline : ""),
+    boardText("Situation", "Keadaan", "当前情况") + " · " + posture + (!warning.uncertain && !health.uncertain && p.summary?.headline ? " — " + p.summary.headline : ""),
     "",
-    "ACT NOW",
-    ...(acts.length ? acts.map((o, i) => `${i + 1}. ${o.owner}: ${o.title}`) : ["No high-severity directives."]),
+    boardText("Priority actions", "Tindakan utama", "优先事项"),
+    ...(acts.length ? acts.map((op, i) => { const o = localOp(op); return `${i + 1}. ${o.owner}: ${o.title}`; }) : [boardText("No high-priority tasks listed.", "Tiada tugas keutamaan tinggi disenaraikan.", "暂无高优先级任务。")]),
     "",
-    "WATCH",
-    ...(medium.length ? medium.map((o) => `· ${o.owner}: ${o.title}`) : ["· No medium-severity items."]),
+    boardText("Watch", "Pantau", "持续关注"),
+    ...(medium.length ? medium.map(op => { const o = localOp(op); return `· ${o.owner}: ${o.title}`; }) : ["—"]),
     "",
-    "ENVIRONMENT",
+    boardText("Conditions and sources", "Keadaan dan sumber", "情况与来源"),
     ...env,
     "",
-    "KCH AIRSPACE",
+    boardText("KCH airspace", "Ruang udara KCH", "KCH 空域"),
     air ? `${air.totalTracked} aircraft tracked · ${air.arrivals} arrivals / ${air.departures} departures` : "—",
     "",
-    "HOTLINES (tap to call)",
-    ...(hotlineLines.length ? hotlineLines : ["· No hotlines in payload."]),
+    boardText("Hotlines", "Talian bantuan", "联络热线"),
+    ...(hotlineLines.length ? hotlineLines : ["—"]),
     "",
     "— Office of Secretary Daniel Goh, MPP",
   ];
@@ -2605,6 +2656,17 @@ function renderTelemetryStrip(payload) {
 
 // --- Pass 1.2: Directive status (queued → active → done) + age-decayed borders ---
 const DIRECTIVE_STATUS_GLYPH = { queued: "◇", active: "◆", done: "●" };
+function directiveStatusLabel(status) {
+  return {
+    queued: boardText("Queued", "Menunggu", "待处理"),
+    active: boardText("In progress", "Sedang dibuat", "处理中"),
+    done: boardText("Done", "Selesai", "已完成")
+  }[status];
+}
+
+function directiveActionLabel(title, status) {
+  return `${title} · ${directiveStatusLabel(status)} · ${boardText("Change local task status", "Tukar status tugas setempat", "更改本地任务状态")}`;
+}
 const DIRECTIVE_NEXT_STATUS = { queued: "active", active: "done", done: "queued" };
 
 function loadDirectiveState() {
@@ -2626,6 +2688,16 @@ function ageBucket(firstSeenMs) {
   if (ageH < 4) return "fresh";
   if (ageH < 8) return "aging";
   return "stale";
+}
+
+function currentDirectives(payload) {
+  const assessment = warningHealth(payload?.metWarnings);
+  return (payload?.operations || []).filter(op => {
+    const weatherRelated = op.sourceId === "official-warnings"
+      || op.owner === "MET Malaysia"
+      || /^Pre-emptive drain clearance:/i.test(op.title || "");
+    return !weatherRelated || assessment.state === "active";
+  });
 }
 
 function renderDirectives(ops) {
@@ -2651,15 +2723,16 @@ function renderDirectives(ops) {
     const titleSafe = escapeHtml(L.title || "");
     return `
       <article class="operation-card" role="button" tabindex="0"
-               aria-label="${titleSafe}: ${escapeHtml(status)}. Change local task status"
+               aria-label="${escapeHtml(directiveActionLabel(L.title || "", status))}"
                data-severity="${escapeHtml(o.severity || "low")}"
                data-status="${status}"
                data-age="${age}"
                data-hash="${hash}"
-               title="Click to cycle queued → active → done">
-        <span class="directive-status" data-status="${status}">${DIRECTIVE_STATUS_GLYPH[status]}</span>
+               title="${escapeHtml(boardText("Change local task status", "Tukar status tugas setempat", "更改本地任务状态"))}">
+        <span class="directive-status" data-status="${status}" aria-hidden="true">${DIRECTIVE_STATUS_GLYPH[status]}</span>
         <div class="kicker">${ownerSafe}${stale}</div>
         <strong>${titleSafe}</strong>
+        <span class="directive-state-label">${escapeHtml(directiveStatusLabel(status))}</span>
         <div class="operation-detail">${escapeHtml(L.detail || "")}</div>
         ${L.humanContext ? `<div class="directive-context">${escapeHtml(L.humanContext)}</div>` : ""}
       </article>`;
@@ -2681,7 +2754,8 @@ function renderDirectives(ops) {
       t[hash] = entry;
       saveDirectiveState(t);
       card.dataset.status = entry.status;
-      card.setAttribute("aria-label", `${card.querySelector('strong').textContent}: ${entry.status}. Change local task status`);
+      card.setAttribute("aria-label", directiveActionLabel(card.querySelector("strong").textContent, entry.status));
+      card.querySelector(".directive-state-label").textContent = directiveStatusLabel(entry.status);
       const glyph = card.querySelector(".directive-status");
       if (glyph) {
         glyph.dataset.status = entry.status;
@@ -2780,7 +2854,7 @@ function renderQualitativeLens(payload, activeSatellite) {
 
   // No public camera stream is connected. The old cards showed "LIVE" badges
   // and invented conditions over a placeholder; say what is true instead.
-  cctvGridEl.innerHTML = `<div class="qualitative-source-empty">No public CCTV feed is connected to this board. Coverage has not been verified; confirm conditions with field staff.</div>`;
+  cctvGridEl.innerHTML = `<div class="qualitative-source-empty">${escapeHtml(boardText("Public CCTV coverage is unverified. Confirm conditions with field staff.", "Liputan CCTV awam belum disahkan. Semak keadaan dengan petugas lapangan.", "公共摄像头覆盖范围尚未核实。请向现场人员确认情况。"))}</div>`;
 }
 
 function renderAirportStats(airport) {
@@ -3307,7 +3381,8 @@ function renderFloodAction(payload) {
     || stations.find((station) => station.focus === "padawan")
     || null;
   const level = pathStation?.waterLevelM != null ? `${pathStation.waterLevelM} m · ${pathStation.bandLabel || pathStation.band}` : "No current level returned";
-  const pressure = (fa.drivers || []).slice(0, 2).join(" · ") || "No driver supplied. Check agency readings before deciding.";
+  const pressures = (fa.drivers || []).filter(driver => !/\bMET\b/.test(driver));
+  const pressure = [...pressures.slice(0, 1), metSummary(warningHealth(payload.metWarnings))].join(" · ");
   const pathText = pathStation?.catchment?.status === "snapped"
     ? `${pathStation.catchment.segmentCount} mapped drainage segments · ${pathStation.catchment.totalLengthKm} km connected reach`
     : "Select a gauge to load its connected public drainage reach";
@@ -4192,7 +4267,6 @@ function renderWardCategoryBar() {
 
   let html = `<div class="ward-cat-track">
     <button type="button" class="ward-cat-chip ${isAllActive ? "active" : ""}" data-category="all" title="Show all 10 MPP resident councillor wards">
-      <span class="ward-cat-icon">🏛️</span>
       <span class="ward-cat-name">${escapeHtml(allLabel)}</span>
       <span class="ward-cat-count">10</span>
     </button>`;
@@ -4204,7 +4278,6 @@ function renderWardCategoryBar() {
     html += `
       <button type="button" class="ward-cat-chip ${isActive ? "active" : ""}" data-category="${id}" style="--cat-color: ${cat.color};" title="${escapeHtml(cat.description[lang] || cat.description.en)}">
         <span class="ward-cat-dot" style="background: ${cat.color};"></span>
-        <span class="ward-cat-icon">${cat.icon}</span>
         <span class="ward-cat-name">${escapeHtml(catName)}</span>
         <span class="ward-cat-count">${count}</span>
       </button>`;
@@ -4319,6 +4392,7 @@ function toggleHeroMapMode(force) {
   const collapseBtn = $("trayCollapseBtn");
   if (collapseBtn) {
     collapseBtn.classList.toggle("collapsed", state.heroMapMode);
+    collapseBtn.setAttribute("aria-expanded", String(!state.heroMapMode));
     const icon = collapseBtn.querySelector(".collapse-icon");
     if (icon) icon.textContent = state.heroMapMode ? "▴" : "▾";
   }
@@ -4329,6 +4403,7 @@ function toggleHeroMapMode(force) {
 function setupHeroMapControls() {
   $("heroMapToggleBtn")?.addEventListener("click", () => toggleHeroMapMode());
   $("trayCollapseBtn")?.addEventListener("click", () => toggleHeroMapMode());
+  if (matchMedia("(min-width: 1041px)").matches) toggleHeroMapMode(true);
 }
 
 // Pass 2.4: Per-ward briefing — read derived stats from the existing payload + mpp_wards features.
@@ -4390,18 +4465,7 @@ function renderWardBrief(wardCode, payload) {
     ? hydroNear.slice(0, 2).map(s => `${escapeHtml(s.name)} ${s.waterLevelM != null ? escapeHtml(s.waterLevelM) + "m" : ""} (${escapeHtml(s.bandLabel || s.band)})`).join(" · ")
     : hydroNoneText;
 
-  // Flood-zone overlap (centroid in ward polygon).
-  const floodZones = state.floodZoneFeatures || [];
-  const floodHits = floodZones.filter(f => {
-    const c = f?.geometry?.coordinates?.[0]?.[0];
-    if (!c || !feat?.geometry) return false;
-    return pointInRing(c, feat.geometry);
-  });
-  const floodHitsText = lang === "ms"
-    ? `${floodHits.length} kawasan berisiko dalam rekod`
-    : lang === "zh"
-    ? `记录中 ${floodHits.length} 个历史水浸热点`
-    : `${floodHits.length} historical hotspot${floodHits.length === 1 ? "" : "s"} on record`;
+  const floodHitsText = boardText("Verified flood extent unavailable", "Keluasan banjir yang disahkan tidak tersedia", "暂无经核实的洪水范围");
 
   const locWord = lang === "ms" ? "lokaliti" : lang === "zh" ? "地方" : "localities";
   const resWord = lang === "ms" ? "kediaman" : lang === "zh" ? "住宅" : "residential";
@@ -4590,7 +4654,7 @@ async function loadWardFeatures() {
   if (!state.wardFeatures.length) console.warn("Ward boundaries unavailable");
 }
 
-// Pass 2.4: load flood_zones features so the per-ward brief can count overlaps.
+// Historical records retain names and source notes. Legacy boxes are never drawn.
 async function loadFloodZoneFeatures() {
   if (state.floodZoneFeatures?.length) return;
   try {
@@ -4615,8 +4679,9 @@ function renderVerdict(payload) {
   if (!el) return;
   const fa = payload.floodAction || {};
   const met = payload.metWarnings || {};
-  const ib = payload.infobanjir || {};
+  const warning = warningHealth(met);
   const health = dataHealth(payload, state.scope);
+  const elevatedGauge = healthModule.recentRiverReadings(payload.infobanjir, state.scope, Date.now()).some(station => station.band !== "normal");
   // Air comes from hazeState: NREB official first, the model only as a fallback.
   const haze = hazeState(payload);
   const aqi = haze && Number.isFinite(haze.api) ? Math.round(haze.api) : null;
@@ -4628,8 +4693,8 @@ function renderVerdict(payload) {
   const floodPrep = fa.band === "prepare";
   const floodWatch = fa.band === "watch";
   const airBad = aqi != null && aqi > 100;
-  const weatherUnknown = warningHealth(met).uncertain;
-  const band = floodAct || hazeLevel >= 3 ? "alert" : (health.uncertain || weatherUnknown || floodPrep || floodWatch || met.activeCount > 0 || airBad) ? "watch" : "normal";
+  const weatherUnknown = warning.uncertain;
+  const band = floodAct || hazeLevel >= 3 ? "alert" : (health.uncertain || weatherUnknown || floodPrep || floodWatch || warning.activeCount > 0 || airBad) ? "watch" : "normal";
   el.dataset.band = band;
 
   let verb = state.lang === "ms" ? (fa.verbBm || fa.verb) : state.lang === "zh" ? (fa.verbZh || fa.verb) : fa.verb;
@@ -4647,21 +4712,21 @@ function renderVerdict(payload) {
   if (!floodAct && !floodPrep && hazeVerb) {
     verb = hazeVerb;
   } else if (!floodAct && !floodPrep && band === "watch") {
-    verb = !weatherUnknown && met.activeCount > 0
-      ? (state.lang === "ms" ? `Pantau — ${met.activeCount} amaran cuaca` : state.lang === "zh" ? `留意 — ${met.activeCount} 则天气警报` : `Keep watching — ${met.activeCount} weather warning${met.activeCount > 1 ? "s" : ""}`)
+    verb = !weatherUnknown && warning.activeCount > 0
+      ? (state.lang === "ms" ? `Semak ${warning.activeCount} buletin wilayah MET` : state.lang === "zh" ? `核对 ${warning.activeCount} 则区域气象公告` : `Review ${warning.activeCount} regional MET bulletins`)
       : airBad ? (state.lang === "ms" ? `Pantau — udara AQI ${aqi}` : state.lang === "zh" ? `留意 — 空气 AQI ${aqi}` : `Keep watching — air AQI ${aqi}`) : verb;
   }
   const coverageWarning = state.lang === "ms" ? "Sahkan keadaan sungai — data tidak lengkap atau lama." : state.lang === "zh" ? "请核实河流情况：数据不完整或已过时。" : "Verify river conditions — data incomplete or outdated.";
-  if (health.uncertain && !floodAct && !floodPrep && (weatherUnknown || !(met.activeCount > 0)) && !airBad) verb = coverageWarning;
+  if (health.uncertain && !elevatedGauge && (weatherUnknown || !(warning.activeCount > 0)) && !airBad) verb = coverageWarning;
   if (weatherUnknown && !health.uncertain && !floodAct && !floodPrep && !airBad) verb = t("weatherUnknown");
- const chips = [];
+  const chips = [];
   chips.push(`<span class="verdict-chip" data-tone="${health.uncertain ? "warn" : health.highest === "normal" ? "ok" : "alert"}">${health.uncertain ? t("verifyReading") : t("gauge" + health.highest[0].toUpperCase() + health.highest.slice(1))} · ${health.count}/${health.total}</span>`);
-  // The chip states the WARNING STATE, never the headline. It used to push
-  // t("weatherUnknown") — which is also the verb whenever weatherUnknown is
-  // true — so the same sentence appeared twice, 30px apart, in a bordered box.
-  chips.push(`<span class="verdict-chip" data-tone="${!weatherUnknown && met.activeCount > 0 ? "alert" : "warn"}">${weatherUnknown ? t("weatherUnverified") : met.activeCount > 0 ? met.activeCount + " · " + t("weatherWarnings") : t("weatherClear")}</span>`);
+  // The status is also the source action on wide screens.
+  const warningLabel = weatherUnknown ? t("weatherUnverified") : warning.activeCount > 0 ? metSummary(warning) : boardText("MET check clear", "Semakan MET tiada amaran", "MET 核查无警报");
+  const warningTone = weatherUnknown ? "warn" : warning.activeCount > 0 ? "alert" : "ok";
+  chips.push(`<a class="verdict-chip verdict-source" data-tone="${warningTone}" href="${escapeHtml(metBulletinUrl(met))}" title="${escapeHtml(metBulletinLabel())}" target="_blank" rel="noopener noreferrer">${escapeHtml(warningLabel)} ↗</a>`);
   // Name the scale and the source: an official API is not a modelled AQI.
-  if (aqi != null) chips.push(`<span class="verdict-chip" data-tone="${aqi > 150 ? "alert" : aqi > 100 ? "warn" : "ok"}" title="${escapeHtml(haze.tier === "official" ? `${haze.source} Air Pollutant Index` : "Open-Meteo modelled air quality index")}">${haze.tier === "official" ? "API" : "AQI (model)"} · ${aqi}</span>`);
+  if (aqi != null && verb !== hazeVerb) chips.push(`<span class="verdict-chip" data-tone="${aqi > 150 ? "alert" : aqi > 100 ? "warn" : "ok"}" title="${escapeHtml(haze.tier === "official" ? `${haze.source} Air Pollutant Index` : "Open-Meteo modelled air quality index")}">${haze.tier === "official" ? "API" : "AQI (model)"} · ${aqi}</span>`);
   const ff = payload.floodForecast;
   if (ff?.todayCms != null && ff?.peakCms != null) {
     const rising = ff.peakCms > ff.todayCms * 1.15;
@@ -4673,9 +4738,9 @@ function renderVerdict(payload) {
   // TODAY" — so the board was saying one sentence twice, 30px apart, and the
   // top line paid 21px for the privilege. tests/anti-slop.test.mjs pins that
   // the bar carries the headline and its statuses, and nothing else.
-  const metUrl = safeUrl(met.sourceUrl || "https://www.met.gov.my/en/cuaca/amaran/");
-  const metLinkLabel = state.lang === "ms" ? "Buletin MET" : state.lang === "zh" ? "气象局公告" : "MET bulletin";
-  const metLinkHtml = (weatherUnknown || met.activeCount > 0) && metUrl
+  const metUrl = metBulletinUrl(met);
+  const metLinkLabel = metBulletinLabel();
+  const metLinkHtml = (weatherUnknown || warning.activeCount > 0) && metUrl
     ? `<a class="verdict-met-link" href="${escapeHtml(metUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(metLinkLabel)} ↗</a>`
     : "";
   // Phone: alert chips are never folded away; the sheet only holds the rest,
@@ -4910,11 +4975,9 @@ function renderCatchmentStory(station) {
   // wet soil removes the buffer. Both facts are already in the payload; the
   // sentence is the only thing that was missing.
   const lang = state.lang || "en";
-  const arrival = {
-    en: lag === 0 ? "as soon as it falls" : lag != null ? `about ${lag} h later` : "downstream",
-    ms: lag === 0 ? "serta-merta" : lag != null ? `kira-kira ${lag} jam kemudian` : "ke hilir",
-    zh: lag === 0 ? "即时到达" : lag != null ? `约 ${lag} 小时后` : "流向下游",
-  }[lang] || (lag === 0 ? "as soon as it falls" : lag != null ? `about ${lag} h later` : "downstream");
+  const arrival = Number.isFinite(lag)
+    ? boardText(`Modelled lag: ${lag} h.`, `Sela masa model: ${lag} jam.`, `模型时滞为 ${lag} 小时。`)
+    : boardText("Travel time unavailable.", "Masa perjalanan tidak tersedia.", "暂无传播时间。");
 
   const soilText = {
     I: {
@@ -4936,22 +4999,13 @@ function renderCatchmentStory(station) {
   const soilClause = amc && soilText[amc.class]?.[lang] ? soilText[amc.class][lang] : null;
 
   let why, whyIsBrief = false;
-  if (sealed != null && soilClause) {
-    if (lang === "ms") {
-      why = `<span class="cs-num">${sealed}%</span> daripada tadahan ini ialah permukaan kedap, jadi hujan sampai ke tolok ${arrival}. ${soilClause}`;
-    } else if (lang === "zh") {
-      why = `该集水区有 <span class="cs-num">${sealed}%</span> 为硬化地表，因此降雨${arrival}汇集至水位站。${soilClause}`;
-    } else {
-      why = `<span class="cs-num">${sealed}%</span> of this catchment is sealed surface, so rain reaches the gauge ${arrival}. ${soilClause}`;
-    }
-  } else if (soilClause) {
-    if (lang === "ms") {
-      why = `Hujan di tadahan ini sampai ke tolok ${arrival}. ${soilClause}`;
-    } else if (lang === "zh") {
-      why = `该集水区的降雨${arrival}汇集至水位站。${soilClause}`;
-    } else {
-      why = `Rain in this catchment reaches the gauge ${arrival}. ${soilClause}`;
-    }
+  if (soilClause) {
+    const cover = sealed == null ? "" : boardText(
+      `Estimated sealed surface: ${sealed}%. `,
+      `Anggaran permukaan kedap: ${sealed}%. `,
+      `估算硬化地表占 ${sealed}%。`
+    );
+    why = escapeHtml(`${cover}${arrival} ${soilClause}`);
   } else if (station.humanBrief) {
     why = escapeHtml(station.humanBrief);
     whyIsBrief = true;
@@ -5100,12 +5154,12 @@ function renderGrowthStory(payload) {
         <span class="gz-name">${escapeHtml(z.name)}</span>
         <span class="gz-bar"><span class="gz-bar-fill" style="width:${pct}%"></span></span>
         <span class="gz-pct">${pct}%</span>
-        <span class="gz-gauge">→ ${escapeHtml(stationName(z.station))} gauge</span>
+        <span class="gz-gauge">${escapeHtml(stationName(z.station))} · ${escapeHtml(boardText("model association", "kaitan model", "模型关联"))}</span>
       </div>`;
   }).join("");
 
   el.innerHTML = `
-    <div class="growth-lead">The satellite record (${years}) shows Padawan's built footprint spreading fastest along the Penrissen and Batu Kawa corridors. ${meanPct != null ? `By ${imp.year}, <strong>${meanPct}% of the monitored basin is sealed surface</strong> — rain that once soaked into the ground now runs straight to the drains below.` : ""}</div>
+    <div class="growth-lead">The satellite record (${years}) shows Padawan's built footprint spreading fastest along the Penrissen and Batu Kawa corridors. ${meanPct != null ? `By ${imp.year}, <strong>${meanPct}% of the monitored basin is sealed surface</strong> in the land-cover estimate.` : ""}</div>
     <div class="growth-stats">
       ${meanPct != null ? `<div class="growth-stat"><div class="g-val">${meanPct}%</div><div class="g-label">basin sealed (mean, ${imp.year})</div></div>` : ""}
       ${p90Pct != null ? `<div class="growth-stat"><div class="g-val">${p90Pct}%</div><div class="g-label">hardest-hit pixels (p90)</div></div>` : ""}
@@ -5113,7 +5167,7 @@ function renderGrowthStory(payload) {
       ${totals.localities ? `<div class="growth-stat"><div class="g-val">${totals.localities}</div><div class="g-label">localities · ${totals.stateConstituencies || "—"} state seats</div></div>` : ""}
     </div>
     <div class="growth-zones">${zoneRows}</div>
-    <div class="growth-foot">Each zone drains to the gauge shown — hardening upstream is tomorrow's reading downstream. See it on the map: toggle <strong>Growth 2017→24</strong> and <strong>Impervious Surface</strong> in Zone 03.</div>`;
+    <div class="growth-foot">${escapeHtml(boardText("Zone and gauge pairings are model associations. Open Growth and Impervious Surface in Map layers for satellite context.", "Padanan zon dan tolok ialah kaitan model. Buka Pertumbuhan dan Permukaan Kedap dalam Lapisan peta untuk konteks satelit.", "分区与测站的配对来自模型。请在地图图层中查看增长与不透水地表。"))}</div>`;
 }
 
 function renderDashboard(payload) {
@@ -5123,7 +5177,7 @@ function renderDashboard(payload) {
   // tab itself is a status indicator. Safe / Watch / Stretched glyph prefix.
   const postureToken = String(payload?.summary?.posture || "stable").toLowerCase();
   const titlePrefix = postureToken === "stretched" ? "▲" : postureToken === "watch" || postureToken === "steady-watch" ? "◐" : "▰";
-  const metCount = payload?.metWarnings?.activeCount || 0;
+  const metCount = warningHealth(payload?.metWarnings).activeCount;
   const titleSuffix = metCount > 0 ? ` · ${metCount} MET` : "";
   document.title = `${titlePrefix} ${(payload.site?.title || "Greater Kuching IOC")}${titleSuffix}`;
   if (payload.site?.title) $("titleText").title = payload.site.title;
@@ -5191,7 +5245,7 @@ function renderDashboard(payload) {
   renderMppLocalities(payload);
 
   // Directives — with human context, click-cyclable status, age-decayed borders.
-  renderDirectives(payload.operations || []);
+  renderDirectives(currentDirectives(payload));
 
   // Ticker — Padawan scope prefers official-tier headlines (UKAS / TVS / MPP / MBKS / DBKU) first
   const allNews = payload.news.items || [];
@@ -5246,28 +5300,14 @@ function renderDashboard(payload) {
       </div>`;
   }
 
-  // MET Malaysia active warnings card
   const met = payload.metWarnings;
-  let metHtml = "";
-  if (met) {
-    if (met.activeCount > 0) {
-      const w = met.items[0];
-      metHtml = `
-        <div class="signal-card" style="border-left:3px solid #ef4444">
-          <strong>MET // WEATHER WARNING</strong>
-          <div class="val">${met.activeCount}<sup>active</sup></div>
-          <div class="meta">${escapeHtml(w.heading || "Active warning")}</div>
-          ${w.validTo ? `<div class="meta">Until ${new Date(w.validTo).toLocaleString("en-MY",{timeZone:"Asia/Kuching",month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"})}</div>` : ""}
-        </div>`;
-    } else {
-      metHtml = `
-        <div class="signal-card" style="border-left:3px solid #8aa2c8">
-          <strong>MET // WEATHER WARNING</strong>
-          <div class="val" style="color:var(--soft)">Clear</div>
-          <div class="meta">No active warnings for Kuching/Sarawak</div>
-        </div>`;
-    }
-  }
+  const assessment = warningHealth(met);
+  const metHtml = met ? `
+    <div class="signal-card" data-warning-state="${assessment.state}">
+      <strong>MET Malaysia</strong>
+      <div class="meta">${escapeHtml(metSummary(assessment))}</div>
+      <a href="${escapeHtml(metBulletinUrl(met))}" target="_blank" rel="noopener noreferrer">${escapeHtml(metBulletinLabel())} ↗</a>
+    </div>` : "";
 
   $("signalCards").innerHTML = signalHtml + groundHtml + metHtml;
 
@@ -5369,7 +5409,7 @@ function setLang(lang) {
   if (state.payload) {
     renderRuntimeMeta(state.payload);
     renderBriefStrip(state.payload);
-    renderDirectives(state.payload.operations || []);
+    renderDirectives(currentDirectives(state.payload));
     renderVerdict(state.payload);
     if (state.activeStation) {
       const st = (state.payload.infobanjir?.stations || []).find(s => s.id === state.activeStation);
@@ -5731,7 +5771,7 @@ function initCesium() {
   // silently starving the actual tile requests in some environments even
   // though the same tile URLs load fine directly. UrlTemplateImageryProvider
   // skips capability detection and requests tiles the same way a plain
-  // <img> would, which is what actually works. If this fails (network/
+  // image element would, which is what actually works. If this fails (network/
   // CORS), the scene falls back to the dark-blue ocean and our 3D entities
   // still render on top — the digital twin isn't image-dependent.
   try {
@@ -6058,7 +6098,7 @@ async function boot() {
     }
     // Pass 2: bring up ward + flood-zone polygon caches in parallel; if a #ward=X
     // hash is present, auto-open that ward's brief once data is available.
-    await Promise.all([loadWardFeatures(), loadFloodZoneFeatures()]);
+    await loadWardFeatures();
     // Ward boundaries just became available — fill in the gauge column of
     // the ward-risk join (rendered gaugeless on first paint).
     if (state.wardFeatures?.length) renderWardRisk(payload);
@@ -6532,6 +6572,7 @@ function setupDeepTray() {
   const tray = document.querySelector(".deep-tray");
   if (!tray) return;
   const show = (name) => {
+    if (state.heroMapMode) toggleHeroMapMode(false);
     tray.querySelectorAll(".tray-tab").forEach((tab) => tab.setAttribute("aria-selected", String(tab.dataset.pane === name)));
     tray.querySelectorAll(".tray-pane").forEach((pane) => { pane.hidden = pane.dataset.pane !== name; });
     if (name === "sources") tray.querySelector(".source-panel")?.classList.add("operator-revealed");
@@ -6610,7 +6651,7 @@ function buildInsights(payload) {
   const s = stations.find(x => x && x.id) || null;
   if (s) {
     const past = ib?.stations?.find(x => x.id === s.id)?.rainfallPastMm;
-    const hasRain = typeof past === "number" && past > 0;
+    const hasRain = Number.isFinite(past);
     const amc = s.amc || {};
     // Soil-moisture class labelled per language — never mix English words
     // into the BM/ZH sentences.
@@ -6622,7 +6663,7 @@ function buildInsights(payload) {
     const amcEn = AMC[amc.class]?.en || amc.class || "—";
     const amcMs = AMC[amc.class]?.ms || amc.class || "—";
     const amcZh = AMC[amc.class]?.zh || amc.class || "—";
-    const lag = s.lag_h ?? 0;
+    const lag = Number.isFinite(s.lag_h) ? s.lag_h : null;
     const risk = s?.risk_24h?.band || "normal";
     const p90 = s?.cumulative_p90_mm?.day1;
     const absorb = risk === "normal";
@@ -6635,25 +6676,20 @@ function buildInsights(payload) {
     insights.push({
       key: "rain",
       tag: { en: "RAIN", ms: "HUJAN", zh: "雨量" },
-      en: `${hasRain ? `${past}mm rain fell upstream of ${s.name} in 24h` : `No upstream rain measured at ${s.name} in 24h`}; ${amcEn} soil, ${lag}h lag — ${absorb ? "absorbs slowly" : "watch for shedding"}.${p90En}`,
-      ms: `${hasRain ? `${past}mm hujan turun di hulu ${s.name} dalam 24j` : `Tiada hujan hulu direkod di ${s.name} dalam 24j`}; tanah ${amcMs}, selang masa ${lag}j — ${absorb ? "penyerapan perlahan" : "waspada limpahan permukaan"}.${p90Ms}`,
-      zh: `${hasRain ? `${s.name}上游24小时实测${past}mm雨量` : `未在${s.name}上游测得24小时雨量`}；${amcZh}土壤，${lag}小时延迟——${absorb ? "缓慢吸收" : "注意上涨"}。${p90Zh}`
+      en: `${hasRain ? `${past}mm rain fell upstream of ${s.name} in 24h` : `24h upstream rainfall unavailable at ${s.name}`}; ${amcEn} soil, ${lag == null ? "lag unavailable" : lag + "h modelled lag"} — ${absorb ? "absorbs slowly" : "watch for shedding"}.${p90En}`,
+      ms: `${hasRain ? `${past}mm hujan turun di hulu ${s.name} dalam 24j` : `Data hujan hulu 24j tiada di ${s.name}`}; tanah ${amcMs}, ${lag == null ? "sela masa tiada" : "sela model " + lag + "j"} — ${absorb ? "penyerapan perlahan" : "waspada limpahan permukaan"}.${p90Ms}`,
+      zh: `${hasRain ? `${s.name}上游24小时实测${past}mm雨量` : `暂无${s.name}上游24小时雨量`}；${amcZh}土壤，${lag == null ? "暂无时滞" : lag + "小时模型时滞"}——${absorb ? "缓慢吸收" : "注意上涨"}。${p90Zh}`
     });
   }
 
-  // 2. Warnings → exposed corridor: MET warning count + the gauge corridor
-  //    that carries the exposure + the flood-action verb in the UI language.
-  const ibStations = Array.isArray(ib?.stations) ? ib.stations : [];
-  const worst = ibStations.find(x => x && x.band && x.band !== "normal") || ibStations[0];
-  const warnCount = typeof met.activeCount === "number" ? met.activeCount : 0;
-  if (warnCount > 0 && worst) {
-    const corridor = worst?.affectedEstimate || worst?.name || "";
+  const warnings = warningHealth(met);
+  if (warnings.activeCount > 0) {
     insights.push({
       key: "warn",
       tag: { en: "MET", ms: "MET", zh: "气象" },
-      en: `${warnCount} MET weather warning${warnCount > 1 ? "s" : ""} active; ${corridor} is the exposure; ${fa.verb || "Keep watching"}. ${fa.checklist?.[0] || "Pre-position mobile crew."}`,
-      ms: `${warnCount} amaran cuaca MET aktif; ${corridor} ialah kawasan terdedah; ${fa.verbBm || "Terus pantau"}.`,
-      zh: `${warnCount}个气象警报生效；${corridor}是暴露点；${fa.verbZh || "持续关注"}。`
+      en: `${warnings.activeCount} MET bulletins mention the region. Check the affected places and validity in the bulletin.`,
+      ms: `${warnings.activeCount} buletin MET menyebut wilayah ini. Semak lokasi terjejas dan tempoh sah dalam buletin.`,
+      zh: `${warnings.activeCount} 则气象局公告提及此区域。请核对公告中的受影响地点和有效期。`
     });
   }
 
@@ -6678,9 +6714,9 @@ function buildInsights(payload) {
     insights.push({
       key: 'conv',
       tag: { en: "INTEL", ms: "BERITA", zh: "舆情" },
-      en: `${headline} · ${newsCount} flood-related · gauge bands ${bandEn} — ${newsCount === 0 ? 'the conversation does not match the measurement' : 'the conversation aligns with the measurement'}; verify data freshness before acting.`,
-      ms: `${newsCount === 0 ? 'Liputan berita tidak selari dengan ukuran' : 'Liputan berita selari dengan ukuran'} · ${newsCount} berita banjir · bacaan tolok ${bandMs} — sahkan kesegaran data sebelum bertindak.`,
-      zh: `${newsCount === 0 ? '新闻报道与实测不符' : '新闻报道与实测一致'} · ${newsCount} 条洪水相关 · 水位站读数 ${bandZh} — 行动前先核对数据时效。`
+      en: `${headline} · ${newsCount} flood-related · gauge bands ${bandEn} — compare the place and time before relating reports to readings.`,
+      ms: `Liputan berita dan bacaan sungai · ${newsCount} berita banjir · bacaan tolok ${bandMs} — sahkan kesegaran data sebelum bertindak.`,
+      zh: `新闻报道与河流水位 · ${newsCount} 条洪水相关 · 水位站读数 ${bandZh} — 行动前先核对数据时效。`
     });
   }
 

@@ -1,42 +1,73 @@
 {
-  "builtAt": "2026-11-29T13:19:48.907Z",
-  "buildDurationMs": 136748,
-  "dashboardSizeKb": 356,
-  "assetVersion": "26c13fadb0d1-131732",
+  "assetVersion": "23ed5b67f986-190020",
+  "builtAt": "2026-12-12T19:02:18.465Z",
+  "buildDurationMs": 118261,
   "deploymentMode": "pages-static",
   "boardLabel": "SNAPSHOT BOARD",
   "pagesUrl": "https://kuching.nonarkara.org/",
   "liveUrl": "https://kuching.nonarkara.org/",
+  "dashboardSizeKb": 343,
+  "snapshotHash": "6b5ae13c13938618c8269036fee332ad527490919368d06b852bd7a9dfe703d9",
   "layers": [
     {
       "id": "drainage",
-      "status": "fulfilled",
-      "features": 668
+      "status": "rejected",
+      "delivery": "retained",
+      "features": 668,
+      "digest": "26455213af80337743a4fa0f724c7e680ff8a6f7a2920afe74acf11a555353bf",
+      "sha256": "22f123f2bfaf4edbdaefcc8094320b32daa795790ef000b9fc837015c0680217",
+      "fetchedAt": "2026-11-29T13:18:09.382Z",
+      "sourceUpdatedAt": null
     },
     {
       "id": "transit",
-      "status": "fulfilled",
-      "features": 2351
+      "status": "rejected",
+      "delivery": "retained",
+      "features": 2351,
+      "digest": "d6eaaac85ef5a42d6dacb6592379dc3d6c0d869744eb2d95f924b4803410b26c",
+      "sha256": "041bbd59caeefc4baac7db7e695b8c7e38dfb937e29b35a6174ebe0d46455091",
+      "fetchedAt": "2026-11-29T13:19:24.565Z",
+      "sourceUpdatedAt": null
     },
     {
       "id": "land_use",
-      "status": "fulfilled",
-      "features": 1096
+      "status": "rejected",
+      "delivery": "retained",
+      "features": 1096,
+      "digest": "c770e05e270b7d8269dc171bd558482925f1772994ccebc1b623567856b1a1e8",
+      "sha256": "65b20625e2f8e32a9e72138d11d3789efe4bc1d85902ed24a6c2d54c8d745a75",
+      "fetchedAt": "2026-11-29T13:19:48.853Z",
+      "sourceUpdatedAt": null
     },
     {
       "id": "flood_risk",
       "status": "fulfilled",
-      "features": 34
+      "delivery": "current-bake",
+      "features": 34,
+      "digest": "96d9a7691829aa1d7a460dd5fbe3ce9e7020970c89df1dcbd72920e5a7ec7b17",
+      "sha256": "8e8c720bc85c71b6bc18d14f9715fb765008f5487a6531d06420a62f1e389e57",
+      "fetchedAt": "2026-12-12T19:01:22.434Z",
+      "sourceUpdatedAt": null
     },
     {
       "id": "flood_zones",
       "status": "fulfilled",
-      "features": 10
+      "delivery": "current-bake",
+      "features": 10,
+      "digest": "688640d22bd0465853b719e1fca1401e5abfc721c1b85aa15934965be93d62e6",
+      "sha256": "9bededb8fa158185ac92d12976fce1ce7009adad764145c9646da720f06a138e",
+      "fetchedAt": null,
+      "sourceUpdatedAt": "2026-04-20"
     },
     {
       "id": "mpp_wards",
       "status": "fulfilled",
-      "features": 10
+      "delivery": "current-bake",
+      "features": 10,
+      "digest": "c6b243f83ecefac574f43baf43aef99008bb0438e9a6feb2a8d7ace6532bcb65",
+      "sha256": "c6b243f83ecefac574f43baf43aef99008bb0438e9a6feb2a8d7ace6532bcb65",
+      "fetchedAt": null,
+      "sourceUpdatedAt": null
     }
   ]
 }

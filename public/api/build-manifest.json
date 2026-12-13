@@ -1,13 +1,13 @@
 {
-  "assetVersion": "328f7a60ecaf-050636",
-  "builtAt": "2026-12-13T05:08:08.581Z",
-  "buildDurationMs": 92179,
+  "assetVersion": "b1f008a07961-095627",
+  "builtAt": "2026-12-13T09:57:49.300Z",
+  "buildDurationMs": 81837,
   "deploymentMode": "pages-static",
   "boardLabel": "SNAPSHOT BOARD",
   "pagesUrl": "https://kuching.nonarkara.org/",
   "liveUrl": "https://kuching.nonarkara.org/",
-  "dashboardSizeKb": 397,
-  "snapshotHash": "022f0347dda4dfbd62d3c045d0b2c7e6bc9e3d53531cafeb480ea3c55effad69",
+  "dashboardSizeKb": 398,
+  "snapshotHash": "640bbb731b7d8f095bd098c764c5dc9608c74793747551f7034a2249a753f30f",
   "layers": [
     {
       "id": "drainage",
@@ -25,8 +25,8 @@
       "delivery": "current-bake",
       "features": 2351,
       "digest": "7a13683601c63a58c8c039491c632b69c1e6547b4f25c44f36d18dd02ac76065",
-      "sha256": "9dc63fa40e18f63b238663f2424d8be971176e7f695746415b43173662a3ecd0",
-      "fetchedAt": "2026-12-13T05:08:08.537Z",
+      "sha256": "d8f4c332c9f806cbda71ddb0f2418c845ae9830a277a49ce84c6ffe9ffd899a8",
+      "fetchedAt": "2026-12-13T09:57:48.901Z",
       "sourceUpdatedAt": null
     },
     {
@@ -35,8 +35,8 @@
       "delivery": "current-bake",
       "features": 1097,
       "digest": "9c3084d5f54bbbb5c277ffaf54ccf91e3ea48d935ff89e44dbbb1cb868831d4c",
-      "sha256": "55f7cc878743aa8466081d7ae8eff57c25ae4d112f7630ebce3b78f736455b50",
-      "fetchedAt": "2026-12-13T05:08:08.563Z",
+      "sha256": "5137e7ff2c0424613e581c054909ad93d2a97c9b9af7f58888100dc276c367a7",
+      "fetchedAt": "2026-12-13T09:57:49.254Z",
       "sourceUpdatedAt": null
     },
     {
@@ -44,9 +44,9 @@
       "status": "fulfilled",
       "delivery": "current-bake",
       "features": 34,
-      "digest": "96d9a7691829aa1d7a460dd5fbe3ce9e7020970c89df1dcbd72920e5a7ec7b17",
-      "sha256": "327cfe713b479c06f3f4e3d1b232507afb4d7dc903795c092bfc0181835d31ad",
-      "fetchedAt": "2026-12-13T05:07:20.341Z",
+      "digest": "2a0734381c680304769d16343d0b519c66c6620c565a237ce837b1a046fbfe2c",
+      "sha256": "0ec8b93c598825af4ca604a3aa678f74851bf94d2f83fbd72889e6e97f945bde",
+      "fetchedAt": "2026-12-13T09:57:11.659Z",
       "sourceUpdatedAt": null
     },
     {

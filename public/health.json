@@ -1,8 +1,8 @@
 {
   "service": "kuching-ioc",
-  "build_id": "328f7a60ecaf-050636",
-  "baked_at": "2026-12-13T05:08:08.581Z",
-  "snapshot_hash": "022f0347dda4dfbd62d3c045d0b2c7e6bc9e3d53531cafeb480ea3c55effad69",
+  "build_id": "b1f008a07961-095627",
+  "baked_at": "2026-12-13T09:57:49.300Z",
+  "snapshot_hash": "640bbb731b7d8f095bd098c764c5dc9608c74793747551f7034a2249a753f30f",
   "sources": [
     {
       "key": "mpp-reference-map",
@@ -48,14 +48,14 @@
     },
     {
       "key": "open-meteo-weather",
-      "observed_at": "2026-12-13T13:00:00+08:00",
-      "fetched_at": "2026-12-13T05:06:37.564Z",
+      "observed_at": "2026-12-13T17:45:00+08:00",
+      "fetched_at": "2026-12-13T09:56:29.801Z",
       "status": "live"
     },
     {
       "key": "open-meteo-air",
-      "observed_at": "2026-12-13T13:00:00+08:00",
-      "fetched_at": "2026-12-13T05:06:37.529Z",
+      "observed_at": "2026-12-13T17:00:00+08:00",
+      "fetched_at": "2026-12-13T09:56:30.041Z",
       "status": "live"
     },
     {
@@ -97,7 +97,7 @@
     {
       "key": "nreb-api",
       "observed_at": "2026-12-13T03:00:00.000Z",
-      "fetched_at": "2026-12-13T05:06:37.786Z",
+      "fetched_at": "2026-12-13T09:56:31.317Z",
       "status": "live"
     },
     {
@@ -110,7 +110,7 @@
       "key": "tvs-english",
       "observed_at": null,
       "fetched_at": null,
-      "status": "live"
+      "status": "offline"
     },
     {
       "key": "mbks-news",
@@ -145,13 +145,13 @@
     {
       "key": "firms-borneo",
       "observed_at": null,
-      "fetched_at": "2026-12-13T05:07:00.370Z",
+      "fetched_at": "2026-12-13T09:56:54.096Z",
       "status": "live"
     },
     {
       "key": "tide",
       "observed_at": null,
-      "fetched_at": "2026-12-13T05:06:58.659Z",
+      "fetched_at": "2026-12-13T09:56:50.120Z",
       "status": "live"
     },
     {
@@ -187,13 +187,13 @@
     {
       "key": "official-warnings",
       "observed_at": null,
-      "fetched_at": "2026-12-13T05:06:37.790Z",
+      "fetched_at": "2026-12-13T09:56:31.062Z",
       "status": "partial"
     },
     {
       "key": "did-ihydro",
-      "observed_at": "2026-12-13T13:05:00+08:00",
-      "fetched_at": "2026-12-13T05:06:42.229Z",
+      "observed_at": "2026-12-13T17:55:00+08:00",
+      "fetched_at": "2026-12-13T09:56:35.502Z",
       "status": "live"
     },
     {

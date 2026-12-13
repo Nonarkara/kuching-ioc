@@ -1,4 +1,5 @@
 import http from "node:http";
+import { HYDRO_BANDS, classifyHydroBand, findCuratedHydro, mergeHydro, parseIhydroMapMarkers, parseIhydroWlTable } from "./hydro.mjs";
 import { floodActionRule, summariseDischarge } from "./flood-action.mjs";
 import path from "node:path";
 import fs from "node:fs/promises";
@@ -1722,7 +1723,6 @@ const IHYDRO_RAIN_URL = "https://ihydro.sarawak.gov.my/iHydro/en/datatable/rainf
 
 // Greater Kuching bounding box — water ignores council lines; we still keep
 // the metro envelope so Mukah/Bintulu gauges never swamp Padawan's picture.
-const GK_HYDRO_BOUNDS = { minLat: 1.15, maxLat: 1.85, minLon: 109.9, maxLon: 110.7 };
 
 // Padawan-first focus set. Match keys hydrate curated briefs onto live iHYDRO rows.
 const SARAWAK_HYDRO_STATIONS = [
@@ -1794,7 +1794,7 @@ const SARAWAK_HYDRO_STATIONS = [
     focus: "padawan",
     lat: 1.3555,
     lon: 110.2667,
-    matchKeys: ["kampung git", "kpg git", "git"],
+    matchKeys: ["kampung git", "kpg git", "kpg. git"],
     thresholds: { normal: 5.0, alert: 12.29, warning: 12.79, danger: 13.29 },
     note: "Padawan upper-catchment indicator.",
     humanBrief: "Earliest basin signal — a rise here arrives at Batu Kitang 4–6 hours later. Single-lane access roads cut first.",
@@ -1824,7 +1824,7 @@ const SARAWAK_HYDRO_STATIONS = [
     focus: "metro",
     lat: 1.5422,
     lon: 110.3114,
-    matchKeys: ["kuala maong", "maong"],
+    matchKeys: ["kuala maong"],
     thresholds: { normal: 0.25, alert: 2.0, warning: 2.4, danger: 2.8 },
     note: "Urban drain mouth — backs up first when Sg. Sarawak is high.",
     humanBrief: "The urban canary. At Alert, Jalan Song / Stutong junctions flood and southern Kuching gridlocks — water does not stop at the MBKS/MPP line.",
@@ -1953,13 +1953,6 @@ const SARAWAK_HYDRO_STATIONS = [
   },
 ];
 
-const HYDRO_BANDS = [
-  { id: "danger", label: "Danger", tone: "critical", color: "#ff003c" },
-  { id: "warning", label: "Warning", tone: "alert", color: "#ff7a00" },
-  { id: "alert", label: "Alert", tone: "warn", color: "#ffd000" },
-  { id: "normal", label: "Normal", tone: "good", color: "#00ffaa" },
-  { id: "reference", label: "Reference", tone: "muted", color: "#8aa2c8" },
-];
 
 
 // Documented / recently activated PPS and permanent centres for Greater Kuching.
@@ -1979,151 +1972,8 @@ const FLOOD_HOTLINES = [
   { id: "infobanjir", label: "JPS Public Infobanjir", number: null, url: "https://publicinfobanjir.water.gov.my/?lang=en" },
 ];
 
-function classifyHydroBand(level, thresholds) {
-  if (level == null || Number.isNaN(level) || !thresholds) return "reference";
-  if (thresholds.danger != null && level >= thresholds.danger) return "danger";
-  if (thresholds.warning != null && level >= thresholds.warning) return "warning";
-  if (thresholds.alert != null && level >= thresholds.alert) return "alert";
-  return "normal";
-}
-
 function bandColor(bandId) {
   return HYDRO_BANDS.find((b) => b.id === bandId)?.color || "#8aa2c8";
-}
-
-function slugHydroName(name) {
-  return String(name || "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-}
-
-function findCuratedHydro(name) {
-  const lower = String(name || "").toLowerCase();
-  return SARAWAK_HYDRO_STATIONS.find((s) =>
-    s.matchKeys.some((k) => lower.includes(k)) || lower.includes(s.name.toLowerCase()),
-  ) || null;
-}
-
-function parseIhydroMapMarkers(html) {
-  if (!html || typeof html !== "string") return [];
-  const pat = /\[\s*(\d+)\s*,\s*'((?:\\'|[^'])*)'\s*,\s*'((?:\\'|[^'])*)'\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*'((?:\\'|[^'])*)'\s*,\s*'((?:\\'|[^'])*)'\s*,\s*'((?:\\'|[^'])*)'\s*\]/g;
-  const out = [];
-  let m;
-  while ((m = pat.exec(html)) !== null) {
-    const rawName = m[2].replace(/\\'/g, "'");
-    const typ = m[3];
-    const lat = Number.parseFloat(m[4]);
-    const lon = Number.parseFloat(m[5]);
-    const rfStatus = m[6];
-    const wlStatus = m[7];
-    const info = m[8].replace(/\\'/g, "'");
-    if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
-    if (lat < GK_HYDRO_BOUNDS.minLat || lat > GK_HYDRO_BOUNDS.maxLat) continue;
-    if (lon < GK_HYDRO_BOUNDS.minLon || lon > GK_HYDRO_BOUNDS.maxLon) continue;
-    // Prefer water / combine stations; skip pure rainfall pins for the WL list.
-    if (/rainfall/i.test(typ) && !/combine|water/i.test(typ)) continue;
-    const grab = (label) => {
-      const mm = info.match(new RegExp(`${label}\\s*:\\s*([-\\d.]+)\\s*m`, "i"));
-      return mm ? Number.parseFloat(mm[1]) : null;
-    };
-    const dailyRf = (() => {
-      const mm = info.match(/Daily RF\s*:\s*([-\d.]+)\s*mm/i);
-      return mm ? Number.parseFloat(mm[1]) : null;
-    })();
-    const name = rawName.replace(/-(Combine|Rainfall|Water)$/i, "").trim();
-    const thresholds = {
-      normal: grab("Normal Level"),
-      alert: grab("Alert Level"),
-      warning: grab("Warning Level"),
-      danger: grab("Danger Level"),
-    };
-    // Need at least an alert threshold to classify flood posture.
-    if (thresholds.alert == null && thresholds.danger == null) continue;
-    const level = grab("Latest WL");
-    out.push({
-      name,
-      type: typ,
-      lat,
-      lon,
-      waterLevelM: Number.isFinite(level) ? level : null,
-      thresholds,
-      rainfallTodayMm: Number.isFinite(dailyRf) ? dailyRf : null,
-      wlStatusRaw: wlStatus,
-      rfStatusRaw: rfStatus,
-      observedAt: (() => {
-        const tm = info.match(/Time Taken\s*:\s*([0-9]{2}-[0-9]{2}-[0-9]{4}\s+[0-9]{2}:[0-9]{2})/i);
-        return tm ? tm[1] : null;
-      })(),
-    });
-  }
-  return out;
-}
-
-function parseIhydroWlTable(html) {
-  if (!html || typeof html !== "string") return [];
-  const rows = html.match(/<tr[^>]*>[\s\S]*?<\/tr>/gi) || [];
-  const out = [];
-  for (const row of rows) {
-    const cells = [...row.matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi)].map((c) =>
-      c[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").replace(/•/g, "").trim(),
-    );
-    if (cells.length < 10) continue;
-    if (/station name/i.test(cells[1] || "")) continue;
-    const name = cells[1];
-    const level = Number.parseFloat(cells[5]);
-    const normal = Number.parseFloat(cells[6]);
-    const alert = Number.parseFloat(cells[7]);
-    const warning = Number.parseFloat(cells[8]);
-    const danger = Number.parseFloat(cells[9]);
-    if (!name || !Number.isFinite(alert)) continue;
-    out.push({
-      name,
-      waterLevelM: Number.isFinite(level) ? level : null,
-      thresholds: {
-        normal: Number.isFinite(normal) ? normal : null,
-        alert,
-        warning: Number.isFinite(warning) ? warning : null,
-        danger: Number.isFinite(danger) ? danger : null,
-      },
-      observedAt: cells[4] || null,
-      division: cells[2] || null,
-      basin: cells[3] || null,
-    });
-  }
-  return out;
-}
-
-function hydrateHydroStation(live, curated) {
-  const thresholds = {
-    normal: live.thresholds?.normal ?? curated?.thresholds?.normal ?? null,
-    alert: live.thresholds?.alert ?? curated?.thresholds?.alert ?? null,
-    warning: live.thresholds?.warning ?? curated?.thresholds?.warning ?? null,
-    danger: live.thresholds?.danger ?? curated?.thresholds?.danger ?? null,
-  };
-  const band = classifyHydroBand(live.waterLevelM, thresholds);
-  const id = curated?.id || slugHydroName(live.name);
-  return {
-    id,
-    name: curated?.name || live.name,
-    basin: curated?.basin || live.basin || "Sg. Sarawak basin",
-    council: curated?.council || "Greater Kuching",
-    focus: curated?.focus || "metro",
-    lat: live.lat ?? curated?.lat ?? null,
-    lon: live.lon ?? curated?.lon ?? null,
-    matchKeys: curated?.matchKeys || [live.name.toLowerCase()],
-    thresholds,
-    note: curated?.note || "DID Sarawak iHYDRO gauge",
-    humanBrief: curated?.humanBrief || null,
-    affectedEstimate: curated?.affectedEstimate || null,
-    lastEvent: curated?.lastEvent || null,
-    waterLevelM: live.waterLevelM != null ? round(live.waterLevelM, 2) : null,
-    band,
-    bandLabel: HYDRO_BANDS.find((b) => b.id === band)?.label || band,
-    rainfallTodayMm: live.rainfallTodayMm != null ? round(live.rainfallTodayMm, 1) : null,
-    observedAt: live.observedAt || null,
-    source: "DID Sarawak iHYDRO",
-  };
 }
 
 async function loadStationRainfall() {
@@ -2155,7 +2005,7 @@ async function loadIhydroLive() {
     if (!markers.length) {
       const tableHtml = await fetchText(IHYDRO_WL_URL, 15000);
       markers = parseIhydroWlTable(tableHtml).map((row) => {
-        const curated = findCuratedHydro(row.name);
+        const curated = findCuratedHydro(row.name, SARAWAK_HYDRO_STATIONS);
         return {
           ...row,
           lat: curated?.lat ?? null,
@@ -2205,28 +2055,7 @@ async function loadInfobanjir() {
 
     try {
       const ihydro = await loadIhydroLive();
-      const byId = new Map();
-      for (const marker of ihydro.markers) {
-        const curated = findCuratedHydro(marker.name);
-        const station = hydrateHydroStation(marker, curated);
-        // Prefer curated Padawan-focus rows; keep other live GK gauges too.
-        if (!byId.has(station.id) || curated) byId.set(station.id, station);
-      }
-      // Ensure every curated Padawan station appears even if iHYDRO name drifted.
-      for (const curated of SARAWAK_HYDRO_STATIONS) {
-        if (!byId.has(curated.id)) {
-          byId.set(curated.id, {
-            ...curated,
-            waterLevelM: null,
-            band: "reference",
-            bandLabel: "Reference",
-            rainfallTodayMm: null,
-            observedAt: null,
-            source: "reference",
-          });
-        }
-      }
-      liveStations = [...byId.values()];
+      liveStations = mergeHydro(ihydro.markers, SARAWAK_HYDRO_STATIONS);
       sourceUrl = ihydro.sourceUrl;
       const liveCount = liveStations.filter((s) => s.waterLevelM != null).length;
       feedStatus = liveCount > 0 ? "live" : "reference";
@@ -2275,7 +2104,7 @@ async function loadInfobanjir() {
 
     const stations = liveStations.map((station) => {
       const rain = rainByStation.get(station.id);
-      if (!rain) return station;
+      if (!rain) return { ...station, rainfallObserved: station.rainfallTodayMm != null };
       return {
         ...station,
         rainfallPastMm: rain.pastMm,
@@ -3271,7 +3100,7 @@ function withI18n(item, ms, zh) {
   return { ...item, i18n: { ms, zh } };
 }
 
-function buildOperations({ weather, air, airport, news, jurisdictions, padawanZoning, trends, fires, quakes, govStats, infobanjir, apims, metWarnings, forecast, floodMatrix, mppService, tide, nrebApi }) {
+function buildOperations({ weather, air, airport, news, jurisdictions, padawanZoning, trends, fires, quakes, govStats, infobanjir, apims, metWarnings, forecast, floodMatrix, mppService, tide, nrebApi, floodAction }) {
   const rain6h = rainNext6h(weather);
   const padawan = jurisdictions.items.find((item) => item.id === "mpp");
   const sarawakStats = govStats.sarawak;
@@ -3597,7 +3426,8 @@ function buildOperations({ weather, air, airport, news, jurisdictions, padawanZo
     const rainText = `${rain6h} mm / 6 h`;
     const fcText = metText || rainText;
     items.push(withI18n({
-      severity: "high",
+      // As loud as the headline, never louder: light rain on a calm basin is routine.
+      severity: ["prepare", "act"].includes(floodAction?.band) ? "high" : rain6h >= 15 ? "medium" : "low",
       owner: "Flood Command",
       title: `Pre-emptive drain clearance: ${fcText}`,
       detail: `${metText ? "MET Malaysia daily forecast: " + metText + ". " : ""}Rain model: ${rainText}. Check Penrissen and Batu Kawa.`,
@@ -4480,7 +4310,7 @@ async function buildDashboard() {
     mppCouncillors,
     mppLocalities,
     osm: getOsmStatusSnapshot(),
-    operations: buildOperations({ weather, air, airport, news, jurisdictions, padawanZoning, trends, fires, quakes, govStats, infobanjir, apims, metWarnings, forecast, floodMatrix: buildFloodRiskMatrix(forecast, imperviousData), mppService, tide, nrebApi }),
+    operations: buildOperations({ weather, air, airport, news, jurisdictions, padawanZoning, trends, fires, quakes, govStats, infobanjir, apims, metWarnings, forecast, floodMatrix: buildFloodRiskMatrix(forecast, imperviousData), mppService, tide, nrebApi, floodAction }),
     sources: [
       sourceRecord(
         "mpp-reference-map",

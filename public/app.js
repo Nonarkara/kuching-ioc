@@ -2432,9 +2432,9 @@ function composeEvents(payload) {
     out.push({ t: Date.parse(payload.airport.updatedAt || payload.generatedAt) || Date.now(),
       type: "AIR", text: `${airTracked} aircraft tracked · peak local traffic` });
   }
-  // Flood-forecast peak (only if >200 m³/s)
+  // Flood-forecast peak, only when unusually high
   const peak = payload?.floodForecast?.peakCms;
-  if (peak != null && peak > 200) {
+  if (peak != null && peak >= 270) { // one day in ten on the model record; see flood-action.mjs
     out.push({ t: Date.parse(payload.floodForecast.updatedAt || payload.generatedAt) || Date.now(),
       type: "FLOOD", text: `River model: main forecast peaks at ${peak} m³/s on Sarawak River` });
   }
@@ -3329,6 +3329,7 @@ function floodActionVerb(payload) {
 }
 
 // The rule ships its reason, drivers and checklist in all three languages.
+const cap = (band) => ({ normal: "Normal", alert: "Alert", warning: "Warning", danger: "Danger" })[band] || "Unknown";
 function floodActionText(fa) { return fa && fa.i18n?.[state.lang] ? { ...fa, ...fa.i18n[state.lang] } : fa; }
 
 // FloodDash-style action card — verb first, then checklist / shelters / hotlines.
@@ -3393,8 +3394,7 @@ function renderFloodAction(payload) {
     <details class="fa-details">
       <summary>${escapeHtml(boardText("Contacts and shelters", "Hubungan dan pusat pemindahan", "联络与疏散中心"))}</summary>
       <div class="fa-reality" data-verdict="${escapeHtml(reality.verdict || "CALM")}">
-        Field/news signal · <strong>${escapeHtml(reality.verdict || "CALM")}</strong>
-        · ${reality.newsCount ?? 0} news hits · rivers measured as ${escapeHtml(String(reality.measuredBand || "—"))}
+        ${escapeHtml(boardText(`Highest river reading: ${t("gauge" + cap(reality.measuredBand))}. Local flood headlines: ${reality.newsCount ?? 0}.`, `Bacaan sungai tertinggi: ${t("gauge" + cap(reality.measuredBand))}. Tajuk berita banjir tempatan: ${reality.newsCount ?? 0}.`, `最高河流读数：${t("gauge" + cap(reality.measuredBand))}。本地水灾新闻：${reality.newsCount ?? 0} 条。`))}
         ${headlines ? `<div>${headlines}</div>` : ""}
       </div>
       <div class="fa-kicker">Call these numbers</div>
@@ -3625,7 +3625,7 @@ function renderFloodForecast(floodForecast) {
     : (floodForecast.todayCms ?? (floodForecast.forecast?.[0]?.dischargeCms ?? null));
   const peak = floodForecast?.peakCms;
   const next4 = (floodForecast?.forecast ?? []).slice(1, 5);
-  const warnPeak = peak != null && peak > 200;
+  const warnPeak = peak != null && peak >= 270;
   // Sparkline across the full 10-day horizon. The band (min→max) shows how
   // confident the 50-member ensemble is — a tight band is a steady forecast,
   // a wide band means the model is hedging on real uncertainty.
@@ -3670,7 +3670,7 @@ function renderFloodForecast(floodForecast) {
     <div class="flood-days">
       ${next4.map(d => {
         const label = d.date && d.date !== "—" ? new Date(d.date).toLocaleDateString("en-MY", { weekday: "short" }) : "—";
-        const warn = d.dischargeCms != null && d.dischargeCms > 200;
+        const warn = d.dischargeCms != null && d.dischargeCms >= 270;
         return `<div class="flood-day">
           <span class="flood-day-label">${label}</span>
           <span class="flood-day-val ${warn ? "warn" : ""}">${d.dischargeCms ?? "—"}</span>
@@ -4703,7 +4703,7 @@ function renderVerdict(payload) {
   const floodWatch = fa.band === "watch";
   const airBad = aqi != null && aqi > 100;
   const weatherUnknown = warning.uncertain;
-  const band = floodAct || hazeLevel >= 3 ? "alert" : (health.uncertain || weatherUnknown || floodPrep || floodWatch || warning.activeCount > 0 || airBad) ? "watch" : "normal";
+  const band = floodAct || floodPrep || hazeLevel >= 3 ? "alert" : (health.uncertain || weatherUnknown || floodPrep || floodWatch || warning.activeCount > 0 || airBad) ? "watch" : "normal";
   el.dataset.band = band;
 
   let verb = state.lang === "ms" ? (fa.verbBm || fa.verb) : state.lang === "zh" ? (fa.verbZh || fa.verb) : fa.verb;

@@ -11,10 +11,11 @@ export function morningBrief(p, lang = 'en', scope = 'padawan', at = Date.now())
   };
   const rain = number('rain6h'), aqi = number('aqi');
   const now = [
-    h.uncertain
+    // A high river comes before a missing one: "act" must not read as "check first".
+    h.highest !== 'normal'
+      ? pick('Review elevated gauges and confirm affected locations with field staff.', 'Semak tolok yang meningkat dan sahkan lokasi terjejas dengan petugas lapangan.', '查看水位偏高的测站，并请现场人员确认受影响地点。')
+      : h.uncertain
       ? pick('Verify river readings with JPS or field staff before deciding.', 'Sahkan bacaan sungai dengan JPS atau petugas lapangan sebelum membuat keputusan.', '作出决定前，请向水利灌溉局或现场人员核实河流水位。')
-      : h.highest !== 'normal'
-        ? pick('Review elevated gauges and confirm affected locations with field staff.', 'Semak tolok yang meningkat dan sahkan lokasi terjejas dengan petugas lapangan.', '查看水位偏高的测站，并请现场人员确认受影响地点。')
         : pick('Review river trends; normal readings do not rule out local flooding.', 'Semak trend sungai; bacaan normal tidak menolak kemungkinan banjir setempat.', '查看河流水位趋势；正常读数不能排除局部积水。'),
     warnings.uncertain
       ? pick('Check the official MET bulletin. A verified warning status is unavailable.', 'Semak buletin rasmi MET. Status amaran yang disahkan tidak tersedia.', '请核对气象局官方公告。已核实的警报状态暂不可用。')

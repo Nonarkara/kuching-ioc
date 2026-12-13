@@ -55,7 +55,7 @@ export function dataHealth(payload = {}, scope = 'padawan', now = Date.now()) {
   const highest = classified.reduce((band, s) => ranks[s.band] > ranks[band] ? s.band : band, 'normal');
   return { ageHours, outdated, count: readings.length, total: stations.length,
     highest, classified: classified.length, outdatedReadings,
-    uncertain: outdated || readings.length === 0 || readings.length !== stations.length || classified.length !== readings.length
+    uncertain: outdated || readings.length === 0 || readings.length < stations.length * (scope === 'padawan' ? 1 : 0.9) || classified.length !== readings.length
       || outdatedReadings > 0 || ['offline', 'reference', 'error'].includes(payload.infobanjir?.status) };
 }
 

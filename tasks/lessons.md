@@ -253,3 +253,8 @@ Per §13: the same mistake never happens twice.
 - **What went wrong:** a failed feed returned plausible constants (named flights with map positions, 30.8 °C, AQI 78, exchange rates). They rendered like readings and fed the city posture. Three audits, mine included, saw "KCH TRACKED 6" and did not ask.
 - **Correct behaviour:** a failed feed has the live shape and no numbers (`public/no-reading.js`). Last-known data may stand in only under status `retained` with its own date, and only if it does not expire.
 - **How to recognise:** a reading that never changes between bakes; a fallback constant that looks realistic; `x * 7 || 42`. Check: list each metric's value across every stored bake.
+
+## 2026-12-13 · One gauge shown under another gauge's name
+- **What went wrong:** the bare key "maong" matched both Maong gauges, and the later match overwrote the first. Kuala Maong, the urban canary, showed Maong Tengah's level and a Danger mark of 4.40 m instead of 2.80 m.
+- **Correct behaviour:** match whole words, longest key first, one record per published gauge (`hydro.mjs`), and replay a saved agency page in a test.
+- **How to recognise:** two rows with identical thresholds; a neighbour that always reads "no data"; our marks differ from the agency's own page.

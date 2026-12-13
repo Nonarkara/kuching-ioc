@@ -28,13 +28,13 @@ const __ASSET_VER__ = (() => {
 const __dataUrl__ = `./data.js${__ASSET_VER__ ? `?v=${encodeURIComponent(__ASSET_VER__)}` : ""}`;
 const {
   SITE, JURISDICTIONS, LOCAL_MARKERS, SARAWAK_RIVER, ASEAN_CLOCKS,
-  MAP_WATCHPOINTS, AIRPORT_FALLBACK_ROUTES, FALLBACK_NEWS, FALLBACK_TRENDS,
-  WEATHER_FALLBACK, AIR_FALLBACK, CITY_DEMOGRAPHICS, TRANSLATIONS,
+  MAP_WATCHPOINTS, FALLBACK_NEWS, CITY_DEMOGRAPHICS, TRANSLATIONS,
   round, aqiBand, weatherCodeLabel, kmBetween, classifyAircraft,
-  sourceRecord, buildMapLayers, URBAN_LAYERS, ECONOMY_FALLBACK, RIVER_BYPASS_PROJECT, MPP_WARD_PROJECTS, MPP_WARD_PROJECTS_ILLUSTRATIVE,
+  sourceRecord, buildMapLayers, URBAN_LAYERS, RIVER_BYPASS_PROJECT, MPP_WARD_PROJECTS, MPP_WARD_PROJECTS_ILLUSTRATIVE,
   WARD_TENSION, WARD_TENSION_ILLUSTRATIVE, MPP_OFFICIAL_SERVICES,
   MPP_WARD_CATEGORIES, WARD_TO_CATEGORY, GAUGE_WARD
 } = await import(__dataUrl__);
+const { noWeather, noAir, noAircraft, noRates, rainNext6h } = await import(`./no-reading.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const healthModule = await import(`./data-health.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const dataHealth = (p, scope, at = Date.now()) => healthModule.dataHealth(p, scope, at);
 const observationHealth = (s, at = Date.now()) => healthModule.observationHealth(s, at);
@@ -446,9 +446,7 @@ function buildQualitativeLens(payload, activeSatellite) {
   } else if (air.current?.aqi >= 70) {
     observations.push(`Visibility and comfort are beginning to degrade. Most people will cope, but sensitive groups will feel it.`);
   }
-  if (airport.status !== "live") {
-    observations.push("The airport strip is advisory only right now. Good for corridor awareness, not for precise sequencing or promises.");
-  } else if ((airport.movements?.arrivals || 0) >= 4) {
+  if (airport.status === "live" && (airport.movements?.arrivals || 0) >= 4) {
     observations.push(`Inbound pulse is real: ${airport.movements.arrivals} arrivals are inside the current airspace envelope.`);
   }
   if (observations.length < 3 && satelliteNarrative.prompt) {
@@ -492,7 +490,7 @@ function buildQualitativeLens(payload, activeSatellite) {
 
   const lead = [
     rain6h >= 6 ? "The city feels one storm cell away from small-but-fast disruption." : "Conditions are readable, but they still need human verification.",
-    airport.status !== "live" ? "Airspace movement is advisory, not authoritative." : "Airspace telemetry is live on this surface.",
+    airport.status !== "live" ? "Aircraft movements are not available on this board." : "Airspace telemetry is live on this surface.",
     payload.delivery?.mode !== "live-api" ? "Treat this as a snapshot board, not a control surface." : "This board is suitable for live situational monitoring.",
   ].join(" ");
 
@@ -634,7 +632,7 @@ async function loadWeather() {
       && fin(d.temperature_2m_max?.[dIdx]) && fin(d.temperature_2m_min?.[dIdx])
       && fin(d.precipitation_sum?.[dIdx]) && fin(d.uv_index_max?.[dIdx])
       && typeof d.sunrise?.[dIdx] === "string" && typeof d.sunset?.[dIdx] === "string";
-    if (!ok) return { ...WEATHER_FALLBACK, updatedAt: nowIso(), status: "degraded" };
+    if (!ok) return noWeather("degraded");
     return {
       status:"live", updatedAt: nowIso(), observedAt: c.time,
       current: { temperatureC:round(c.temperature_2m,1), apparentTemperatureC:round(c.apparent_temperature,1), humidity:Math.round(c.relative_humidity_2m), windKph:round(c.wind_speed_10m,1), precipitationMm:round(c.precipitation,1), cloudCover:Math.round(c.cloud_cover), weatherLabel:weatherCodeLabel(Number(c.weather_code)), pressureHpa:round(c.pressure_msl,1) },
@@ -642,7 +640,7 @@ async function loadWeather() {
       daily: { maxC:round(d.temperature_2m_max[dIdx],1), minC:round(d.temperature_2m_min[dIdx],1), rainTotalMm:round(d.precipitation_sum[dIdx],1), uvIndexMax:round(d.uv_index_max[dIdx],1), sunrise:String(d.sunrise[dIdx]).slice(11,16), sunset:String(d.sunset[dIdx]).slice(11,16) },
       history: h.temperature_2m.slice(nowIdx-24, nowIdx),
     };
-  } catch { return { ...WEATHER_FALLBACK, updatedAt: nowIso() }; }
+  } catch { return noWeather(); }
 }
 
 async function loadAirQuality() {
@@ -665,7 +663,7 @@ async function loadAirQuality() {
       && seriesContinuous(times, nowIdx, 6) && seriesContinuous(times, nowIdx-24, 24)
       && observationWindow(c.time) === null
       && nextWin(h.us_aqi) && nextWin(h.pm2_5) && pastWin(h.us_aqi);
-    if (!ok) { const f=AIR_FALLBACK; return { ...f, updatedAt: nowIso(), status: "degraded", current:{...f.current, band:aqiBand(f.current.aqi)} }; }
+    if (!ok) return noAir("degraded");
     const aqi = Math.round(c.us_aqi);
     return {
       status:"live", updatedAt:nowIso(), observedAt: c.time,
@@ -673,7 +671,7 @@ async function loadAirQuality() {
       nextHours: times.slice(nowIdx, nowIdx+6).map((tm,i)=>({ time:String(tm).slice(11,16), aqi:Math.round(h.us_aqi[nowIdx+i]), pm25:round(h.pm2_5[nowIdx+i],1) })),
       history: h.us_aqi.slice(nowIdx-24, nowIdx).map(v=>Math.round(v)),
     };
-  } catch { const f=AIR_FALLBACK; return { ...f, updatedAt:nowIso(), current:{...f.current, band:aqiBand(f.current.aqi)} }; }
+  } catch { return noAir(); }
 }
 
 // --- Climate browser completion ---------------------------------------------
@@ -825,16 +823,6 @@ async function loadEarthquakes() {
 }
 
 async function loadAirport() {
-  const buildFallback = () => {
-    const fl = AIRPORT_FALLBACK_ROUTES.map((r,i)=>({
-      id:`fb-${i}`, callsign:r.callsign, type:r.type, altitudeM:r.altitudeM,
-      speedKph:r.type==="arrival"?360:310, distanceKm:r.distanceKm,
-      latitude:SITE.airport.lat+(r.type==="arrival"?0.13-i*0.012:-0.03-i*0.01),
-      longitude:SITE.airport.lon+(r.type==="arrival"?-0.14+i*0.02:0.04+i*0.012),
-      etaMinutes:r.etaMinutes, label:r.type==="arrival"?r.origin:r.destination,
-    }));
-    return { status:"fallback", updatedAt:nowIso(), liveFlights:fl, movements:{ totalTracked:fl.length, arrivals:fl.filter(f=>f.type==="arrival").length, departures:fl.filter(f=>f.type==="departure").length } };
-  };
   try {
     const u = new URL("https://opensky-network.org/api/states/all");
     u.searchParams.set("lamin","1.28"); u.searchParams.set("lomin","110.16");
@@ -847,49 +835,24 @@ async function loadAirport() {
       const type=classifyAircraft(lat,lon,hdg,vr,alt);
       return { id:`${s[0]||"x"}-${i}`, callsign:String(s[1]||"UNID").trim()||"UNID", type, altitudeM:round(alt,0), speedKph:spd, distanceKm:dist, latitude:lat, longitude:lon, etaMinutes:type==="arrival"&&spd>80?Math.max(2,Math.round(dist/spd*60)):null, label:type==="arrival"?"Inbound":"Outbound" };
     }).filter(f=>f.distanceKm<=90).sort((a,b)=>a.distanceKm-b.distanceKm).slice(0,14);
-    if (fl.length===0) return buildFallback();
     return { status:"live", updatedAt:nowIso(), liveFlights:fl, movements:{ totalTracked:fl.length, arrivals:fl.filter(f=>f.type==="arrival").length, departures:fl.filter(f=>f.type==="departure").length } };
-  } catch { return buildFallback(); }
+  } catch { return noAircraft(); }
 }
 
 async function loadExchangeRates() {
   try {
     const p = await fetchJson("https://open.er-api.com/v6/latest/MYR", 8000);
-    const rates = p.rates ?? {};
-    return {
-      status: "live", updatedAt: nowIso(), base: "MYR",
-      pairs: [
-        { code: "USD", rate: round(rates.USD ?? 0.2174, 4), label: "US Dollar" },
-        { code: "SGD", rate: round(rates.SGD ?? 0.2891, 4), label: "Singapore Dollar" },
-        { code: "THB", rate: round(rates.THB ?? 7.42, 2), label: "Thai Baht" },
-        { code: "IDR", rate: round(rates.IDR ?? 3380, 0), label: "Indonesian Rupiah" },
-        { code: "CNY", rate: round(rates.CNY ?? 1.58, 4), label: "Chinese Yuan" },
-        { code: "JPY", rate: round(rates.JPY ?? 32.8, 2), label: "Japanese Yen" },
-        { code: "GBP", rate: round(rates.GBP ?? 0.172, 4), label: "British Pound" },
-        { code: "EUR", rate: round(rates.EUR ?? 0.199, 4), label: "Euro" },
-      ],
-    };
-  } catch {
-    return {
-      status: "fallback", updatedAt: nowIso(), base: "MYR",
-      pairs: [
-        { code: "USD", rate: 0.2174, label: "US Dollar" },
-        { code: "SGD", rate: 0.2891, label: "Singapore Dollar" },
-        { code: "THB", rate: 7.42, label: "Thai Baht" },
-        { code: "IDR", rate: 3380, label: "Indonesian Rupiah" },
-        { code: "CNY", rate: 1.58, label: "Chinese Yuan" },
-        { code: "JPY", rate: 32.8, label: "Japanese Yen" },
-        { code: "GBP", rate: 0.172, label: "British Pound" },
-        { code: "EUR", rate: 0.199, label: "Euro" },
-      ],
-    };
-  }
+    // A currency the service did not return is left out, not guessed.
+    const pairs = [["USD", 4, "US Dollar"], ["SGD", 4, "Singapore Dollar"], ["THB", 2, "Thai Baht"], ["IDR", 0, "Indonesian Rupiah"],
+      ["CNY", 4, "Chinese Yuan"], ["JPY", 2, "Japanese Yen"], ["GBP", 4, "British Pound"], ["EUR", 4, "Euro"]]
+      .filter(([code]) => Number.isFinite(p.rates?.[code])).map(([code, digits, label]) => ({ code, rate: round(p.rates[code], digits), label }));
+    return pairs.length ? { status: "live", updatedAt: nowIso(), base: "MYR", pairs } : noRates();
+  } catch { return noRates(); }
 }
 
 function loadNews() { return { status:"curated", updatedAt:nowIso(), items:FALLBACK_NEWS }; }
 function loadTrends() {
-  const lm = FALLBACK_TRENDS.filter(t=>t.locality.score>=2);
-  return { status:"curated", updatedAt:nowIso(), items:FALLBACK_TRENDS, localMatchCount:lm.length, localMatches:lm, summary:`${lm.length} locally relevant trends.` };
+  return { status:"offline", updatedAt:nowIso(), items:[], localMatchCount:0, localMatches:[], summary:"Search trends unavailable." };
 }
 function loadFires() { return { status:"offline", updatedAt:nowIso(), hotspots:[], summary:"NASA FIRMS offline." }; }
 function loadJurisdictions() {
@@ -900,28 +863,27 @@ function loadPadawanZoning() { return { status:"reference", wardCount:14 }; }
 
 // --- Builders ---
 function buildSummary(w, a, ap, j, n, pz, tr) {
-  const rain6h = round(w.nextHours.reduce((s,h)=>s+h.precipitationMm,0),1);
+  const rain6h = rainNext6h(w);
   const pdw = j.items.find(i=>i.id==="mpp");
   const cond = [];
   if (rain6h>=8) cond.push("drainage watch");
   if (a.current.aqi>=75) cond.push("air-quality watch");
-  if (ap.movements.totalTracked>=6) cond.push("airport spillover");
   const posture = cond.length>=3?"stretched":cond.length===2?"watch":cond.length===1?"steady-watch":"stable";
   const map = { stretched:"Multi-vector pressure detected. Coordinated response required.", watch:"Watch mode active. Weather-air mix can turn fast.", "steady-watch":"Stable enough to clear backlog with one eye open.", stable:"Greater Kuching operating within normal parameters." };
-  return { posture, headline:map[posture], detail:`Heat ${w.current.apparentTemperatureC}C | AQI ${a.current.aqi} | Rain 6h: ${rain6h}mm | ${ap.movements.totalTracked} aircraft | ${n.items.length} headlines | Padawan: ${pdw?.areaSharePct??0}% area` };
+  return { posture, headline:map[posture], detail:[w.current.apparentTemperatureC!=null?`Heat index ${w.current.apparentTemperatureC}°C`:null, a.current.aqi!=null?`AQI ${a.current.aqi} (model)`:null, rain6h!=null?`${rain6h} mm rain in 6 h`:null, `${n.items.length} headlines`].filter(Boolean).join(" · ") };
 }
 
 function buildMetrics(w, a, ap, j, n, pz, tr) {
-  const rain6h = round(w.nextHours.reduce((s,h)=>s+h.precipitationMm,0),1);
+  const rain6h = rainNext6h(w);
   const pdw = j.items.find(i=>i.id==="mpp");
   const tp = j.items.reduce((s,i)=>s+(i.properties??0),0);
   const pop = j.items.reduce((s,i)=>s+(i.population??0),0);
   return [
-    { id:"heat", label:"Heat Index", value:w.current.apparentTemperatureC, unit:"C", tone:w.current.apparentTemperatureC>=35?"warn":"neutral", history:w.history, context:w.current.weatherLabel },
+    { id:"heat", label:"Heat Index", value:w.current.apparentTemperatureC, unit:"C", tone:w.current.apparentTemperatureC>=35?"warn":"neutral", history:w.history, context:w.current.weatherLabel??"No reading received" },
     { id:"aqi", label:"AQI", value:a.current.aqi, unit:"", tone:a.current.band?.tone??"neutral", history:a.history, context:a.current.band?.label??"Moderate" },
-    { id:"rain6h", label:"Rain 6h", value:rain6h, unit:"mm", tone:rain6h>=6?"warn":"neutral", context:`${w.daily.rainTotalMm}mm today` },
-    { id:"airport", label:"KCH Aircraft", value:ap.movements.totalTracked, unit:"ac", tone:ap.movements.totalTracked>=6?"warn":"neutral", context:`${ap.movements.arrivals} in / ${ap.movements.departures} out` },
-    { id:"pm25", label:"PM2.5", value:a.current.pm25, unit:"ug", tone:a.current.pm25>25?"warn":"neutral", context:`NO2 ${a.current.no2}` },
+    { id:"rain6h", label:"Rain 6h", value:rain6h, unit:"mm", tone:rain6h>=6?"warn":"neutral", context:w.daily.rainTotalMm!=null?`${w.daily.rainTotalMm} mm expected today`:"No forecast received" },
+    { id:"airport", label:"KCH Aircraft", value:ap.movements.totalTracked, unit:"ac", tone:"neutral", context:ap.status==="live"?`${ap.movements.arrivals} in / ${ap.movements.departures} out`:"Aircraft feed unavailable" },
+    { id:"pm25", label:"PM2.5", value:a.current.pm25, unit:"ug", tone:a.current.pm25>25?"warn":"neutral", context:a.current.no2!=null?`NO₂ ${a.current.no2} µg/m³`:"No reading received" },
     { id:"area", label:"Metro Area", value:j.totalAreaKm2, unit:"km2", tone:"neutral", context:"DBKU+MBKS+MPP" },
     { id:"pdw-share", label:"Padawan", value:pdw?.areaSharePct??0, unit:"%", tone:"focus", context:`${pdw?.areaKm2??0} km2` },
     // Unsourced demographic tiles (population growth, green cover, GDP, birth rate) removed 29 Sep 2026.
@@ -930,7 +892,7 @@ function buildMetrics(w, a, ap, j, n, pz, tr) {
 }
 
 function buildOperations({ weather, air, airport, news, jurisdictions, padawanZoning, trends, fires, quakes }) {
-  const rain6h = round(weather.nextHours.reduce((s,h)=>s+h.precipitationMm,0),1);
+  const rain6h = rainNext6h(weather);
   const items = [];
   if (rain6h>=6) items.push({ severity:"high", owner:"Drainage", title:"Sweep low-lying feeder roads", detail:`${rain6h}mm projected. Prioritise Penrissen and Batu Kawa.` });
   if (air.current.aqi>=70||air.current.pm25>=25) items.push({ severity:"medium", owner:"Health", title:"Haze advisory for sensitive groups", detail:`AQI ${air.current.aqi}, PM2.5 ${air.current.pm25}` });
@@ -1310,7 +1272,8 @@ const METRIC_SOURCES = {
   pm25:        { src: "Open-Meteo AQI", fresh: "60 s",  link: "https://open-meteo.com/en/docs/air-quality-api" },
   'nreb-api':  { src: 'NREB Sarawak', fresh: 'official station', link: 'https://www.nreb.gov.my/' },
   rain6h:      { src: "Open-Meteo",     fresh: "60 s",  link: "https://open-meteo.com/" },
-  airport:     { src: "OpenSky Network",fresh: "live",  link: "https://opensky-network.org/" },
+  airport:     { src: "OpenSky Network",fresh: "at last refresh",  link: "https://opensky-network.org/" },
+  fires:       { src: "NASA FIRMS · NOAA-20 VIIRS", fresh: "24 h window", link: "https://firms.modaps.eosdis.nasa.gov/map/" },
   wards:       { src: "MPP zoning map", fresh: "static",link: "https://mpp.sarawak.gov.my/" },
   area:        { src: "MPP / MBKS / DBKU profiles", fresh: "static" },
   "padawan-share":{ src: "MPP profile", fresh: "static" },
@@ -2642,7 +2605,7 @@ function renderTelemetryStrip(payload) {
   const sources = [
     ["did-ihydro", payload.infobanjir?.status],
     ["flood-action", payload.floodAction?.status],
-    ["apims", payload.apims?.status],
+    [payload.nrebApi?.status === "ready" ? "nreb" : "apims", payload.nrebApi?.status === "ready" ? "live" : payload.apims?.status],
     ["met", payload.metWarnings?.status],
     ["glofas", payload.floodForecast?.status],
     ["weather", payload.climate?.weather?.status],
@@ -2871,10 +2834,13 @@ function renderAirportStats(airport) {
   const departures = fl.filter(f=>f.type==="departure");
   const statusMap = {
     live: { label: "Live airspace · OpenSky feed", tone: "live" },
-    fallback: { label: "Flight tracker reduced · OpenSky feed patchy", tone: "fallback" },
-    offline: { label: "Airspace offline · no flight telemetry", tone: "offline" },
+    offline: { label: "Aircraft feed unavailable", tone: "offline" },
   };
   const statusMeta = statusMap[airport.status] || { label: "Reference telemetry", tone: "reference" };
+  if (airport.status !== "live") {
+    el.innerHTML = `<div class="airport-feed-status" data-status="offline">${escapeHtml(boardText("Aircraft feed unavailable. See OpenSky for live traffic.", "Suapan pesawat tidak tersedia. Lihat OpenSky untuk trafik langsung.", "航班数据暂缺。实时动态请查看 OpenSky。"))} <a href="https://opensky-network.org/network/explorer?lat=1.4847&lon=110.347&zoom=9" target="_blank" rel="noopener noreferrer">OpenSky ↗</a></div>`;
+    return;
+  }
   el.innerHTML = `
     <div class="airport-feed-status" data-status="${airport.status || "reference"}">${statusMeta.label}</div>
     <div class="airport-summary">
@@ -2888,7 +2854,6 @@ function renderAirportStats(airport) {
         <span class="flight-type">${f.type==="arrival"?"IN":"OUT"}</span>
         <span class="flight-dist">${f.distanceKm}km</span>
         ${f.etaMinutes?`<span class="flight-eta">${f.etaMinutes}min</span>`:''}
-        ${airport.status === "fallback" ? `<span class="flight-feed-tag">REF</span>` : ""}
       </div>`).join("")}
     </div>`;
 }
@@ -3191,7 +3156,7 @@ function renderIntelPanel(payload) {
 function renderEconBand(exchange) {
   const el = $("econBand");
   if (!el) return;
-  const data = exchange ?? ECONOMY_FALLBACK;
+  const data = exchange ?? noRates();
   const fxPairs = (data.pairs ?? []).filter(p => ["USD","SGD","GBP","EUR"].includes(p.code));
   // Macro pills only when the payload carries a sourced macro block. The old
   // hard-coded GDP/CPI figures were shown permanently with official-looking
@@ -3200,6 +3165,7 @@ function renderEconBand(exchange) {
     { value: `${Number(data.macro.gdpGrowthPct).toFixed(1)}%`, label: `MY GDP growth · ${escapeHtml(data.macro.period || "")}` },
     { value: `${Number(data.macro.cpiInflationPct).toFixed(1)}%`, label: `CPI inflation · ${escapeHtml(data.macro.period || "")}` },
   ] : [];
+  if (!fxPairs.length && !macro.length) { el.innerHTML = `<div class="cov-note">${escapeHtml(t("feedUnavailable"))}</div>`; return; }
   el.innerHTML = [
     ...fxPairs.map(p => `
       <div class="econ-pill">
@@ -3778,8 +3744,8 @@ function renderOfficialPulse(payload) {
 // MPP's own published service numbers. Each stat links to the page it came from;
 // a section that failed to scrape is simply absent, never zero.
 function renderMppLedger(ledger) {
-  const head = `<div class="pulse-header"><span class="pulse-label">${t("mppLedger")}</span></div>`;
-  if (!ledger || ledger.status !== "live") {
+  const head = `<div class="pulse-header"><span class="pulse-label">${t("mppLedger")}</span></div>${ledger?.status === "retained" ? `<p class="pulse-note">${escapeHtml(capturedNote(ledger.updatedAt))}</p>` : ""}`;
+  if (!ledger || !["live", "retained"].includes(ledger.status)) {
     return `<div class="official-pulse-block">${head}<p class="pulse-note">${t("ledgerMissing")} <a href="https://mpp.sarawak.gov.my/" target="_blank" rel="noopener noreferrer">mpp.sarawak.gov.my ↗</a></p></div>`;
   }
   const stat = (part, value, label) => part && part.status !== "unavailable" && value != null
@@ -5237,9 +5203,12 @@ function renderDashboard(payload) {
   // leads the strip while the city's air is Unhealthy or worse.
   const hz = hazeState(payload);
   const airId = payload.metrics.some(m => m.id === "nreb-api") ? "nreb-api" : "aqi";
+  // The aircraft feed refuses cloud servers, so its card is usually empty. Show it
+  // only when it is live; otherwise the last place goes to satellite fire counts.
+  const last = payload.airport?.status === "live" || !payload.metrics.some(m => m.id === "fires") ? "airport" : "fires";
   const metricOrder = hz?.tier === "official" && hz.api > 100
-    ? [airId, "pm25", "rain6h", "flood-watch", "heat", "airport"]
-    : ["rain6h", "flood-watch", airId, "pm25", "heat", "airport"];
+    ? [airId, "pm25", "rain6h", "flood-watch", "heat", last]
+    : ["rain6h", "flood-watch", airId, "pm25", "heat", last];
   const curated = metricOrder.map(id => payload.metrics.find(m => m.id === id)).filter(Boolean);
   renderMetrics(curated.length >= 4 ? curated : payload.metrics.slice(0, 6));
   renderMap(payload);
@@ -6546,11 +6515,15 @@ function renderRainRegime(payload) {
 }
 
 // --- Who covers this place (tray) ---------------------------------------------
+function capturedNote(iso) {
+  const day = String(iso || "").slice(0, 10);
+  return boardText(`MPP list as captured ${day}. The council site did not answer this time.`, `Senarai MPP seperti pada ${day}. Laman majlis tidak menjawab kali ini.`, `MPP 名单采集于 ${day}。本次未能连接市议会网站。`);
+}
 function renderCoverage(payload) {
   const el = $("coveragePanel");
   if (!el || el.contains(document.activeElement)) return; // don't steal focus mid-search on the 60 s refresh
   const cov = payload.mppCoverage;
-  if (!cov || cov.status !== "live") {
+  if (!cov || !["live", "retained"].includes(cov.status)) {
     el.innerHTML = `<div class="cov-note">${escapeHtml(t("feedUnavailable"))} <a href="https://mpp.sarawak.gov.my/web/subpage/webpage_view/258" target="_blank" rel="noopener noreferrer">MPP ↗</a></div>`;
     return;
   }
@@ -6564,7 +6537,7 @@ function renderCoverage(payload) {
       <span class="cov-count">${cov.refuse?.items?.length || 0} ${escapeHtml(t("covRefuse"))} · ${cov.drain?.items?.length || 0} ${escapeHtml(t("covDrain"))} · ${cov.trees?.items?.length || 0} ${escapeHtml(t("covTrees"))}</span>
     </div>
     <div class="cov-results"></div>
-    <div class="cov-note">${escapeHtml(t("covNote"))}</div>`;
+    <div class="cov-note">${cov.status === "retained" ? `<strong>${escapeHtml(capturedNote(cov.updatedAt))}</strong> ` : ""}${escapeHtml(t("covNote"))}</div>`;
   const input = el.querySelector(".cov-search"), out = el.querySelector(".cov-results");
   const run = () => {
     const q = input.value.trim().toLowerCase();

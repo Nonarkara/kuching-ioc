@@ -11,6 +11,7 @@ import { summariseTide, TIDE_URL } from "./public/tide.js";
 import { anchorHourIndex } from "./public/open-meteo-anchor.js";
 import { windowComplete, seriesContinuous, observationWindow } from "./public/climate-validate.js";
 import { hazeState, hazeAdvice, LOCAL_STATIONS } from "./public/haze.js";
+import { noAir, noAircraft, noRates, noWeather, rainNext6h } from "./public/no-reading.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(__dirname, "public");
@@ -268,15 +269,6 @@ const JURISDICTIONS = [
       ],
     ],
   },
-];
-
-const AIRPORT_FALLBACK_ROUTES = [
-  { callsign: "AK5202", origin: "Kuala Lumpur", type: "arrival", etaMinutes: 19, distanceKm: 62, altitudeM: 3100 },
-  { callsign: "MH2522", origin: "Kuala Lumpur", type: "arrival", etaMinutes: 33, distanceKm: 88, altitudeM: 4200 },
-  { callsign: "FY5354", origin: "Kuala Lumpur", type: "arrival", etaMinutes: 47, distanceKm: 111, altitudeM: 5100 },
-  { callsign: "OD1602", origin: "Johor Bahru", type: "arrival", etaMinutes: 56, distanceKm: 124, altitudeM: 6200 },
-  { callsign: "AK5433", destination: "Kuala Lumpur", type: "departure", etaMinutes: 8, distanceKm: 18, altitudeM: 1800 },
-  { callsign: "MH2804", destination: "Sibu", type: "departure", etaMinutes: 14, distanceKm: 29, altitudeM: 2600 },
 ];
 
 const NEWS_FEEDS = [
@@ -1014,6 +1006,14 @@ function parseMppNightMarkets(html) {
   );
 }
 
+// MPP's site answers nobody outside Malaysia often enough to rely on. Its zones and
+// schedules are set for the year, so the last complete capture stands in, under
+// status "retained" and its own date. Things that expire (tenders, inspections) do not.
+async function retained(name) {
+  try { return JSON.parse(await fs.readFile(path.join(__dirname, "data", "retained", `${name}.json`), "utf8")); }
+  catch { return null; }
+}
+
 async function loadMppServiceLedger() {
   return cached("mpp-service-ledger", 6 * 60 * 60 * 1000, async () => {
     // Charter and tender pages are re-issued yearly under new ids; find the
@@ -1036,7 +1036,7 @@ async function loadMppServiceLedger() {
       const r = results[i];
       ledger[k] = r.status === "fulfilled" ? { ...(Array.isArray(r.value) ? { items: r.value } : r.value), url: url(k) } : { status: "unavailable", url: url(k) };
     });
-    if (keys.every((k) => ledger[k].status === "unavailable")) ledger.status = "unavailable";
+    if (keys.every((k) => ledger[k].status === "unavailable")) return (await retained("mpp-service")) || { ...ledger, status: "unavailable" };
     return ledger;
   }).catch(() => ({ status: "unavailable", updatedAt: nowIso(), source: "mpp.sarawak.gov.my" }));
 }
@@ -1294,39 +1294,6 @@ function buildMapLayers() {
   ];
 }
 
-function buildWeatherFallback() {
-  return {
-    status: "fallback",
-    updatedAt: nowIso(),
-    current: {
-      temperatureC: 30.8,
-      apparentTemperatureC: 36.1,
-      humidity: 74,
-      windKph: 12.2,
-      precipitationMm: 0.8,
-      cloudCover: 64,
-      weatherLabel: "Heat with convective rain risk",
-      pressureHpa: 1008.4,
-    },
-    nextHours: [
-      { time: "13:00", precipitationMm: 0.6, rainChance: 38, temperatureC: 31.1 },
-      { time: "14:00", precipitationMm: 0.8, rainChance: 44, temperatureC: 31.4 },
-      { time: "15:00", precipitationMm: 1.3, rainChance: 56, temperatureC: 30.7 },
-      { time: "16:00", precipitationMm: 2.4, rainChance: 61, temperatureC: 29.6 },
-      { time: "17:00", precipitationMm: 2.1, rainChance: 58, temperatureC: 28.9 },
-      { time: "18:00", precipitationMm: 0.9, rainChance: 40, temperatureC: 28.2 },
-    ],
-    daily: {
-      maxC: 32.2,
-      minC: 24.7,
-      rainTotalMm: 11.5,
-      uvIndexMax: 9.4,
-      sunrise: "06:24",
-      sunset: "18:35",
-    },
-    history: [30.1, 30.5, 30.8, 31.2, 31.5, 31.1, 30.7, 30.2, 29.8, 29.5, 29.2, 28.9, 28.5, 28.2, 27.8, 27.5, 27.2, 26.9, 26.5, 26.2, 25.8, 25.5, 25.2, 24.8],
-  };
-}
 
 async function loadWeather() {
   const url = new URL("https://api.open-meteo.com/v1/forecast");
@@ -1415,8 +1382,7 @@ async function loadWeather() {
     need(Array.isArray(daily.sunrise) && typeof daily.sunrise[dIdx] === "string", "daily.sunrise[today]");
     need(Array.isArray(daily.sunset) && typeof daily.sunset[dIdx] === "string", "daily.sunset[today]");
     if (missing.length > 0) {
-      const fb = buildWeatherFallback();
-      return { ...fb, status: "degraded", degradedFields: missing };
+      return { ...noWeather("degraded"), degradedFields: missing };
     }
 
     // True trailing 24 hours of observed hourly temperatures (for the sparkline).
@@ -1456,33 +1422,10 @@ async function loadWeather() {
       history,
     };
   } catch {
-    return buildWeatherFallback();
+    return noWeather();
   }
 }
 
-function buildAirFallback() {
-  return {
-    status: "fallback",
-    updatedAt: nowIso(),
-    current: {
-      aqi: 78,
-      band: aqiBand(78),
-      pm25: 24.4,
-      pm10: 41.1,
-      ozone: 71,
-      no2: 12.0,
-    },
-    nextHours: [
-      { time: "13:00", aqi: 74, pm25: 23.1 },
-      { time: "14:00", aqi: 76, pm25: 24.0 },
-      { time: "15:00", aqi: 79, pm25: 24.8 },
-      { time: "16:00", aqi: 82, pm25: 25.6 },
-      { time: "17:00", aqi: 77, pm25: 23.9 },
-      { time: "18:00", aqi: 71, pm25: 21.7 },
-    ],
-    history: [68, 70, 72, 75, 78, 80, 82, 85, 88, 85, 82, 79, 76, 73, 70, 67, 65, 63, 62, 65, 68, 70, 72, 75],
-  };
-}
 
 async function loadAirQuality() {
   const url = new URL("https://air-quality-api.open-meteo.com/v1/air-quality");
@@ -1530,8 +1473,7 @@ async function loadAirQuality() {
     need(nextWin(hourly.pm2_5), "hourly.pm2_5[now+6]");
     need(pastWin(hourly.us_aqi), "hourly.us_aqi[past24]");
     if (missing.length > 0) {
-      const fb = buildAirFallback();
-      return { ...fb, status: "degraded", degradedFields: missing };
+      return { ...noAir("degraded"), degradedFields: missing };
     }
 
     const aqi = Math.round(current.us_aqi);
@@ -1558,7 +1500,7 @@ async function loadAirQuality() {
       history,
     };
   } catch {
-    return buildAirFallback();
+    return noAir();
   }
 }
 
@@ -1656,42 +1598,6 @@ function classifyAircraft(lat, lon, heading, verticalRate, altitudeM) {
   return "holding";
 }
 
-function buildAirportFallback() {
-  const liveFlights = AIRPORT_FALLBACK_ROUTES.map((route, index) => ({
-    id: `fallback-${index}`,
-    callsign: route.callsign,
-    originCountry: "Malaysia",
-    type: route.type,
-    altitudeM: route.altitudeM,
-    speedKph: route.type === "arrival" ? 360 : 310,
-    distanceKm: route.distanceKm,
-    latitude:
-      route.type === "arrival"
-        ? SITE.airport.lat + 0.13 - index * 0.012
-        : SITE.airport.lat - 0.03 - index * 0.01,
-    longitude:
-      route.type === "arrival"
-        ? SITE.airport.lon - 0.14 + index * 0.02
-        : SITE.airport.lon + 0.04 + index * 0.012,
-    trackDeg: route.type === "arrival" ? 112 : 294,
-    etaMinutes: route.etaMinutes,
-    label: route.type === "arrival" ? route.origin : route.destination,
-  }));
-
-  return {
-    status: "fallback",
-    updatedAt: nowIso(),
-    liveFlights,
-    movements: {
-      totalTracked: liveFlights.length,
-      arrivals: liveFlights.filter((flight) => flight.type === "arrival").length,
-      departures: liveFlights.filter((flight) => flight.type === "departure").length,
-      arrivals24h: 42,
-      departures24h: 39,
-    },
-  };
-}
-
 async function loadAirport() {
   const liveUrl = new URL("https://opensky-network.org/api/states/all");
   liveUrl.searchParams.set("lamin", "1.28");
@@ -1737,22 +1643,19 @@ async function loadAirport() {
       .sort((left, right) => left.distanceKm - right.distanceKm)
       .slice(0, 14);
 
-    const activeFlights = liveFlights.length > 0 ? liveFlights : buildAirportFallback().liveFlights;
-
+    // An empty sky is a real answer: live, and zero.
     return {
-      status: liveFlights.length > 0 ? "live" : "fallback",
+      status: "live",
       updatedAt: nowIso(),
-      liveFlights: activeFlights,
+      liveFlights,
       movements: {
-        totalTracked: activeFlights.length,
-        arrivals: activeFlights.filter((flight) => flight.type === "arrival").length,
-        departures: activeFlights.filter((flight) => flight.type === "departure").length,
-        arrivals24h: activeFlights.filter((flight) => flight.type === "arrival").length * 7 || 42,
-        departures24h: activeFlights.filter((flight) => flight.type === "departure").length * 8 || 39,
+        totalTracked: liveFlights.length,
+        arrivals: liveFlights.filter((flight) => flight.type === "arrival").length,
+        departures: liveFlights.filter((flight) => flight.type === "departure").length,
       },
     };
   } catch {
-    return buildAirportFallback();
+    return noAircraft();
   }
 }
 
@@ -2770,6 +2673,15 @@ function overpassToLineFeatures(elements, classifyTags) {
 
 async function loadOsmDrainage() {
   return cached("osm-drainage", 24 * 60 * 60 * 1000, async () => {
+    // Rivers do not move between bakes. Reuse the published extract for 90 days
+    // instead of asking a shared public server (it refused us) six times a day.
+    const stored = await fs.readFile(path.join(__dirname, "public", "api", "layers", "drainage.json"), "utf8").then(JSON.parse).catch(() => null);
+    const storedAge = (Date.now() - Date.parse(stored?.meta?.fetchedAt)) / 86400000;
+    const reuse = () => {
+      osmStatus.drainage = { state: "stored", lastSuccess: stored.meta.fetchedAt, featureCount: stored.features.length, endpoint: stored.meta.endpoint || null, error: null };
+      return stored;
+    };
+    if (stored?.features?.length && storedAge >= 0 && storedAge < 90) return reuse();
     const { south, west, north, east } = OVERPASS_BBOX;
     const query = `[out:json][timeout:50];
       (
@@ -2803,6 +2715,7 @@ async function loadOsmDrainage() {
         features,
       };
     } catch (error) {
+      if (stored?.features?.length) return reuse(); // old lines, honestly dated, beat none
       osmStatus.drainage = {
         state: "offline",
         lastSuccess: osmStatus.drainage.lastSuccess,
@@ -3023,7 +2936,7 @@ function getOsmStatusSnapshot() {
     drainage: osmStatus.drainage,
     transit: osmStatus.transit,
     overallStatus:
-      osmStatus.drainage.state === "live" || osmStatus.transit.state === "live"
+      ["live", "stored"].includes(osmStatus.drainage.state) || osmStatus.transit.state === "live"
         ? "live"
         : osmStatus.drainage.state === "cold" && osmStatus.transit.state === "cold"
           ? "on-demand"
@@ -3254,7 +3167,7 @@ function buildMapScene(jurisdictions, padawanZoning, infobanjir) {
 }
 
 function buildSummary(weather, air, airport, jurisdictions, news, padawanZoning, trends, infobanjir, apims, nrebApi) {
-  const rain6h = round(weather.nextHours.reduce((sum, hour) => sum + hour.precipitationMm, 0), 1);
+  const rain6h = rainNext6h(weather);
   const padawan = jurisdictions.items.find((item) => item.id === "mpp");
   const conditions = [];
 
@@ -3264,7 +3177,6 @@ function buildSummary(weather, air, airport, jurisdictions, news, padawanZoning,
   const groundAqi = haze?.tier === "official" ? haze.api : null;
   const effectiveAqi = haze?.api ?? air.current.aqi;
   if (effectiveAqi >= 75) conditions.push("air-quality watch");
-  if (airport.movements.totalTracked >= 6) conditions.push("airport spillover");
   const elevated = recentRiverReadings(infobanjir).filter(s => s.band !== "normal");
   if (elevated.length) conditions.push("elevated gauges");
 
@@ -3302,19 +3214,27 @@ function buildSummary(weather, air, airport, jurisdictions, news, padawanZoning,
   return {
     posture,
     headline: headlineMap[posture],
-    detail: `Heat index ${weather.current.apparentTemperatureC}°C · ${groundAqi != null ? `API ${effectiveAqi} (${haze.source})` : `AQI ${effectiveAqi} (model)`} · ${rain6h}mm rain/6h · ${airport.movements.totalTracked} aircraft · ${infobanjir?.liveCount ?? 0}/${infobanjir?.stationCount ?? 6} hydro stations · ${news.counts?.total ?? news.items.length} headlines across ${(news.languageLanes ?? []).filter(l => l.count > 0).length} languages`,
+    // Only what was actually read: a feed that failed leaves the sentence.
+    detail: [
+      weather.current.apparentTemperatureC != null ? `Heat index ${weather.current.apparentTemperatureC}°C` : null,
+      effectiveAqi != null ? (groundAqi != null ? `API ${effectiveAqi} (${haze.source})` : `AQI ${effectiveAqi} (model)`) : null,
+      rain6h != null ? `${rain6h} mm rain in 6 h` : null,
+      airport.status === "live" ? `${airport.movements.totalTracked} aircraft` : null,
+      infobanjir?.liveCount ? `${infobanjir.liveCount}/${infobanjir.stationCount} river gauges` : null,
+      `${news.counts?.total ?? news.items.length} headlines`,
+    ].filter(Boolean).join(" · "),
   };
 }
 
-function buildMetricCards(weather, air, airport, jurisdictions, news, padawanZoning, trends, metWarnings, nrebApi) {
+function buildMetricCards(weather, air, airport, jurisdictions, news, padawanZoning, trends, metWarnings, nrebApi, regionalFires) {
   const warnings = warningHealth(metWarnings);
-  const rain6h = round(weather.nextHours.reduce((sum, hour) => sum + hour.precipitationMm, 0), 1);
+  const rain6h = rainNext6h(weather);
   const padawan = jurisdictions.items.find((item) => item.id === "mpp");
   const totalKnownProperties = jurisdictions.items.reduce((sum, item) => sum + (item.properties ?? 0), 0);
   const totalKnownPopulation = jurisdictions.items.reduce((sum, item) => sum + (item.population ?? 0), 0);
 
   return [
-    { id: "heat", label: "Heat index", value: weather.current.apparentTemperatureC, unit: "C", tone: weather.current.apparentTemperatureC >= 35 ? "warn" : "neutral", history: weather.history, context: weather.current.weatherLabel },
+    { id: "heat", label: "Heat index", value: weather.current.apparentTemperatureC, unit: "C", tone: weather.current.apparentTemperatureC >= 35 ? "warn" : "neutral", history: weather.history, context: weather.current.weatherLabel ?? "No reading received" },
     { id: "aqi", label: "AQI", value: air.current.aqi, unit: "", tone: air.current.band.tone, history: air.history, context: air.current.band.label },
     ...(nrebApi?.status === "ready" && nrebApi.kuching ? [{
       // NREB's Kuching reading outranks modeled AQI — the state's own gauge.
@@ -3325,9 +3245,10 @@ function buildMetricCards(weather, air, airport, jurisdictions, news, padawanZon
       tone: nrebApi.kuching.tone,
       context: `NREB official · ${nrebApi.kuching.band}${nrebApi.takenAt ? ` · ${nrebApi.takenAt}` : ""}`,
     }] : []),
-    { id: "rain6h", label: "Rain next 6h", value: rain6h, unit: "mm", tone: rain6h >= 6 ? "warn" : "neutral", context: `${weather.daily.rainTotalMm} mm expected today` },
-    { id: "airport", label: "KCH tracked", value: airport.movements.totalTracked, unit: "ac", tone: airport.movements.totalTracked >= 6 ? "warn" : "neutral", context: `${airport.movements.arrivals} arrivals / ${airport.movements.departures} departures` },
-    { id: "pm25", label: "PM2.5", value: air.current.pm25, unit: "µg/m³", tone: air.current.pm25 > 25 ? "warn" : "neutral", context: `NO₂ ${air.current.no2} µg/m³` },
+    { id: "rain6h", label: "Rain next 6h", value: rain6h, unit: "mm", tone: rain6h >= 6 ? "warn" : "neutral", context: weather.daily.rainTotalMm != null ? `${weather.daily.rainTotalMm} mm expected today` : "No forecast received" },
+    { id: "airport", label: "KCH tracked", value: airport.movements.totalTracked, unit: "ac", tone: "neutral", context: airport.status === "live" ? `${airport.movements.arrivals} arrivals / ${airport.movements.departures} departures` : "Aircraft feed unavailable" },
+    { id: "fires", label: "Fires, Sarawak 24h", value: regionalFires?.status === "live" ? regionalFires.sarawak : null, unit: "", tone: "neutral", context: regionalFires?.status === "live" ? `Kalimantan ${regionalFires.kalimantan} · satellite detections` : "Satellite feed unavailable" },
+    { id: "pm25", label: "PM2.5", value: air.current.pm25, unit: "µg/m³", tone: air.current.pm25 > 25 ? "warn" : "neutral", context: air.current.no2 != null ? `NO₂ ${air.current.no2} µg/m³` : "No reading received" },
     { id: "wards", label: "MPP wards", value: padawanZoning.wardCount, unit: "", tone: padawanZoning.status === "live" ? "focus" : "neutral", context: padawanZoning.status === "live" ? "official zoning map" : "reference fallback" },
     { id: "area", label: "3-council area", value: jurisdictions.totalAreaKm2, unit: "km²", tone: "neutral", context: "DBKU + MBKS + MPP" },
     { id: "padawan-share", label: "Padawan share", value: padawan?.areaSharePct ?? 0, unit: "%", tone: "focus", context: `${padawan?.areaKm2 ?? 0} km² of land` },
@@ -3351,7 +3272,7 @@ function withI18n(item, ms, zh) {
 }
 
 function buildOperations({ weather, air, airport, news, jurisdictions, padawanZoning, trends, fires, quakes, govStats, infobanjir, apims, metWarnings, forecast, floodMatrix, mppService, tide, nrebApi }) {
-  const rain6h = round(weather.nextHours.reduce((sum, hour) => sum + hour.precipitationMm, 0), 1);
+  const rain6h = rainNext6h(weather);
   const padawan = jurisdictions.items.find((item) => item.id === "mpp");
   const sarawakStats = govStats.sarawak;
   const openDosmStats = govStats.dosm;
@@ -3418,7 +3339,8 @@ function buildOperations({ weather, air, airport, news, jurisdictions, padawanZo
 
   // Client-charter directive — MPP's own published quarterly score. Names the
   // weakest pledge below 95% so the Secretary sees the gap before a councillor does.
-  const charterGap = mppService?.charter?.weakest?.[0];
+  // A stored capture informs the ledger; it does not create today's tasks.
+  const charterGap = mppService?.status === "live" ? mppService.charter?.weakest?.[0] : null;
   if (charterGap) {
     const pledge = `${charterGap.pledge.replace(/\.\s*$/, "").slice(0, 140)}${charterGap.pledge.length > 140 ? "…" : ""}`;
     const q = mppService.charter.latestQuarter, upd = mppService.charter.updated || "n/a";
@@ -3880,38 +3802,17 @@ function buildFloodZones() {
   };
 }
 
+const FX = [["USD", 4, "US Dollar"], ["SGD", 4, "Singapore Dollar"], ["THB", 2, "Thai Baht"], ["IDR", 0, "Indonesian Rupiah"],
+  ["CNY", 4, "Chinese Yuan"], ["JPY", 2, "Japanese Yen"], ["GBP", 4, "British Pound"], ["EUR", 4, "Euro"]];
 async function loadExchangeRates() {
   return cached("exchange-rates", 30 * 60 * 1000, async () => {
     try {
       const p = await fetchJson("https://open.er-api.com/v6/latest/MYR", 8000);
-      const rates = p.rates ?? {};
-      return {
-        status: "live", updatedAt: nowIso(), base: "MYR",
-        pairs: [
-          { code: "USD", rate: Math.round((rates.USD ?? 0.2174) * 10000) / 10000, label: "US Dollar" },
-          { code: "SGD", rate: Math.round((rates.SGD ?? 0.2891) * 10000) / 10000, label: "Singapore Dollar" },
-          { code: "THB", rate: Math.round((rates.THB ?? 7.42) * 100) / 100, label: "Thai Baht" },
-          { code: "IDR", rate: Math.round(rates.IDR ?? 3380), label: "Indonesian Rupiah" },
-          { code: "CNY", rate: Math.round((rates.CNY ?? 1.58) * 10000) / 10000, label: "Chinese Yuan" },
-          { code: "JPY", rate: Math.round((rates.JPY ?? 32.8) * 100) / 100, label: "Japanese Yen" },
-          { code: "GBP", rate: Math.round((rates.GBP ?? 0.172) * 10000) / 10000, label: "British Pound" },
-          { code: "EUR", rate: Math.round((rates.EUR ?? 0.199) * 10000) / 10000, label: "Euro" },
-        ],
-      };
+      // A currency the service did not return is left out, not guessed.
+      const pairs = FX.filter(([code]) => Number.isFinite(p.rates?.[code])).map(([code, digits, label]) => ({ code, rate: round(p.rates[code], digits), label }));
+      return pairs.length ? { status: "live", updatedAt: nowIso(), base: "MYR", pairs } : noRates();
     } catch {
-      return {
-        status: "fallback", updatedAt: nowIso(), base: "MYR",
-        pairs: [
-          { code: "USD", rate: 0.2174, label: "US Dollar" },
-          { code: "SGD", rate: 0.2891, label: "Singapore Dollar" },
-          { code: "THB", rate: 7.42, label: "Thai Baht" },
-          { code: "IDR", rate: 3380, label: "Indonesian Rupiah" },
-          { code: "CNY", rate: 1.58, label: "Chinese Yuan" },
-          { code: "JPY", rate: 32.8, label: "Japanese Yen" },
-          { code: "GBP", rate: 0.172, label: "British Pound" },
-          { code: "EUR", rate: 0.199, label: "Euro" },
-        ],
-      };
+      return noRates();
     }
   });
 }
@@ -4315,7 +4216,8 @@ async function loadMppCoverage() {
     ]);
     const pick = (r, id) => (r.status === "fulfilled" && r.value.length ? { status: "live", url: page(id), items: r.value } : { status: "unavailable", url: page(id), items: [] });
     const out = { updatedAt: nowIso(), drain: pick(drain, 258), trees: pick(trees, 257), refuse: pick(refuse, 245) };
-    out.status = [out.drain, out.trees, out.refuse].some((x) => x.status === "live") ? "live" : "unavailable";
+    if (![out.drain, out.trees, out.refuse].some((x) => x.status === "live")) return (await retained("mpp-coverage")) || { ...out, status: "unavailable" };
+    out.status = "live";
     out.note = "Zones are MPP's own, not ward-aligned. Names only; contact numbers withheld — call MPP 082-615566 or use Talikhidmat.";
     return out;
   }).catch(() => ({ status: "unavailable", updatedAt: nowIso() }));
@@ -4541,7 +4443,7 @@ async function buildDashboard() {
     site: SITE,
     timeSignal: buildTimeSignal(),
     summary,
-    metrics: buildMetricCards(weather, air, airport, jurisdictions, news, padawanZoning, trends, metWarnings, nrebApi),
+    metrics: buildMetricCards(weather, air, airport, jurisdictions, news, padawanZoning, trends, metWarnings, nrebApi, regionalFires),
     jurisdictions,
     mapScene,
     mapLayers,
@@ -4686,20 +4588,21 @@ async function buildDashboard() {
       sourceRecord("mpp-announcements", "MPP Announcement List", news.status, "Official MPP announcement lane.", "https://mpp.sarawak.gov.my/web/subpage/announcement_list/", generatedAt),
       sourceRecord("ihydro-intake", "DID iHYDRO · Batu Kitang intake reach + Intelligent Gauges", waterSupply.status === "live" ? "official" : "offline", "7-day river level at the Batu Kitang intake reach with DID thresholds; Kuching urban flash-flood gauges. Sarawak Water notices are not machine-readable.", waterSupply.intake?.url || IHYDRO_BASE, waterSupply.updatedAt || generatedAt),
       sourceRecord("rain-regime", "Rain regime (JMA + MetMalaysia + Open-Meteo)", rainRegime.status === "live" ? "live" : "offline", "Rule-based monsoon / tropical system / local convection label with its evidence. Not an official MetMalaysia classification.", "https://www.jma.go.jp/bosai/map.html#contents=typhoon", rainRegime.updatedAt || generatedAt),
-      sourceRecord("mpp-coverage", "MPP maintenance zones + refuse schedule", mppCoverage.status === "live" ? "official" : "offline", "Who covers which area: drains/grass, trees and Trienekens refuse zones from MPP's pages. Names only.", "https://mpp.sarawak.gov.my/web/subpage/webpage_view/258", mppCoverage.updatedAt || generatedAt),
+      sourceRecord("mpp-coverage", "MPP maintenance zones + refuse schedule", mppCoverage.status === "live" ? "official" : mppCoverage.status === "retained" ? "reference" : "offline", mppCoverage.status === "retained" ? `MPP's own zone list, captured ${String(mppCoverage.updatedAt).slice(0, 10)}. The site did not answer this time.` : "Who covers which area: drains/grass, trees and Trienekens refuse zones from MPP's pages. Names only.", "https://mpp.sarawak.gov.my/web/subpage/webpage_view/258", mppCoverage.updatedAt || generatedAt),
       sourceRecord("firms-borneo", "NASA FIRMS · Borneo fire detections (24 h)", regionalFires.status === "live" ? "live" : "offline", `VIIRS NOAA-20, nominal/high confidence: Kalimantan ${regionalFires.kalimantan ?? "—"}, Sarawak ${regionalFires.sarawak ?? "—"}. Keyless regional file.`, "https://firms.modaps.eosdis.nasa.gov/map/", regionalFires.updatedAt || generatedAt),
       sourceRecord("tide", "Tide + surge · Sarawak River mouth (model)", tide.status === "live" ? "live" : "offline", "Open-Meteo marine sea level, offshore Santubong. A model grid point, not the JUPEM tide gauge.", "https://open-meteo.com/en/docs/marine-weather-api", tide.updatedAt || generatedAt),
       sourceRecord("jkm-pps", "JKM InfoBencana · open relief centres", reliefCentres.status === "live" ? "official" : "offline", `Open PPS in Greater Kuching districts: ${reliefCentres.items?.length ?? "—"} (Sarawak-wide: ${reliefCentres.sarawakOpen ?? "—"}).`, reliefCentres.url, reliefCentres.updatedAt || generatedAt),
-      sourceRecord("mpp-service-ledger", "MPP Client Charter + service lists", mppService.status, "Quarterly charter achievement, active tenders (count/dates only; titles are images), Grade-A food premises, refuse zones, parks, night markets.", mppService.charter?.url || "https://mpp.sarawak.gov.my/", mppService.updatedAt || generatedAt),
+      sourceRecord("mpp-service-ledger", "MPP Client Charter + service lists", mppService.status === "retained" ? "reference" : mppService.status, "Quarterly charter achievement, active tenders (count/dates only; titles are images), Grade-A food premises, refuse zones, parks, night markets.", mppService.charter?.url || "https://mpp.sarawak.gov.my/", mppService.updatedAt || generatedAt),
       sourceRecord("dbku-news", "DBKU News Release", news.status, "Official DBKU news release lane.", "https://dbku.sarawak.gov.my/modules/web/pages.php?mod=news&menu_id=0&sub_id=266", generatedAt),
-      sourceRecord(
+      // Without a key this feed has nothing to add: "firms-borneo" below is the same satellites, keyless.
+      ...(firmsRequestUrl() ? [sourceRecord(
         "nasa-firms",
         "NASA FIRMS",
         fires.status,
         "Satellite thermal detection for active fires and hotspots in the Malaysia region.",
         "https://firms.modaps.eosdis.nasa.gov",
         generatedAt,
-      ),
+      )] : []),
       sourceRecord(
         "usgs-quakes",
         "USGS Earthquakes",
@@ -4740,7 +4643,8 @@ async function buildDashboard() {
         floodAction.sourceUrl || "https://ihydro.sarawak.gov.my/",
         floodAction.updatedAt || generatedAt,
       ),
-      sourceRecord(
+      // Needs an AQICN token. Until there is one, NREB is the official air source.
+      ...(apims.tokenMode === "configured" ? [sourceRecord(
         "doe-apims",
         "DOE JAS APIMS — eqms.doe.gov.my",
         apims.status,
@@ -4749,7 +4653,7 @@ async function buildDashboard() {
           : apims.summary,
         apims.sourceUrl || "https://eqms.doe.gov.my/APIMS/main",
         apims.updatedAt || generatedAt,
-      ),
+      )] : []),
       sourceRecord(
         "sarawak-ckan-deep",
         "Sarawak CKAN — deep harvest",
@@ -4762,7 +4666,7 @@ async function buildDashboard() {
         "osm-overpass",
         "OpenStreetMap Overpass — drainage, roads, landuse",
         getOsmStatusSnapshot().overallStatus,
-        `Drainage: ${osmStatus.drainage.state} (${osmStatus.drainage.featureCount}). Roads: ${osmStatus.transit.state} (${osmStatus.transit.featureCount}). Landuse: ${osmStatus.landuse.state} (${osmStatus.landuse.featureCount}). On-demand via /api/layers/{drainage|transit|land_use}.`,
+        `Rivers and drains: ${osmStatus.drainage.featureCount} lines${osmStatus.drainage.lastSuccess ? `, retrieved ${osmStatus.drainage.lastSuccess.slice(0, 10)}` : ", unavailable"}. Roads and land use load with the map layers.`,
         "https://overpass-api.de",
         osmStatus.drainage.lastSuccess || osmStatus.transit.lastSuccess || osmStatus.landuse.lastSuccess || generatedAt,
       ),

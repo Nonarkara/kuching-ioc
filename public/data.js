@@ -82,14 +82,6 @@ export const MAP_WATCHPOINTS = [
   "Batu Kawa","Penrissen","Kota Padawan","Siburan","KCH Airport",
 ];
 
-export const AIRPORT_FALLBACK_ROUTES = [
-  { callsign: "AK5202", origin: "Kuala Lumpur", type: "arrival", etaMinutes: 19, distanceKm: 62, altitudeM: 3100 },
-  { callsign: "MH2522", origin: "Kuala Lumpur", type: "arrival", etaMinutes: 33, distanceKm: 88, altitudeM: 4200 },
-  { callsign: "FY5354", origin: "Kuala Lumpur", type: "arrival", etaMinutes: 47, distanceKm: 111, altitudeM: 5100 },
-  { callsign: "OD1602", origin: "Johor Bahru", type: "arrival", etaMinutes: 56, distanceKm: 124, altitudeM: 6200 },
-  { callsign: "AK5433", destination: "Kuala Lumpur", type: "departure", etaMinutes: 8, distanceKm: 18, altitudeM: 1800 },
-  { callsign: "MH2804", destination: "Sibu", type: "departure", etaMinutes: 14, distanceKm: 29, altitudeM: 2600 },
-];
 
 export const FALLBACK_NEWS = [
   { title: "MBKS rodding works clear Jalan Pecky drains while securing funds for full upgrade", source: "MBKS / DayakDaily", publishedAt: "2026-03-27T00:00:00.000Z", lane: "Drainage", isOfficial: true, language: "en", languageBadge: "OFF" },
@@ -102,61 +94,9 @@ export const FALLBACK_NEWS = [
   { title: "Tourism arrivals to Kuching up 12% in Q1 compared to last year", source: "Bernama", publishedAt: "2026-04-01T00:00:00.000Z", lane: "Tourism", isOfficial: false, language: "en", languageBadge: "EN" },
 ];
 
-export const FALLBACK_TRENDS = [
-  { id: "sarawak-day", title: "Sarawak Day 2026", trafficLabel: "200K+", trafficValue: 200000, locality: { label: "Local", tone: "focus", score: 2 } },
-  { id: "ringgit-usd", title: "Ringgit USD", trafficLabel: "100K+", trafficValue: 100000, locality: { label: "Malaysia", tone: "neutral", score: 1 } },
-  { id: "kuching-flood", title: "Kuching flood warning", trafficLabel: "50K+", trafficValue: 50000, locality: { label: "Local", tone: "focus", score: 2 } },
-  { id: "borneo-haze", title: "Borneo haze index", trafficLabel: "20K+", trafficValue: 20000, locality: { label: "Local", tone: "focus", score: 2 } },
-  { id: "malaysia-budget", title: "Malaysia Budget 2027", trafficLabel: "200K+", trafficValue: 200000, locality: { label: "Malaysia", tone: "neutral", score: 1 } },
-  { id: "epl-results", title: "EPL Results", trafficLabel: "500K+", trafficValue: 500000, locality: { label: "Global", tone: "muted", score: 0 } },
-];
 
-export const ECONOMY_FALLBACK = {
-  status: "fallback",
-  base: "MYR",
-  pairs: [
-    { code: "USD", rate: 0.2174, label: "US Dollar" },
-    { code: "SGD", rate: 0.2891, label: "Singapore Dollar" },
-    { code: "GBP", rate: 0.1720, label: "British Pound" },
-    { code: "EUR", rate: 0.1990, label: "Euro" },
-    { code: "CNY", rate: 1.5800, label: "Chinese Yuan" },
-    { code: "THB", rate: 7.4200, label: "Thai Baht" },
-    { code: "IDR", rate: 3380,   label: "Indonesian Rupiah" },
-    { code: "JPY", rate: 32.80,  label: "Japanese Yen" },
-  ],
-  macro: {
-    gdpGrowthPct: 4.4,
-    sarawakGdpBnMyr: 138.2,
-    cpiInflationPct: 1.8,
-    unemploymentPct: 3.3,
-  },
-};
 
-export const WEATHER_FALLBACK = {
-  status: "fallback",
-  current: { temperatureC: 30.8, apparentTemperatureC: 36.1, humidity: 74, windKph: 12.2, precipitationMm: 0.8, cloudCover: 64, weatherLabel: "Heat with convective rain risk", pressureHpa: 1008.4 },
-  nextHours: [
-    { time: "13:00", precipitationMm: 0.6, rainChance: 38, temperatureC: 31.1 },
-    { time: "14:00", precipitationMm: 0.8, rainChance: 44, temperatureC: 31.4 },
-    { time: "15:00", precipitationMm: 1.3, rainChance: 56, temperatureC: 30.7 },
-    { time: "16:00", precipitationMm: 2.4, rainChance: 61, temperatureC: 29.6 },
-    { time: "17:00", precipitationMm: 2.1, rainChance: 58, temperatureC: 28.9 },
-    { time: "18:00", precipitationMm: 0.9, rainChance: 40, temperatureC: 28.2 },
-  ],
-  daily: { maxC: 32.2, minC: 24.7, rainTotalMm: 11.5, uvIndexMax: 9.4, sunrise: "06:24", sunset: "18:35" },
-  history: [30.1,30.5,30.8,31.2,31.5,31.1,30.7,30.2,29.8,29.5,29.2,28.9,28.5,28.2,27.8,27.5,27.2,26.9,26.5,26.2,25.8,25.5,25.2,24.8],
-};
 
-export const AIR_FALLBACK = {
-  status: "fallback",
-  current: { aqi: 78, pm25: 24.4, pm10: 41.1, ozone: 71, no2: 12.0 },
-  nextHours: [
-    { time: "13:00", aqi: 74, pm25: 23.1 }, { time: "14:00", aqi: 76, pm25: 24.0 },
-    { time: "15:00", aqi: 79, pm25: 24.8 }, { time: "16:00", aqi: 82, pm25: 25.6 },
-    { time: "17:00", aqi: 77, pm25: 23.9 }, { time: "18:00", aqi: 71, pm25: 21.7 },
-  ],
-  history: [68,70,72,75,78,80,82,85,88,85,82,79,76,73,70,67,65,63,62,65,68,70,72,75],
-};
 
 // Kuching city demographics (trusted sources: Department of Statistics Malaysia, local council data)
 export const CITY_DEMOGRAPHICS = {
@@ -485,7 +425,7 @@ export const TRANSLATIONS = {
     newsSaying: "What people are saying", newsDigestSub: "headlines & language lanes", groundPulse: "Ground pulse", groundPulseSub: "what the field is reporting",
     citizenReportsSub: "field reports & work orders", environmentSub: "weather, air & ground signals", officialDataPulse: "Official data pulse", officialDataPulseSub: "agency updates & provenance", moreDetail: "More detail · councillors, stations, flights",
     posture_stable: "Calm", "posture_steady-watch": "Keep watching", posture_watch: "Stay alert", posture_stretched: "Under pressure",
-    m_rain6h: "Rain next 6h", "m_flood-watch": "Flood watch", m_aqi: "AQI", m_pm25: "PM2.5", m_heat: "Heat index", m_airport: "KCH tracked",
+    m_rain6h: "Rain next 6h", "m_flood-watch": "Flood watch", m_aqi: "AQI", m_pm25: "PM2.5", m_heat: "Heat index", m_airport: "KCH tracked", m_fires: "Fires, Sarawak 24h",
     trayOutlook: "Outlook · 14 days", trayGrowth: "Growth vs drains", trayLocalities: "525 localities", trayEconomy: "Economy · pulse", traySources: "Sources",
     trayResearch: "Research", researchKicker: "Blueprint", researchTitle: "How this board is built",
     researchBuilt: "built {at}", researchSourcesLive: "feeds answering", researchCopyRecord: "Copy evidence record", researchCopied: "Copied", researchCopyFailed: "Copy blocked",
@@ -611,7 +551,7 @@ export const TRANSLATIONS = {
     newsSaying: "Apa kata orang ramai", newsDigestSub: "tajuk berita & lorong bahasa", groundPulse: "Denyut lapangan", groundPulseSub: "apa yang dilaporkan di lapangan",
     citizenReportsSub: "laporan lapangan & arahan kerja", environmentSub: "cuaca, udara & isyarat tanah", officialDataPulse: "Denyut data rasmi", officialDataPulseSub: "kemas kini agensi & sumber", moreDetail: "Butiran lanjut · ahli majlis, stesen, penerbangan",
     posture_stable: "Tenang", "posture_steady-watch": "Terus pantau", posture_watch: "Berjaga-jaga", posture_stretched: "Di bawah tekanan",
-    m_rain6h: "Hujan 6 jam", "m_flood-watch": "Pantauan banjir", m_aqi: "IKU", m_pm25: "PM2.5", m_heat: "Indeks haba", m_airport: "Dijejak KCH",
+    m_rain6h: "Hujan 6 jam", "m_flood-watch": "Pantauan banjir", m_aqi: "IKU", m_pm25: "PM2.5", m_heat: "Indeks haba", m_airport: "Dijejak KCH", m_fires: "Kebakaran, Sarawak 24j",
     trayOutlook: "Tinjauan · 14 hari", trayGrowth: "Pertumbuhan vs longkang", trayLocalities: "525 lokaliti", trayEconomy: "Ekonomi · denyut", traySources: "Sumber",
     trayResearch: "Penyelidikan", researchKicker: "Pelancqara", researchTitle: "Bagaimana papan ini dibina",
     researchBuilt: "dibina {at}", researchSourcesLive: "suapan menjawab", researchCopyRecord: "Salin rekod bukti", researchCopied: "Disalin", researchCopyFailed: "Salin Disekat",
@@ -737,7 +677,7 @@ export const TRANSLATIONS = {
     newsSaying: "民众在说什么", newsDigestSub: "头条与语言频道", groundPulse: "基层脉搏", groundPulseSub: "现场正在报告的情况",
     citizenReportsSub: "现场报告与工单", environmentSub: "天气、空气与地面信号", officialDataPulse: "官方数据动态", officialDataPulseSub: "机构更新与数据来源", moreDetail: "更多详情 · 议员、测站、航班",
     posture_stable: "平稳", "posture_steady-watch": "持续留意", posture_watch: "保持警惕", posture_stretched: "承受压力",
-    m_rain6h: "未来6小时雨量", "m_flood-watch": "洪水监测", m_aqi: "空气质量指数", m_pm25: "PM2.5", m_heat: "体感温度", m_airport: "KCH 追踪航班",
+    m_rain6h: "未来6小时雨量", "m_flood-watch": "洪水监测", m_aqi: "空气质量指数", m_pm25: "PM2.5", m_heat: "体感温度", m_airport: "KCH 追踪航班", m_fires: "砂拉越火点 24小时",
     trayOutlook: "展望 · 14天", trayGrowth: "扩张与排水", trayLocalities: "525 个地方", trayEconomy: "经济 · 脉搏", traySources: "数据来源",
     trayResearch: "研究", researchKicker: "蓝图", researchTitle: "本面板如何构建",
     researchBuilt: "构建于 {at}", researchSourcesLive: "个馈送正常", researchCopyRecord: "复制证据记录", researchCopied: "已复制", researchCopyFailed: "复制被阻止",

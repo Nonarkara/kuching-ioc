@@ -160,7 +160,7 @@ test("client fallback loaders anchor windows the same way (audit #11b)", () => {
     "client weather must anchor nowIdx to current.time");
   assert.ok(!block.includes("slice(24,30)") && !block.includes("slice(24, 30)"),
     "client weather must not use the fixed 24..30 offset");
-  assert.match(block, /WEATHER_FALLBACK, updatedAt: nowIso\(\), status: "degraded"/,
+  assert.match(block, /return noWeather\("degraded"\)/,
     "incomplete client payload must route to the labelled stub, not print zeros");
 });
 

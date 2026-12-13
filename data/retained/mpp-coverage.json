@@ -1,0 +1,1099 @@
+{
+ "updatedAt": "2026-10-21T07:52:04.435Z",
+ "drain": {
+  "status": "live",
+  "url": "https://mpp.sarawak.gov.my/web/subpage/webpage_view/258",
+  "items": [
+   {
+    "zone": "PH01",
+    "service": "drains-grass-sweeping",
+    "areas": [
+     "Kota Padawan Bazaar",
+     "M10",
+     "Tmn Lucky Hill",
+     "Jalan Cinle Landeh",
+     "Tmn Hilldale",
+     "Tmn Penrissen Estate",
+     "access road at 10th Mile Water Board Pump Station till New St Ann Church Taman Central Landeh",
+     "Tmn Landeh",
+     "Tmn Modern Home",
+     "RPR Landeh",
+     "Tmn Pewira Landeh",
+     "Kpg Paya Mebi",
+     "Tmn Cahaya Indah",
+     "Kpg Sebua",
+     "Kpg Betong"
+    ],
+    "contractor": "Seri Girang Bersatu"
+   },
+   {
+    "zone": "PH02",
+    "service": "drains-grass-sweeping",
+    "areas": [
+     "Kitang Height",
+     "Yan Kwan Light industrial",
+     "Jalan Chong Foh Hin",
+     "Jalan Kim Leong",
+     "Tmn Kitang Height",
+     "Tmn Kitang",
+     "E Park",
+     "Bumbok light industrial",
+     "Winning Height",
+     "Kpg Bumbok",
+     "Kota Sentosa Light Industrial Park",
+     "Light industrial Taman Bah Hai",
+     "Green Ville",
+     "Tmn Penrissen",
+     "Tmn Fock Seng",
+     "Xafa Villa",
+     "Prince Commercial centre",
+     "Tmn Desa Paul",
+     "Lee Ling Height",
+     "Sentosa Parade",
+     "Old Batu Kitang Bazaar",
+     "Kpg Batu Kitang/Lot Baru",
+     "Kpg Dangak",
+     "Tmn Boulder Built",
+     "Tmn Spring View Terrace",
+     "Tematu Hill",
+     "Kpg Pangkalan Baru",
+     "Tmn Country Hill",
+     "Tmn Sri Borneo",
+     "Kpg Sandong"
+    ],
+    "contractor": "Sapiee Enterprise"
+   },
+   {
+    "zone": "PH03",
+    "service": "drains-grass-sweeping",
+    "areas": [
+     "Kpg. Semaba",
+     "Kpg Hj Baki",
+     "Kpg Tematu",
+     "Kpg Sudat",
+     "Tmn Sarmax",
+     "Tmn STC",
+     "Jalan Semaba",
+     "Tmn 8 Semaba",
+     "Taman Victory",
+     "Taman Chua Ching Chew",
+     "Semaba Light Industrial",
+     "Taman Brilliance",
+     "access road at Kim Hin factory",
+     "Frevon Residence",
+     "Wee Boon Ping Commercial"
+    ],
+    "contractor": "Syarikat Yayawan Permai"
+   },
+   {
+    "zone": "PH04",
+    "service": "drains-grass-sweeping",
+    "areas": [
+     "Arang 13 and all access road",
+     "Capital Garden",
+     "Lian Kee Commercial Centre",
+     "Jln Kung Phin",
+     "Jln Kung Phin Ulu",
+     "My Residence",
+     "Kung Phin Height",
+     "Tmn Bayan",
+     "Tmn Sasa"
+    ],
+    "contractor": "Syarikat Gigih Jaya"
+   },
+   {
+    "zone": "PH05",
+    "service": "drains-grass-sweeping",
+    "areas": [
+     "Dogan Commercial centre",
+     "Jalan Dogan and all access road",
+     "Tmn Budi Jasa",
+     "Dogan Gdn",
+     "Tmn Sunny",
+     "Tmn Chia Yii",
+     "Tmn Saidu Khan",
+     "Jalan Arang main road",
+     "Lrg Dogan 11",
+     "12",
+     "Jln Burung Kawok",
+     "Tmn Hong Hong",
+     "Hui Lee Gdn",
+     "Batu 3 Sg. Maong Bazaar",
+     "Everbright Park",
+     "Central Avenue",
+     "Burung Landas",
+     "3rd Exchange",
+     "3&frac12",
+     "Light Industrial",
+     "Golden Court",
+     "4th mile light industrial",
+     "Yarra Park Commercial"
+    ],
+    "contractor": "H.B.L Construction"
+   },
+   {
+    "zone": "PH06",
+    "service": "drains-grass-sweeping",
+    "areas": [
+     "Taman Sri Wangi",
+     "Taman Sasa",
+     "Taman Kung Phin",
+     "Kung Phin Industrial",
+     "Taman Shun Lee",
+     "Taman Sri Sentosa",
+     "Taman Tiong Hua",
+     "Taman Hong Hong",
+     "Taman Kwong Hup",
+     "Taman Hui Sing",
+     "Taman Yarra",
+     "Taman Hong Hong Light Industrial",
+     "Taman Cemerlang",
+     "Taman Evergreen"
+    ],
+    "contractor": "HBL Construction"
+   },
+   {
+    "zone": "PH07",
+    "service": "drains-grass-sweeping",
+    "areas": [
+     "Taman Desa Wira",
+     "Desa Wira Commercial",
+     "RPR Desa Wira",
+     "Taman Desa Wira Jaya",
+     "Taman Desa Wira Indah",
+     "Lorong Desa Wira 1-30",
+     "Desa Wira Industrial",
+     "Desa Wira New Township"
+    ],
+    "contractor": "Oku Enterprise Sdn Bhd"
+   },
+   {
+    "zone": "PH08",
+    "service": "drains-grass-sweeping",
+    "areas": [
+     "Taman MJC Batu Kawa",
+     "MJC Commercial Centre",
+     "MJC New Township",
+     "Batu Kawah New Township",
+     "Lorong MJC 1-10",
+     "Batu Kawah Bazaar"
+    ],
+    "contractor": "Oku Enterprise Sdn Bhd"
+   },
+   {
+    "zone": "PH09",
+    "service": "drains-grass-sweeping",
+    "areas": [
+     "Taman Phoenix",
+     "Taman Sri Abadi",
+     "Taman Botanika",
+     "Batu Kawah Heights",
+     "Lorong Stephen Yong 2/1"
+    ],
+    "contractor": "Oku Enterprise Sdn Bhd"
+   },
+   {
+    "zone": "PH10",
+    "service": "drains-grass-sweeping",
+    "areas": [
+     "Taman Moyan Utama",
+     "Green Acres Estate",
+     "Taman Vision Land",
+     "Taman Sri Moyan",
+     "Batu Kawa Old Bazaar"
+    ],
+    "contractor": "Huma Company"
+   },
+   {
+    "zone": "PH11",
+    "service": "drains-grass-sweeping",
+    "areas": [
+     "Taman Aurora Heights",
+     "Taman Senom",
+     "Moyan Link",
+     "Genesis Mall Entrance",
+     "Kim Pang Shoplot"
+    ],
+    "contractor": "Huma Company"
+   },
+   {
+    "zone": "PH12",
+    "service": "drains-grass-sweeping",
+    "areas": [
+     "Taman Jublee Mas",
+     "Telaga Air Waterfront",
+     "Taman Residence 805",
+     "Serapi Jaya",
+     "Malihah Jaya 1-3"
+    ],
+    "contractor": "NS Services"
+   },
+   {
+    "zone": "PH13",
+    "service": "drains-grass-sweeping",
+    "areas": [
+     "Banjaran Serapi",
+     "Matang Residence",
+     "Golden Park",
+     "Matang Ria",
+     "Federal Park"
+    ],
+    "contractor": "NS Services"
+   },
+   {
+    "zone": "PH14",
+    "service": "drains-grass-sweeping",
+    "areas": [
+     "Matang Jaya Commercial",
+     "Lee Ling Shoplot",
+     "E-Mart Matang",
+     "Matang Hub"
+    ],
+    "contractor": "NS Services"
+   },
+   {
+    "zone": "PH15",
+    "service": "drains-grass-sweeping",
+    "areas": [
+     "Batu Kawah Old Road",
+     "Kampung Sungai Tengah",
+     "Kampung Rantau Panjang"
+    ],
+    "contractor": "Sapiee Enterprise"
+   },
+   {
+    "zone": "PH16",
+    "service": "drains-grass-sweeping",
+    "areas": [
+     "Kampung Sungai Moyan",
+     "Kampung Paroh",
+     "Kampung Sri Arjuna"
+    ],
+    "contractor": "Sapiee Enterprise"
+   },
+   {
+    "zone": "PH17",
+    "service": "drains-grass-sweeping",
+    "areas": [
+     "Kampung Segedup",
+     "Kampung Sungai Tapang",
+     "Kampung Sungai Cina"
+    ],
+    "contractor": "Seri Girang Bersatu"
+   },
+   {
+    "zone": "PH18",
+    "service": "drains-grass-sweeping",
+    "areas": [
+     "Kampung Tematu",
+     "Kampung Sudat",
+     "Taman Sarmax"
+    ],
+    "contractor": "Syarikat Yayawan Permai"
+   },
+   {
+    "zone": "PH19",
+    "service": "drains-grass-sweeping",
+    "areas": [
+     "Taman STC",
+     "Taman Victory",
+     "Taman Brilliance"
+    ],
+    "contractor": "Syarikat Yayawan Permai"
+   },
+   {
+    "zone": "PH20",
+    "service": "drains-grass-sweeping",
+    "areas": [
+     "Jalan Arang Main Road",
+     "Capital Garden",
+     "Lian Kee Commercial"
+    ],
+    "contractor": "Syarikat Gigih Jaya"
+   },
+   {
+    "zone": "PH21",
+    "service": "drains-grass-sweeping",
+    "areas": [
+     "Kung Phin Heights",
+     "Taman Bayan",
+     "Taman Sasa"
+    ],
+    "contractor": "Syarikat Gigih Jaya"
+   },
+   {
+    "zone": "PH22",
+    "service": "drains-grass-sweeping",
+    "areas": [
+     "Dogan Bazaar",
+     "Taman Sunny",
+     "Taman Saidu Khan"
+    ],
+    "contractor": "HBL Construction"
+   },
+   {
+    "zone": "PH23",
+    "service": "drains-grass-sweeping",
+    "areas": [
+     "Everbright Park",
+     "Central Avenue",
+     "Golden Court"
+    ],
+    "contractor": "HBL Construction"
+   },
+   {
+    "zone": "PH24",
+    "service": "drains-grass-sweeping",
+    "areas": [
+     "Yarra Park Commercial",
+     "4th Mile Light Industrial"
+    ],
+    "contractor": "HBL Construction"
+   },
+   {
+    "zone": "PH25",
+    "service": "drains-grass-sweeping",
+    "areas": [
+     "Kampung Semaba Extension",
+     "Jalan Semaba Light Industrial"
+    ],
+    "contractor": "Syarikat Yayawan Permai"
+   },
+   {
+    "zone": "PH26",
+    "service": "drains-grass-sweeping",
+    "areas": [
+     "Access Road Kim Hin Factory",
+     "Wee Boon Ping Commercial"
+    ],
+    "contractor": "Syarikat Yayawan Permai"
+   },
+   {
+    "zone": "PH27",
+    "service": "drains-grass-sweeping",
+    "areas": [
+     "Batu Kitang Extension",
+     "Kpg Dangak Extension"
+    ],
+    "contractor": "Sapiee Enterprise"
+   },
+   {
+    "zone": "PH28",
+    "service": "drains-grass-sweeping",
+    "areas": [
+     "Tematu Hill Extension",
+     "Taman Country Hill Extension"
+    ],
+    "contractor": "Sapiee Enterprise"
+   },
+   {
+    "zone": "PH29",
+    "service": "drains-grass-sweeping",
+    "areas": [
+     "Kampung Sandong Extension",
+     "Taman Sri Borneo Extension"
+    ],
+    "contractor": "Sapiee Enterprise"
+   },
+   {
+    "zone": "PH30",
+    "service": "drains-grass-sweeping",
+    "areas": [
+     "Matang Commercial Expansion",
+     "Federal Park Extension"
+    ],
+    "contractor": "NS Services"
+   },
+   {
+    "zone": "PH31",
+    "service": "drains-grass-sweeping",
+    "areas": [
+     "Telaga Air Extension",
+     "Serapi Jaya Expansion"
+    ],
+    "contractor": "NS Services"
+   }
+  ]
+ },
+ "trees": {
+  "status": "live",
+  "url": "https://mpp.sarawak.gov.my/web/subpage/webpage_view/257",
+  "items": [
+   {
+    "zone": "T1",
+    "service": "trees-landscape",
+    "areas": [
+     "Padawan / Batu Kitang Road All main road, access road and housing estate at: Mile 15, Wassion Avenue Jalan Kuching/Serian until Batu 15 [Kampung Seratau] Jalan Mambong Jalan Borneo Height, Kota Padawan Jalan Kuap Jalan Landeh Jalan Batu Kitang Jalan Sg. Tapang, Kota Sentosa Jalan Kampung Semaba Jalan Kampung Tematu Jalan Kampung Haji Baki Jalan Datuk Stephen Yong Jalan Tan Sri Datuk Wee Boon Ping Jalan Semaba Jalan Arang Jalan Datuk Tawi Sli and Jalan Datuk Stephen Kalong Ningkan Recreational Park MPP&rsquo;s Office 10th Mile Kota Padawan Recreational Park Mile 11 Taman Kota Padawan Recreation"
+    ],
+    "contractor": "M/S MF Jaya Bina Sdn Bhd"
+   },
+   {
+    "zone": "T2",
+    "service": "trees-landscape",
+    "areas": [
+     "Batu Kawah Road All main road, access road and housing estate at: 3rd Mile Interchange Jalan Batu Kawah until Chong Kiun Kong Bridge Bandar Baru Batu Kawah Jalan Sg. Maong Utama Jalan Desa Wira Jalan Desa Wira Jaya Jalan Field Force Jalan Segedup Jalan Stapok Recreational Park Batu Kawah Height&rsquo;s Recreational Park Sri Segedup&rsquo;s Recreational Park Taman Mutiara&rsquo;s Recreational Park Batu Kawah&rsquo;s Recreational Park (MJC) RPR Batu Kawah&rsquo;s Recreational Park Stapok&rsquo;s Recreational Park Phoenix&rsquo;s Recreational Park Country Vale&rsquo;s Recreational Park Ensing&rsq"
+    ],
+    "contractor": "M/s Cottage Holdings Sdn Bhd"
+   },
+   {
+    "zone": "T3",
+    "service": "trees-landscape",
+    "areas": [
+     "Batu Kawah / Matang Road All main road, access road and housing estate at: Jalan Tondong, Batu Kawa Jalan Moyan Jalan Matang-Batu Kawah Recreational Park San Chin&rsquo;s Recreational Park Puteri&rsquo;s Recreational Park Moyan Utama&rsquo;s Recreational Park Genesis Recreational Park (Jalan Syn San Tu) Green Acres Estate&rsquo;s Recreational Park Vision Land&rsquo;s Recreational Park Sweet Spring&rsquo;s Recreational Park Genesis Recreational Park (Lrg. 1A6/A3) Sri Moyan&rsquo;s Recreational Park (Lrg. 2G)"
+    ],
+    "contractor": "M/s P G Global Resources Sdn Bhd Tel.:"
+   },
+   {
+    "zone": "T4",
+    "service": "trees-landscape",
+    "areas": [
+     "Matang Road All main road, access road and housing estate at: Jalan Matang Jalan Sejijak Jalan Sg. Tengah Jalan Telaga Air Jalan Kopodims Jalan Access FAC Recreational Park Jublee Mas Recreational Park Telaga Air Waterfront Residence 805&rsquo;s Recreational Park Matang Jaya&rsquo;s Recreational Park Tmn Dahlia&rsquo;s Recreational Park Juta Ria&rsquo;s Recreational Park Serapi Jaya&rsquo;s Recreational Park Banjaran Serapi&rsquo;s Recreational Park Malihah Jaya&rsquo;s Recreational Park Twin One Avenue&rsquo;s Recreational Park"
+    ],
+    "contractor": "M/s Cater Industrial Solutions Sdn Bhd Tel.:"
+   },
+   {
+    "zone": "L1",
+    "service": "trees-landscape",
+    "areas": [
+     "Part A: Recreational Ground and Public Park MPP&rsquo;s Office Kota Padawan Recreational Park, Batu 10 Taman Rekreasi Kota Padawan, 11th Mile Eden Field 2 Recreational Park, 12th Mile Taman Rekreasi Shun Lee 1 Taman Rekreasi Shun Lee 2 Taman Shun Lee 2 (Open Space) Lorong 2B1 Taman Rekreasi High Park 8 Taman Rekreasi High Park 9 Taman High Park 9 (Open Space), Lorong 1/1F Taman Rekreasi Bervely (Jogging track) Taman Rekreasi Golden Palm Haji Baki&rsquo;s Recreational Park Open space at Mei Lee Garden Open space at Taman Kung Phin Lorong 4A1, Jalan Kung Phin Semaba&rsquo;s Recreational Park Mei"
+    ],
+    "contractor": "M/s Syarikat Bangau Jaya Tel.:"
+   },
+   {
+    "zone": "L2",
+    "service": "trees-landscape",
+    "areas": [
+     "Part A: Recreational Ground and Public Park RPR Batu Kawah&rsquo;s Recreational Park Taman Mutiara&rsquo;s Phoenix Recreational Park Batu Kawah Height&rsquo;s Recreational Park Taman Botanika Taman Sri Abadi, Jalan Kampung Segedup Lorong Datuk Stephen Yong 2/1 (Open space) Part B: Road Verges, Road Median and Traffic Island / Roundabout Jalan Dogan 8A Dogan Shoplot Area (Big Mouth Cafe) Jalan Batu Kawa main road RPR Desa Wira Lorong 22 Jalan Kangkok (Culvert) Mckenzie Apartment Entrance Jalan Desa Wira Jaya (Emart Batu Kawa) Batu Kawah New Township Commercial Areas (MJC) Taman Sakura Shoplot ("
+    ],
+    "contractor": "M/s Oku Enterprise Sdn Bhd Tel.:"
+   },
+   {
+    "zone": "L3",
+    "service": "trees-landscape",
+    "areas": [
+     "Part A: Recreational Ground and Public Park Moyan Utama&rsquo;s Recreational Park Green Acres Estate&rsquo;s Recreational Park Green Acres Estate&rsquo;s Recreational Park, Lorong Swanston 11-10 Taman Vision Land&rsquo;s Recreational Park, Lorong 1H2 Taman Sri Moyan&rsquo;s Recreational Park Taman Sri Moyan&rsquo;s Recreational Park (Jogging Track) Taman Batu Kawa Recreational Park, Batu Kawa Old Bazaar Taman Aurora Height Recreational Park Taman Senom, Jalan Batu Kawa-Matang Part B: Road Verges, Road Median and Traffic Island / Roundabout Batu Kawa Old Bazaar Genesis Mall Entrance Moyan Link "
+    ],
+    "contractor": "M/S Huma Company"
+   },
+   {
+    "zone": "L4",
+    "service": "trees-landscape",
+    "areas": [
+     "Part A: Recreational Ground and Public Park Compound Taman Jublee Mas Telaga Air Waterfront Taman Residence 805 Taman Rekreasi Serapi Jaya Taman Rekreasi Malihah Jaya 1, Lorong 12 Taman Rekreasi Malihah Jaya 2, Lorong 110 Taman Rekreasi Malihah Jaya 3, Lorong 117B Taman Rekreasi Banjaran Serapi 1 (Tepi Surau) Taman Rekreasi Matang Residence Taman Rekreasi Golden Taman Rekreasi Matang Ria Federal Recreational Park Taman Rekreasi M. Avenue (Open Space) Taman Rekreasi M. Avenue, Lorong 1F Part B: Road Verges, Road Median and Traffic Island / Roundabout Malihah Jaya Shoplot Malihah Jaya, Lorong 11"
+    ],
+    "contractor": "M/S NS Services"
+   }
+  ]
+ },
+ "refuse": {
+  "status": "live",
+  "url": "https://mpp.sarawak.gov.my/web/subpage/webpage_view/245",
+  "items": [
+   {
+    "zone": "PHH 01",
+    "service": "refuse",
+    "areas": [
+     "Central Avenue, Dogan Commercial Centre, Sunny Estate, Taman Hong Hong, Dogan Garden, Pearl Garden, Lorong Dogan 3, 7 & 11, 88 Town House, Jalan Burung Lilin, Lorong Arang 2 & 4, Lorong Datuk Kalong Ningkan 2. Tue, Thu, Sat : Market Batu 3, Sungai Maong Old Bazaar"
+    ],
+    "days": "Mon, Thu",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 02",
+    "service": "refuse",
+    "areas": [
+     "Sunny Hill School, Jalan Bukit Cahaya, Jalan Rose Garden, Pearl Park, Lorong Sungai Maong Ulu 5, 6, 7, 8 , 10, 11 & 12 (Empire Garden), Lorong Bukit Batu Kawa 1C & 1D, de'Loft Kuching-Greenwich Condominium, Kampung Sungai Maong, Greenwich South Condominium, DRYX Residences, Charming Garden Phase 2. Tue, Thu, Sat : Market Batu 3, Sungai Maong Old Bazaar"
+    ],
+    "days": "Tue, Fri",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 03",
+    "service": "refuse",
+    "areas": [
+     "Blessed Garden 3, Lorong Burung Rawa 1, 1B, 1C, 1D & 1E2, Lorong Batu Kawa 1, 2, 3D, 3D1, 3D2, 3F, 3F1, 3F2 & 3M, Lorong Stapok Utara 1 2, 4, 2A, 2A7, 5, 7A, 9, 11 & 13, Lorong Ensing 2, Stapok Seafood, Lorong Datuk Temenggong Tan Meng Chong 2, Stapok Avenue Comm Centre. Tue, Thu, Sat : Market Batu 3, Sungai Maong Old Bazaar"
+    ],
+    "days": "Wed, Sat",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 01A",
+    "service": "refuse",
+    "areas": [
+     "Lorong Ketitir 1, 1A, 1A1, 1A2, 1B1, 1B2, 1B3, 1B4, 1C, 3 & 3A, Lorong Everbright Estate 1, 2A, 2B, 2C, 2C2, 2C3, 3, 4, 4A & 4B, Lorong Dogan 2, 4, 6, 8, 8A & 10. Daily: Flat Arang Mon, Wed & Sat: Kuching City Mall Commercial Area"
+    ],
+    "days": "Mon, Thu",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 02B",
+    "service": "refuse",
+    "areas": [
+     "Lorong Metro Park 1, 2, 3 & 3C2, Lorong Batu Kawa 3, 3A, 3C1, 3C2, 3G, 3H & 3J (left side), Lorong Stapok Selatan 1, 2, 2A1, 2A2, 4, 6, 8 & 10, Arena Badminton Court, Palm Villa/Resident. Daily: Flat Arang Mon, Wed & Sat: Kuching City Mall Commercial Area"
+    ],
+    "days": "Tue, Fri",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 03C",
+    "service": "refuse",
+    "areas": [
+     "Lorong Semeba 1, 1/2, 2A, 2B, 2B1, 2B2, 2B3, 3A, 3B, 3C, 3D, 3E, 3F, 3H & 4, Kilang Pasu Batu 5, d'Belle Blessed Residence, MYK Resources, The Golden Bloom Lorong 3, 3C, 3E & 3F, The Suites Apartment, D&rsquo;Belle Hostel. Daily: Flat Arang Mon, Wed & Sat: Kuching City Mall Commercial Area"
+    ],
+    "days": "Wed, Sat",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 04",
+    "service": "refuse",
+    "areas": [
+     "Olive Garden, Kampung Nangka, Kem Semenggok, CMS 7th Mile, Perpustakaan Batu 7, Lorong Stakan 3, Batu Kitang Light Industrial Area, Chung Hua School Kota Sentosa, Jalan Kampung Tematu, Kampung & Lorong Dangak, Taman Kitang 1, Kitang Height, Balance Garden, Country Hill Apartment, SK Dato Mejar Jeneral, Kompleks Angkatan Tentera, Sarawak Forestry Corporation, SEDC Quarries. Daily: 7th Mile Bazaar, Jalan Stakan Commercial Area"
+    ],
+    "days": "Mon, Thu",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 05",
+    "service": "refuse",
+    "areas": [
+     "Lorong Kampung Semaba 10, 12 & 19, Jalan & Kampung Haji Baki Lorong 5, 5A, 5B, 5B1, 5B2, 6A, 6B, 6C, 7A, 7B, 7C, 7D, 7E &16. Daily: 7th Mile Bazaar, Jalan Stakan Commercial Area"
+    ],
+    "days": "Tue, Fri",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 06",
+    "service": "refuse",
+    "areas": [
+     "Sundrop Factory, Jalan Taman Desa Paul, Petronas Batu 6, Lee Ling Heights, Taman Sarmax, Taman STC, Shell Batu 6, Flat Awam MINDEF, Jalan, Lorong & Kampung Semaba, Lorong Stakan 3. Daily: 7th Mile Bazaar, Jalan Stakan Commercial Area"
+    ],
+    "days": "Wed, Sat",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 07",
+    "service": "refuse",
+    "areas": [
+     "Jalan & Lorong Stakan 4, 6C, 6C2, 6C 2A1, 6C2A, 6C2, 6C1, 6C1B & 6D, Stakan Sport Centre, Mei Lee Garden, SMK Sungai Tapang, Kolej Kesihatan, Kem Ria, Jalan Liu Shan Bang, Jalan Taman Sri Tapang, Kota Sentosa Mental Hospital, Jalan and Lorong Sentosa 3 & 4, Petronas Batu 8, Shell Batu 8, Taman Penrissen (Jalan and Lorong Fok San), Xafa Villa (Jalan and Lorong Fok San), Sentosa Commercial area, Greenville Park Lorong 1, 2, 3, 4, 5, 6, 7, 8 & 9, Airport Perimeter Road (from TUDM until Kampung Sungai Tapang), Lorong Sungai Tapang 5. Daily: From Serapi Restaurant Commercial Area until Tay Motor Co"
+    ],
+    "days": "Mon, Thu",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 08",
+    "service": "refuse",
+    "areas": [
+     "Jalan Wen Hong, Batu Kitang Light Industrial Area, Winning Height, Kampung Bumbok, Jalan Lama Batu Kitang, Batu Kitang Water Treatment Plant, Kampung Batu Kitang Jaya (Kampung Kuala Dipang), Pekan Batu Kitang. Daily: From Serapi Restaurant Commercial Area until Tay Motor Commercial Area, Jalan Stakan Commercial Area, Jalan Penrissen Commercial Area"
+    ],
+    "days": "Tue, Fri",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 09",
+    "service": "refuse",
+    "areas": [
+     "Balai Polis Sentosa, Kem Angkut KPD, Jalan and Lorong Sungai Tapang, Taman Tapang Emas, Pearl Garden, Liberty Grove, Taman Chuon Kiaw, Taman Kalien (Lorong Sungai Tapang), Taman Jesseton Height, Kampung Temedak. Daily: From Serapi Restaurant Commercial Area until Tay Motor Commercial Area, Jalan Stakan Commercial Area, Jalan Penrissen Commercial Area"
+    ],
+    "days": "Wed, Sat",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 10",
+    "service": "refuse",
+    "areas": [
+     "Taman Boulder Built, Kampung Sandong, Taman Countryvale, Top Green Height, Taman Kwong Thiong, Lotak Villa, Taman Green Gate, Stephen Avenue, Taman Springvale Terrace, Jalan Stephen Yong - Lorong 8, 8A & 8C, Simpang Baru, SJK Chung Hua Pangkalan Baru."
+    ],
+    "days": "Mon, Thu",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 11",
+    "service": "refuse",
+    "areas": [
+     "Protocol Jalan Batu Kawa, Kampung Sinar Budi Lama, Taman Lovelyland, Jalan Ngee Boon Kiung, Taman Chungnion Villa, Taman Sri Segedup, Kampung Segedup, SJK Chung Hua Stapok, Taman Rimba, SMK Batu Kawa, Lorong Lintang, Kampung Stapok."
+    ],
+    "days": "Tue, Fri",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 12",
+    "service": "refuse",
+    "areas": [
+     "Jalan and Lorong Field Force, Beautiful Garden, Taman Grace Villa, Taman Tropimas, Lorong E Residence, Taman Highfield Phase 1, 2 & 3, Jalan Chong Jin Chong."
+    ],
+    "days": "Wed, Sat",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 10A",
+    "service": "refuse",
+    "areas": [
+     "Taman PRC, Lorong Duranta Matang 4, Taman Bowood, Taman Malihah - Lorong Belatok 2 & 2A - 2H, Malihah Sentral, SJK Batu 7 Matang, Taman Malihah Double-Storey Flat (Block A), Taman Alamanda Indah Malihah, Taman Sri Malihah 2 Tingkat Blok A."
+    ],
+    "days": "Mon, Thu",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 11A",
+    "service": "refuse",
+    "areas": [
+     "Taman Malihah - Lorong Belatok 4, 4A - 4L2, 6 & 6D - 6H, Taman Malihah Double-Storey Flat (Block B), Taman Sri Malihah 2 Tingkat Blok B."
+    ],
+    "days": "Tue, Fri",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 12A",
+    "service": "refuse",
+    "areas": [
+     "Taman Sri Sati, Taman Gemilang, Taman Hillside, Flat Hillside, Taman Golden, Lorong Lok Yuan A, Taman Sungai Tengah, Kampung Kolong 2, Lorong Sri Sepakat, Lorong Sungai Tengah 1, 2, 4 & 6, Taman Serapi Jaya, Taman Sinar Serapi, Taman Matang Residence, Malihah Commercial Area."
+    ],
+    "days": "Wed, Sat",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 10B",
+    "service": "refuse",
+    "areas": [
+     "Taman Dusun Indah Sejijak, Taman Desa Sejijak, Sejijak Heights, Kampung Sejijak, Kampung Paroh, Taman Dusun Utara Sejijak, Jalan Kampung Tengah Sungai - Bin Centre, Jalan SJK (C) Chung Hua Sejijak A & B."
+    ],
+    "days": "Mon, Thu",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 11B",
+    "service": "refuse",
+    "areas": [
+     "Jalan Sungai Tengah Main Road - Bin Centre, Lorong Belatok 15, Lorong Sungai Tengah 7, 8 & 9 - Bin Centre, Taman Saujana Indah, Taman Banjaran Serapi, Taman Malihah Jaya Phase 2, 86 Residence - Jalan Sungai Tengah Phase 1 & 2, Taman Malihah Jaya Phase 2."
+    ],
+    "days": "Tue, Fri",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 12B",
+    "service": "refuse",
+    "areas": [
+     "Jalan Ming Chung, Taman Swanston, Moyan Link Flat, Green Acres Estate, Jalan Sungai Moyan, Taman Banquet Square, Jalan Kim Choo Sing, SMK Min Lit Batu Kawa, SJK Chung Hua - Jalan Kim Choo Sing, Old Bazaar Batu Kawa Commercial Centre, Jalan Batu Kawa Bazaar, Jalan Lo Ti Kong, Genesis Light Industrial Park, Taman Batu Kawa."
+    ],
+    "days": "Wed, Sat",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 13",
+    "service": "refuse",
+    "areas": [
+     "Lorong Taman Desa Wira 1, 3, 5, 11 & 13, TUDM Flat Sri Bentara Desa Wira, Taman Casawira, Taman Sakura, Taman Bumiko. Mon, Wed, Fri : Market Batu 3, Sungai Maong Old Bazaar"
+    ],
+    "days": "Mon, Thu",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 14",
+    "service": "refuse",
+    "areas": [
+     "Lorong Semaba Lorong 5, 5/1, 6, 7, 8, 9, 10, 11 & 12, Sekolah Sungai Lobak, Taman Semaba, Semaba Park, Brilliance Garden. Mon, Wed, Fri : Market Batu 3, Sungai Maong Old Bazaar"
+    ],
+    "days": "Tue, Fri",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 15",
+    "service": "refuse",
+    "areas": [
+     "Lorong Desa Wira 15, 17, 17A, 19A & 19B, Kampung Sinar Budi, Taman Desa Wira, Taman Sri Borneo, Kampung Sudat. Mon, Wed, Fri : Market Batu 3, Sungai Maong Old Bazaar"
+    ],
+    "days": "Wed, Sat",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 16",
+    "service": "refuse",
+    "areas": [
+     "Lorong Everbright Park 1, 2 & 3 , Jalan Burung Landas, Lorong Tawi Sli 2, Lorong Capital Garden 1, 2, 2C, 5, 6, 7, 8, 10, 10A & 12, Taman Berjaya, Lorong Arang 3, 5, 7, 11, 12, 13A, 13C, 13F & 13J, Lorong Taman Wawasan Indah 13L, SJK Chung Hua Batu 4 1/2, The Banquet Commercial Area , Jalan Datuk Amar Kalong Ningkan Light Industrial Park Daily: Lee Liang Kee Commercial Centre"
+    ],
+    "days": "Mon, Thu",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 17",
+    "service": "refuse",
+    "areas": [
+     "Lorong Taman Kung Phin Height Lrg 1, 2, 3, 5, 7, 9 & 11, Kung Phin Park , Lorong Kung Phin 1 & 1/1, Lorong Taman Ka Hua 2A, Lorong Taman Victory 2B, 4, 4A & 4A1 , Lorong Bayan Estate 1, 2, 3, 4, 5, 6, 6A, 6B1-2, 7, 7A, 8, 10 & 10A-E, Lorong My Residence 1, 2, 2B, 3, 4, 4A, 6, 8 & 10, Jalan Kung Phin Ulu Daily: Lee Liang Kee Commercial Centre"
+    ],
+    "days": "Tue, Fri",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 18",
+    "service": "refuse",
+    "areas": [
+     "Lorong Tawi Sli 2, Lorong Dogan 12, Lorong Arang 13B1-4, 13D, 13E, 13G2, 13G4, 13G6, 13H1-4A, 13H1-4B, 13H2, 13K, 13M, 13T, 15A, 15C, 15E, 15G & 15I , Hills 68 Apartment, Lorong arang 15C1 Daily: Lee Liang Kee Commercial Centre,"
+    ],
+    "days": "Wed, Sat",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 24",
+    "service": "refuse",
+    "areas": [
+     "Taman Golden View, Taman Borneo Height, Semenggoh Park, Sarawak Forestry Seed Bank, Pusat Latihan Asas Tani, Sarawak Biodiversity Centre, Hospital Rajah Charles Brooke (RCBM), Kolej Sains Kesihatan Bersekutu, Kampung. Sinar Baru (Taman Prima Semenggoh), Pusat Serenti Mambong, CMS Industries Mambong, Kampung Mambong, Kampung Sikog, Kampung Simboh, Kampung Petag, Kampung Staang, Kampung Bangau, Semenggoh Park Entrance, Penjara Puncak Borneo, Pusat Latihan Polis Kuching (PULAPOL). Daily: Kampung Sri Arjuna - Bin Centre"
+    ],
+    "days": "Mon, Thu",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 25",
+    "service": "refuse",
+    "areas": [
+     "Kampung Bratan, Kampung Asah, Kampung Bawang, Taman Bawang Height (Taman Borneo Residences), Kampung Nyiru Grait, Kampung Git, Kampung Punau, Kampung Benuk, Klinik Kesihatan Kampung Bunuk, Jalan Borneo Height, Kampung Giam. Daily: Kampung Sri Arjuna - Bin Centre"
+    ],
+    "days": "Tue, Fri",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 26",
+    "service": "refuse",
+    "areas": [
+     "Bengoh Resettlement Scheme (BRS), Kampung Garung, Kampung Semadang, Kampung Karu, Kampung Bengoh, Kampung Danu, Bengoh Dam, Kampung Temurang, Kampung Abang, Kampung Annah Rais, Borneo Highland Resort, Kampung Bayur, Kampung Sigandar, Kampung Braang Payang, Kampung Bidak, Kampung Jambu. Daily: Kampung Sri Arjuna - Bin Centre"
+    ],
+    "days": "Wed, Sat",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 27",
+    "service": "refuse",
+    "areas": [
+     "Lorong Matang Jaya 2, 2A1 - 2A2, 2B, 4, 6, 6B & 6B1 - 6B3, 10,12,14,8, Taman M Avenue - Lorong 1A, 1B, 1C, 1D, 1E, 1F, 4, 5 & 6. Mon, Wed, Fri & Sat: Matang Jaya Commercial Centre, Matang Mall Tue, Thu & Sat: Matang Jaya Hub Commercial Centre"
+    ],
+    "days": "Mon, Thu",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 28",
+    "service": "refuse",
+    "areas": [
+     "Lorong Matang Jaya 6A1A - 6A1D, 6A1 - 6A10, Sekolah Menengah Sains Utara, Jalan Camar, Taman M-Avenue. Mon, Wed, Fri & Sat: Matang Jaya Commercial Centre, Matang Mall Tue, Thu & Sat: Matang Jaya Hub Commercial Centre"
+    ],
+    "days": "Tue, Fri",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 29",
+    "service": "refuse",
+    "areas": [
+     "Lorong Matang Jaya 1, 1A, 1A1 - 1A2, 3, 5, 7, 7A1 - 7A2, 9, 9A, 9A1 - 9A4, 9B, 9B1 - 9B5 & 11. Mon, Wed, Fri & Sat: Matang Jaya Commercial Centre, Matang Mall Tue, Thu & Sat: Matang Jaya Hub Commercial Centre"
+    ],
+    "days": "Wed, Sat",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 27A",
+    "service": "refuse",
+    "areas": [
+     "Jalan Kampung Telaga Air, Tebingan Telaga Air, Kampung Telaga Air, Kampung Sungai Aur, Kampung Selang Laut, Institut Kemahiran Islam, Kampung Temenggong, Kampung Temedak, Taman Seri Puteri, Trombol Beach."
+    ],
+    "days": "Mon, Thu",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 28A",
+    "service": "refuse",
+    "areas": [
+     "Sungai Cina, Jambatan Merah, Kampung Sungai Atas Baru, Kampung Sungai Atas Lama, Kubah National Park, Politeknik, SMK Agama Matang, Matang Wildlife Centre, Kampung Sri Kandong, Kampung Jaya Bakti, Kampung Selang Ulu, Protocol from Sungai Cina."
+    ],
+    "days": "Tue, Fri",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 29A",
+    "service": "refuse",
+    "areas": [
+     "Kampung Matang Lot, Kampung Matang Batu, Jalan Tunku Yasin, Taman Matang Avenue, Taman Sonia, Taman Orchidwood Apartments, Matang Ville Batu 8, Jalan Taman Sri Harmoni, Taman Sri Harmoni, SK Sri Harmoni, Serapi Farm."
+    ],
+    "days": "Wed, Sat",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 27B",
+    "service": "refuse",
+    "areas": [
+     "VH Green Nature Park, Taman Kopodim, Taman Pelangi."
+    ],
+    "days": "Mon, Thu",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 28B",
+    "service": "refuse",
+    "areas": [
+     "SMK Matang Hilir, Taman Matang Ria, Federal Park, Taman Suria Jaya, Flat Suria Jaya, Suria Jaya Commercial Centre, Taman Matang Villa, Lorong Ma Onn."
+    ],
+    "days": "Tue, Fri",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 29B",
+    "service": "refuse",
+    "areas": [
+     "Taman Palma Indah, Matang Grandview Park, Matang Vocational College, Taman Sri Jaya, SK Matang, Jalan Maple Garden, Jalan Suria Indah, Taman Glory Matang, Taman Serapi Maju, Flat Sri Jaya Matang."
+    ],
+    "days": "Wed, Sat",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 30",
+    "service": "refuse",
+    "areas": [
+     "Taman Sri Matang, Apartment Prima 1, Lee Ling Villa, Flat Taman Dahlia. Daily: Emart Supermarket, Lee Ling Commercial Centre"
+    ],
+    "days": "Mon, Thu",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 31",
+    "service": "refuse",
+    "areas": [
+     "Taman Sri Perkasa,Taman Lee Ling, Apartment Prima 2, Taman Matang Jaya 3, Taman Bersinar, CS Commercial Area, Flat Dahlia next to CS. Daily: Emart Supermarket, Lee Ling Commercial Centre"
+    ],
+    "days": "Tue, Fri",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 32",
+    "service": "refuse",
+    "areas": [
+     "Taman Yen Yen, Taman Perkasa Lorong 4, 4A, 4B & 4C. Daily: Emart Supermarket, Lee Ling Commercial Centre"
+    ],
+    "days": "Wed, Sat",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 30A",
+    "service": "refuse",
+    "areas": [
+     "Taman Heng Guan, Taman Jutaria, Taman Twin One Avenue, Taman Crescent, SM Sains Matang, Protocol Jalan Batu Kawa - Matang, Lorong Nyet Kong, Taman Pandan Jaya Malihah, Taman Malihah Phase 1"
+    ],
+    "days": "Mon, Thu",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 31A",
+    "service": "refuse",
+    "areas": [
+     "Taman Malihah - Lorong Belatok 7, 7A, 7A1 - 7A4, 11A - 11E, 13A ,13B,13C,13D, Taman Malihah Four-Storey Flat, Kampung Kolong 1 - Bin Centre, Malihah Commercial Centre."
+    ],
+    "days": "Tue, Fri",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 32A",
+    "service": "refuse",
+    "areas": [
+     "Taman Punica, Taman Murni, Senon Residence, Lorong Kim Shak, Jalan Taman Kim Pang, Jalan Kim Choo Shin 5, Taman Moyan Indah, Taman Synergy, Taman Merry Park, Taman Fairview."
+    ],
+    "days": "Wed, Sat",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 33",
+    "service": "refuse",
+    "areas": [
+     "Taman Sri Emas, MJC Mutiara, Carina Estate, Cambridge Villa, Ensing Garden, Ensyn Avenue Apartment, One Stapok Residence, Lorong Stapok Utama 1 & 3, Jalan Ensing Timur, Lorong Taman Royal 1 & 2, Klinik Kesihatan Batu Kawa. Daily: Lorong Stapok 2, 4, 6, 8, 10, 12 & 14 Bin Centres"
+    ],
+    "days": "Mon, Thu",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 34",
+    "service": "refuse",
+    "areas": [
+     "Stapok Housing Estate, Lorong Stapok Selatan 1, 3, 5, 7, 9, 11,11A, 11D,11C1, 11C2,11C2/1,11D1, 11H, 11A, 13, 17, 19 & 21, Lorong Stapok Utara 11, Jalan Kangkok, Jalan Kangking, Chester Park, MJC One Residency. Daily: Lorong Stapok 2, 4, 6, 8, 10, 12 & 14 Bin Centres"
+    ],
+    "days": "Tue, Fri",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 35",
+    "service": "refuse",
+    "areas": [
+     "Lorong RPR Batu Kawa 20, 21, 22, 23, 24, 25, 26, 27, 28, 28A1, 28A2, 28A3, 28A4, 28A5, 28A6, 28A7 & 28A9, SK Batu Kawa, Lorong Stapok Selatan 11 onwards, Tabung Baitulmal Building. Daily: Lorong Stapok 2, 4, 6, 8, 10, 12 & 14 Bin Centres"
+    ],
+    "days": "Wed, Sat",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 36",
+    "service": "refuse",
+    "areas": [
+     "Kampung Rantau Panjang, Aurora Heights, Puteri Park, Taman Moyan Utama, Putera Park, Jalan Pei Yuan Selatan, Jalan Pei Yuan Sungai Maong, Taman Vision Land, Taman San Chin, Vision Height, Jalan Taman Moyan."
+    ],
+    "days": "Mon, Thu",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 37",
+    "service": "refuse",
+    "areas": [
+     "Taman Desa Moyan, Moyan Heights, RPR Taman Sri Cahaya, Genesis Parade, Genesis Mall, Taman Sri Moyan, Taman Moyaneeze, Kampung Sagah, Jalan Sin San Tu B."
+    ],
+    "days": "Tue, Fri",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 38",
+    "service": "refuse",
+    "areas": [
+     "Taman Genesis, Taman Moyan Jaya 2, Sweet Spring Park Garden, Jalan Sin San Tu A, SJK Chung Hua Sin San Tu A."
+    ],
+    "days": "Wed, Sat",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 39",
+    "service": "refuse",
+    "areas": [
+     "St. Ann&rsquo;s Catholic Church, Taman Hillsdale, Hui Garden, Lucky Hill Garden (Lorong Kota Padawan 2B2), Taman Penrissen 2, Jalan & Lorong Taman Modern Home, Landeh Commercial Centre, Kampung Paya Mebi, Taman Perwira, Kampung Melayu Sebua, Jalan Taman Cahaya Indah, Kampung Betung. Daily: Kota Padawan Commercial Centre, M10 Commercial Centre"
+    ],
+    "days": "Mon, Thu",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 40",
+    "service": "refuse",
+    "areas": [
+     "Majlis Perbandaran Padawan Headquarters, Jalan Taman Landeh, Jalan Landeh Lorong 1, Jalan Taman Fu Yi, Taman Sri Landeh, Taman Indah Landeh (RPR Landeh Lorong 1 & 3). Daily: Kota Padawan Commercial Centre, M10 Commercial Centre"
+    ],
+    "days": "Tue, Fri",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 41",
+    "service": "refuse",
+    "areas": [
+     "Jalan Landeh Cinle, Taman Paramount, Landeh Heights, Lorong Landeh 3D, Taman Sri Permai (Lorong 2, 4, 5, & 6), Lorong KCM, Dios Avenue. Daily: Kota Padawan Commercial Centre, M10 Commercial Centre"
+    ],
+    "days": "Wed, Sat",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 42",
+    "service": "refuse",
+    "areas": [
+     "Lorong Stephen Yong 2 & 4 ( Inspire Heights ), Ang Cheng Ho Quarry Batu Kawa, Taman Janting, Taman Shinyu, Lorong Kuching City Mall Housing 1, 2, 2A, 3, 4, 5, 6, 7, 7A, 7B, 7C, 7D, 8, 8A, 8B & 8C. Daily: (Emart) Batu Kawa Commercial Centre"
+    ],
+    "days": "Mon, Thu",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 43",
+    "service": "refuse",
+    "areas": [
+     "Lorong Taman Desa Wira 2, 4, 6, 8, 10, 12, 14, 16 & 18, Kampung Desa Wira 20A - F & 22, Taman Shin Yu Daily: (Emart) Batu Kawa Commercial Centre"
+    ],
+    "days": "Tue, Fri",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 44",
+    "service": "refuse",
+    "areas": [
+     "RPR Batu Kawa Lorong 1 - 18, Lorong SPS1, SPS2, SPS3, SPS4 (Lorong 15) Daily: (Emart) Batu Kawa Commercial Centre"
+    ],
+    "days": "Wed, Sat",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH45",
+    "service": "refuse",
+    "areas": [
+     "Petronas Batu 12, Taman Penrissen, Taman Golden Palm, Taman Lai Lai, Taman Kota Padawan, Kompleks Perumahan TUDM, Cinmuk Avenue, Clonal Palm factory, 10th Mile/ Kuap Industrial Park, Taman Kuap, Taman Bengoh, Taman Thian Ling, Jalan Rundim, Kampung Kuap Bin Centre, Petronas Batu 13, RPR Taman/Flat Sri Muhibbah, Taman Millenium, Taman Cavery, Taman Beverly, Taman Lavender Hills. Daily: Kampung Kuap Dayak Bin Centre Mon, Wed & Fri: Flat Muhibbah Batu 13"
+    ],
+    "days": "Mon, Thu",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 46",
+    "service": "refuse",
+    "areas": [
+     "Taman Greenland Villa, Jabatan Pengangkutan Jalan (JPJ), Taman Shun Lee, Taman High Park, Taman Penrissen Height, The Garden, Taman Lian Hua, Eden Fields, Eden Commercial Centre, Taman Inling. Daily: Kampung Kuap Dayak Bin Centre Mon, Wed & Fri: Flat Muhibbah Batu 13"
+    ],
+    "days": "Tue, Fri",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 47",
+    "service": "refuse",
+    "areas": [
+     "Wassion Avenue, Sibanyis Quarry, Pico Food Industrial Area, SK St Francis Xavier, Kampung Seratau, Kampung Permas, Kampung Pengiran, Kampung Sidanu, Sidanu Indstrial Estate, Taman Sentuh, Skim Penempatan Baru Kampung Jawa (Jawa Lot), Taman Hui Ling, Semenggok Commercial Centre, Taman Fairy Land (Lorong Poh Kwong), Taman Stella, Institut Pertanian Semenggok, Rumah Kanak-Kanak Batu 12, RPR Batu 12, Jalan Kampung Jawa. Daily: Kampung Kuap Dayak Bin Centre Mon, Wed & Fri: Flat Muhibbah Batu 13"
+    ],
+    "days": "Wed, Sat",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH 48",
+    "service": "refuse",
+    "areas": [
+     "Desa Wira Commercial, MJC Commercial Centre Block DA, DB, DC, DD/ DE, DF, DG, DH/ CJ, CK, CL, CM/ CN, CP, CR, CQ/ BJ, BK, BL, BM/ BN, BP, BR, BQ/ AJ,AK/ AE, AF, AG, AH/ AA, AB, AC, AD/ BE, BF, BG, BH/ BA, BB, BC, BD/ CE, CF, CG, CH/ CA, CB, CC, CD, Jalan Batu Kawa New Commercial Centre"
+    ],
+    "days": "Daily (Mon-Sat)",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PHH RED",
+    "service": "refuse",
+    "areas": [
+     "Emart Commercial Area (Batu Kawa), Flat Sri Makmur, New Batu Kawa Bazaar, Pine Square Commercial Centre, Lorong Ma Min A."
+    ],
+    "days": "Daily (Mon-Sat)",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PSC 01",
+    "service": "refuse",
+    "areas": [
+     "E-Mart Bin Centre Batu Kawa, D'Public Commercial Centre, Pines Squere - MJC batu kawa (Premier Food Court), Commercial Area Behind Clinic Batu Kawa; Batu Kawa Bazaar Baru (SUPP), Cat's Walk Market (City Mall), Protocol Lorong 15 RPR Batu Kawa, 3rd Mile Market, Everrise 4th Mile, Bin Centre Protocol Stapok Lorong 2, 4, 6, 8, 10 & 12."
+    ],
+    "days": "Sun",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PSC 02",
+    "service": "refuse",
+    "areas": [
+     "Pasar Batu 7, Protocol Jalan Penrissen Batu 7 Bin Centre, From Shell Station Batu 8 until Traffic Light Batu 7 - Communal Bins."
+    ],
+    "days": "Sun",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PSC 03",
+    "service": "refuse",
+    "areas": [
+     "Kota Padawan Commercial Centre, Kampung Kuap Dayak Bin Centre, M10 Commercial Centre."
+    ],
+    "days": "Sun",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PSC 04",
+    "service": "refuse",
+    "areas": [
+     "E-Mart Bin Centre Matang; Lee Ling Commercial Centre; Lee Ling Centre; Matang Jaya Commercial Centre, Matang Mall; Matang Jaya Hub Commercial Centre."
+    ],
+    "days": "Sun",
+    "contractor": "Trienekens"
+   },
+   {
+    "zone": "PSC 48",
+    "service": "refuse",
+    "areas": [
+     "Desa Wira Commercial, MJC Commercial Centre Block DA, DB, DC, DD/ DE, DF, DG, DH/ CJ, CK, CL, CM/ CN, CP, CR, CQ/ BJ, BK, BL, BM/ BN, BP, BR, BQ/ AJ,AK/ AE, AF, AG, AH/ AA, AB, AC, AD/ BE, BF, BG, BH/ BA, BB, BC, BD/ CE, CF, CG, CH/ CA, CB, CC, CD, Jalan Batu Kawa New Commercial Centre."
+    ],
+    "days": "Sun",
+    "contractor": "Trienekens"
+   }
+  ]
+ },
+ "status": "retained",
+ "note": "Zones are MPP's own, not ward-aligned. Names only; contact numbers withheld — call MPP 082-615566 or use Talikhidmat."
+}

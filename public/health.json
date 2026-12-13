@@ -1,8 +1,8 @@
 {
   "service": "kuching-ioc",
-  "build_id": "23ed5b67f986-190020",
-  "baked_at": "2026-12-12T19:02:18.465Z",
-  "snapshot_hash": "6b5ae13c13938618c8269036fee332ad527490919368d06b852bd7a9dfe703d9",
+  "build_id": "f445cd6fb3d7-045546",
+  "baked_at": "2026-12-13T04:57:13.688Z",
+  "snapshot_hash": "d8c160797e6743d21f5683d6d85c117a2cf862c72f36542208610f9b0d327997",
   "sources": [
     {
       "key": "mpp-reference-map",
@@ -48,21 +48,21 @@
     },
     {
       "key": "open-meteo-weather",
-      "observed_at": "2026-12-13T03:00:00+08:00",
-      "fetched_at": "2026-12-12T19:00:28.105Z",
+      "observed_at": "2026-12-13T12:45:00+08:00",
+      "fetched_at": "2026-12-13T04:55:47.993Z",
       "status": "live"
     },
     {
       "key": "open-meteo-air",
-      "observed_at": "2026-12-13T03:00:00+08:00",
-      "fetched_at": "2026-12-12T19:00:28.088Z",
+      "observed_at": "2026-12-13T12:00:00+08:00",
+      "fetched_at": "2026-12-13T04:55:47.957Z",
       "status": "live"
     },
     {
       "key": "opensky",
       "observed_at": null,
       "fetched_at": null,
-      "status": "fallback"
+      "status": "live"
     },
     {
       "key": "nasa-gibs",
@@ -96,8 +96,8 @@
     },
     {
       "key": "nreb-api",
-      "observed_at": "2026-12-12T14:00:00.000Z",
-      "fetched_at": "2026-12-12T19:00:28.651Z",
+      "observed_at": "2026-12-13T03:00:00.000Z",
+      "fetched_at": "2026-12-13T04:55:47.743Z",
       "status": "live"
     },
     {
@@ -140,18 +140,18 @@
       "key": "mpp-coverage",
       "observed_at": null,
       "fetched_at": null,
-      "status": "offline"
+      "status": "reference"
     },
     {
       "key": "firms-borneo",
       "observed_at": null,
-      "fetched_at": "2026-12-12T19:01:03.736Z",
+      "fetched_at": "2026-12-13T04:56:10.453Z",
       "status": "live"
     },
     {
       "key": "tide",
       "observed_at": null,
-      "fetched_at": "2026-12-12T19:01:22.384Z",
+      "fetched_at": "2026-12-13T04:56:08.784Z",
       "status": "live"
     },
     {
@@ -164,19 +164,13 @@
       "key": "mpp-service-ledger",
       "observed_at": null,
       "fetched_at": null,
-      "status": "unavailable"
+      "status": "reference"
     },
     {
       "key": "dbku-news",
       "observed_at": null,
       "fetched_at": null,
       "status": "live"
-    },
-    {
-      "key": "nasa-firms",
-      "observed_at": null,
-      "fetched_at": null,
-      "status": "offline"
     },
     {
       "key": "usgs-quakes",
@@ -193,13 +187,13 @@
     {
       "key": "official-warnings",
       "observed_at": null,
-      "fetched_at": "2026-12-12T19:00:27.741Z",
+      "fetched_at": "2026-12-13T04:55:47.451Z",
       "status": "partial"
     },
     {
       "key": "did-ihydro",
-      "observed_at": "2026-12-13T03:00:00+08:00",
-      "fetched_at": "2026-12-12T19:00:44.920Z",
+      "observed_at": "2026-12-13T12:55:00+08:00",
+      "fetched_at": "2026-12-13T04:55:52.809Z",
       "status": "live"
     },
     {
@@ -207,12 +201,6 @@
       "observed_at": null,
       "fetched_at": null,
       "status": "live"
-    },
-    {
-      "key": "doe-apims",
-      "observed_at": null,
-      "fetched_at": "2026-12-12T19:00:28.727Z",
-      "status": "offline"
     },
     {
       "key": "sarawak-ckan-deep",
@@ -224,7 +212,7 @@
       "key": "osm-overpass",
       "observed_at": null,
       "fetched_at": null,
-      "status": "offline"
+      "status": "live"
     },
     {
       "key": "planmalaysia-iplan",
@@ -236,7 +224,7 @@
       "key": "infobanjir-catchment",
       "observed_at": null,
       "fetched_at": null,
-      "status": "empty"
+      "status": "live"
     },
     {
       "key": "mpp-councillors",

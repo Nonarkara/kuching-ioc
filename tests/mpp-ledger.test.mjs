@@ -2,12 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const { mppService: m } = JSON.parse(readFileSync(new URL('../public/api/dashboard.json', import.meta.url)));
+const snap = JSON.parse(readFileSync(new URL('../public/api/dashboard.json', import.meta.url)));
+const m = snap.mppService;
 const live = (part) => part && part.status !== 'unavailable';
 
 test('ledger is either live with sourced sections or honestly unavailable', () => {
   assert.ok(m, 'mppService missing from snapshot');
-  assert.ok(['live', 'unavailable'].includes(m.status));
+  assert.ok(['live', 'retained', 'unavailable'].includes(m.status));
+  if (m.status === 'retained') assert.ok(Date.parse(m.updatedAt) < Date.parse(snap.generatedAt) - 864e5, 'a stored ledger must keep its own older date');
   if (m.status === 'live') for (const k of ['charter', 'tenders', 'food', 'refuse', 'parks', 'markets']) {
     assert.match(m[k].url, /^https:\/\/mpp\.sarawak\.gov\.my\//, `${k} has no MPP source url`);
   }

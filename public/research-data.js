@@ -270,7 +270,7 @@ export const DICTIONARY = [
 export const RECIPES = [
   {
     want: L("Change where weather comes from", "Tukar sumber cuaca", "更换天气来源"),
-    do: L("server.mjs → loadWeather(); the fallback lives in buildWeatherFallback()", "server.mjs → loadWeather(); sandaran di buildWeatherFallback()", "server.mjs → loadWeather()；回退值在 buildWeatherFallback()"),
+    do: L("server.mjs → loadWeather(); a failed feed returns noWeather() from public/no-reading.js", "server.mjs → loadWeather(); suapan gagal memulangkan noWeather() dari public/no-reading.js", "server.mjs → loadWeather()；失败时返回 public/no-reading.js 中的 noWeather()"),
   },
   {
     want: L("Add a new feed", "Tambah suapan baharu", "新增数据馈送"),

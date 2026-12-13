@@ -1,0 +1,89 @@
+{
+ "status": "retained",
+ "updatedAt": "2026-10-21T07:52:00.252Z",
+ "source": "mpp.sarawak.gov.my",
+ "charter": {
+  "quarters": [
+   {
+    "label": "Jan-Mar",
+    "score": 98.79
+   },
+   {
+    "label": "April-Jun",
+    "score": 97.78
+   },
+   {
+    "label": "Jul-Sept",
+    "score": null
+   },
+   {
+    "label": "Okt-Dec",
+    "score": null
+   }
+  ],
+  "latestQuarter": "April-Jun",
+  "pledgeCount": 33,
+  "weakest": [
+   {
+    "no": 29,
+    "pledge": "b. Building Plan (Amendment) - 20 working days",
+    "score": 58
+   },
+   {
+    "no": 18,
+    "pledge": "Fogging shall be carried out within 24 hours upon receipt of notification of any Dengue Case from Kuching Divisional Health Office",
+    "score": 91
+   },
+   {
+    "no": 24,
+    "pledge": "b. Engineering Plan (1st Comment from MPP) - 26 working days.",
+    "score": 91.43
+   }
+  ],
+  "updated": "08.07.2026",
+  "url": "https://mpp.sarawak.gov.my/web/subpage/webpage_view/266"
+ },
+ "tenders": {
+  "status": "unavailable",
+  "url": "https://mpp.sarawak.gov.my/web/subpage/webpage_view/265"
+ },
+ "food": {
+  "status": "unavailable",
+  "url": "https://mpp.sarawak.gov.my/web/subpage/webpage_view/226"
+ },
+ "refuse": {
+  "zones": 67,
+  "year": "2025",
+  "url": "https://mpp.sarawak.gov.my/web/subpage/webpage_view/245"
+ },
+ "parks": {
+  "count": 94,
+  "areaSqm": 336828,
+  "url": "https://mpp.sarawak.gov.my/web/subpage/webpage_view/251"
+ },
+ "markets": {
+  "items": [
+   {
+    "name": "Kota Sentosa, 7th Mile Night Market",
+    "hours": "5.00PM - 11.00PM",
+    "operator": "MPP"
+   },
+   {
+    "name": "Neon Street Market, Kuching City Mall, Jalan Stephen Yong",
+    "hours": "4.00PM - 10.00PM / Every Monday and Tuesday",
+    "operator": "Jackson Kho"
+   },
+   {
+    "name": "Cat's Walk Market Street, Kuching City Mall, Jalan Stephen Yong",
+    "hours": "2.00PM - 10.00PM / Every Saturday and Sunday",
+    "operator": "Jackson Kho"
+   },
+   {
+    "name": "Batu Kawah New Township Night Hawker Centre",
+    "hours": "5.00PM - 11.00PM",
+    "operator": "MPP"
+   }
+  ],
+  "url": "https://mpp.sarawak.gov.my/web/subpage/webpage_view/161"
+ }
+}

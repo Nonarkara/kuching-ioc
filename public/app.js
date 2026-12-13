@@ -3328,11 +3328,14 @@ function floodActionVerb(payload) {
   return fa.verb;
 }
 
+// The rule ships its reason, drivers and checklist in all three languages.
+function floodActionText(fa) { return fa && fa.i18n?.[state.lang] ? { ...fa, ...fa.i18n[state.lang] } : fa; }
+
 // FloodDash-style action card — verb first, then checklist / shelters / hotlines.
 function renderFloodAction(payload) {
   const el = $("floodActionCard");
   if (!el) return;
-  const fa = payload?.floodAction;
+  const fa = floodActionText(payload?.floodAction);
   if (!fa) {
     el.hidden = true;
     return;
@@ -3361,36 +3364,34 @@ function renderFloodAction(payload) {
   const pathStation = (fa.worstStation && stations.find((station) => station.id === fa.worstStation.id))
     || stations.find((station) => station.focus === "padawan")
     || null;
-  const level = pathStation?.waterLevelM != null ? `${pathStation.waterLevelM} m · ${pathStation.bandLabel || pathStation.band}` : "No current level returned";
+  const bandWord = { normal: t("gaugeNormal"), alert: t("gaugeAlert"), warning: t("gaugeWarning"), danger: t("gaugeDanger") }[pathStation?.band];
+  const level = pathStation?.waterLevelM != null
+    // Non-breaking hyphens: the date must not split across lines.
+    ? [`${pathStation.waterLevelM} m`, bandWord, String(pathStation.observedAt || "").replaceAll("-", "\u2011")].filter(Boolean).join(" · ")
+    : boardText("No recent reading", "Tiada bacaan terkini", "暂无近期读数");
   const reason = fa.reasonCode === "model-worst-case" ? riverOutlookText(payload.floodForecast) : fa.reason;
-  // The reason line already prints the model driver; do not say it twice.
-  const pressures = (fa.drivers || []).filter(driver => !/\bMET\b/.test(driver) && !(fa.reasonCode === "model-worst-case" && driver === fa.reason));
-  const pressure = [...pressures.slice(0, 1), metSummary(warningHealth(payload.metWarnings))].join(" · ");
-  const pathText = pathStation?.catchment?.status === "snapped"
-    ? `${pathStation.catchment.segmentCount} mapped drainage segments · ${pathStation.catchment.totalLengthKm} km connected reach`
-    : "Select a gauge to load its connected public drainage reach";
-  const traceButton = pathStation
-    ? `<button class="fa-path-button" type="button" data-station="${escapeHtml(pathStation.id)}">Trace ${escapeHtml(pathStation.name)} on map <span>↗</span></button>`
+  // Everything else that could change the picture; the reason line already has the first.
+  const others = (fa.drivers || []).filter((driver) => driver !== fa.reason && !/\bMET\b|气象局/.test(driver)).slice(0, 2);
+  const watchFor = [...others, metSummary(warningHealth(payload.metWarnings))].join(" · ");
+  const snapped = pathStation?.catchment?.status === "snapped";
+  const pathText = snapped ? boardText(`${pathStation.catchment.totalLengthKm} km of mapped drains and rivers`, `${pathStation.catchment.totalLengthKm} km parit dan sungai dipetakan`, `已绘制的排水道和河流共 ${pathStation.catchment.totalLengthKm} 公里`) : "";
+  const traceButton = pathStation && snapped
+    ? `<button class="fa-path-button" type="button" data-station="${escapeHtml(pathStation.id)}">${escapeHtml(boardText("Show on map", "Tunjuk pada peta", "在地图上显示"))} <span>↗</span></button>`
     : "";
 
   el.innerHTML = `
     <div class="fa-kicker">${t("floodAction")}</div>
     <div class="fa-verb">${escapeHtml(verb)}</div>
     <div class="fa-reason">${escapeHtml([reason && reason !== verb ? reason : "", health.uncertain && verb !== coverageWarning ? coverageWarning : ""].filter(Boolean).join(". ").replace("..", "."))}</div>
-    <div class="fa-watch-head"><span>Water watch</span><strong>${fa.score ?? "—"}<small>/100</small></strong><em>attention index · not a flood forecast</em></div>
-    <div class="fa-story" aria-label="Water situation from observation to action">
-      <div class="fa-story-row"><span>01 · observation in payload</span><strong>${escapeHtml(pathStation?.name || "Padawan gauges")}</strong><p>${escapeHtml(level)} · ${escapeHtml(pathStation?.observedAt || "Observation time unavailable")}</p></div>
-      <div class="fa-story-row"><span>02 · pressure</span><p>${escapeHtml(pressure)}</p></div>
-      <div class="fa-story-row fa-story-path"><span>03 · connected path</span><p>${escapeHtml(pathText)}</p>${traceButton}</div>
-      <div class="fa-story-row"><span>04 · act</span><p>Use the checklist below; follow DID, MET Malaysia, and district directions for official warnings or evacuation orders.</p></div>
-    </div>
     <ul class="fa-checklist">${checklist}</ul>
-    <div class="fa-meta">
-      <span><strong>Check observation times before action</strong></span>
-      <span>Selected scope: <strong>${health.count}/${health.total}</strong> readings in payload</span>
+    <div class="fa-story" aria-label="${escapeHtml(boardText("River situation", "Keadaan sungai", "河流情况"))}">
+      <div class="fa-story-row"><span>${escapeHtml(boardText("River now", "Sungai kini", "当前水位"))}</span><strong>${escapeHtml(pathStation?.name || "—")}</strong><p>${escapeHtml(level)}</p></div>
+      <div class="fa-story-row"><span>${escapeHtml(boardText("Also watch", "Pantau juga", "另请留意"))}</span><p>${escapeHtml(watchFor)}</p></div>
+      ${snapped ? `<div class="fa-story-row fa-story-path"><span>${escapeHtml(boardText("Upstream", "Hulu", "上游"))}</span><p>${escapeHtml(pathText)}</p>${traceButton}</div>` : ""}
     </div>
+    <div class="fa-meta"><span>${escapeHtml(boardText(`${health.count} of ${health.total} gauges read in the last 2 hours. Attention score ${fa.score ?? "—"} of 100, set by this board. Follow DID, MET Malaysia and district orders.`, `${health.count} daripada ${health.total} tolok dibaca dalam 2 jam lalu. Skor perhatian ${fa.score ?? "—"} daripada 100, ditetapkan oleh papan ini. Ikut arahan JPS, MET Malaysia dan daerah.`, `过去2小时内有 ${health.count}/${health.total} 个监测站读数。关注分 ${fa.score ?? "—"}/100，由本看板设定。请遵照水利局、气象局和县署的指示。`))}</span></div>
     <details class="fa-details">
-      <summary>Cross-check, contacts &amp; shelters</summary>
+      <summary>${escapeHtml(boardText("Contacts and shelters", "Hubungan dan pusat pemindahan", "联络与疏散中心"))}</summary>
       <div class="fa-reality" data-verdict="${escapeHtml(reality.verdict || "CALM")}">
         Field/news signal · <strong>${escapeHtml(reality.verdict || "CALM")}</strong>
         · ${reality.newsCount ?? 0} news hits · rivers measured as ${escapeHtml(String(reality.measuredBand || "—"))}
@@ -3418,7 +3419,9 @@ function renderHydroGauges(payload) {
   const ib = payload?.infobanjir;
   const stations = (ib?.stations || [])
     .filter((s) => s.focus === "padawan" || ["alert", "warning", "danger"].includes(s.band))
-    .slice(0, 10);
+    // Highest first, so a cut-off can only ever drop a calm gauge.
+    .sort((a, b) => (BAND_TONE_ORDER[a.band] ?? 9) - (BAND_TONE_ORDER[b.band] ?? 9))
+    .slice(0, 12);
   if (!stations.length) {
     el.innerHTML = `<div class="hg-head"><span class="hg-title">${t("hydroGauges")}</span></div><div class="hg-empty">No live river gauges in this cycle.</div>`;
     return;
@@ -3430,13 +3433,13 @@ function renderHydroGauges(payload) {
     danger: t("gaugeDanger"),
     reference: t("observationUnknown"),
   };
-  const rows = stations.map((s) => {
+  const row = (s) => {
     const observation = observationHealth(s);
     const age = observation.ageMinutes === null ? t("observationUnknown")
       : observation.status === "future" ? t("observationFuture")
       : Math.max(0, Math.round(observation.ageMinutes)) + " " + t("minutesAgo");
     const timeLabel = (s.observedAt || t("observationUnknown")) + " · " + age;
-    const thr = s.thresholds?.alert != null ? `Alert from ${s.thresholds.alert} m` : (s.council || "");
+    const thr = s.thresholds?.alert != null ? boardText(`Alert from ${s.thresholds.alert} m`, `Waspada dari ${s.thresholds.alert} m`, `${s.thresholds.alert} 米起警戒`) : (s.council || "");
     const level = s.waterLevelM != null ? `${s.waterLevelM} m` : "—";
     const brief = s.humanBrief
       ? `<div class="hg-brief">${escapeHtml(s.humanBrief)}</div>`
@@ -3450,13 +3453,20 @@ function renderHydroGauges(payload) {
       <div class="hg-level">${level}</div>
       <div class="hg-band" data-band="${escapeHtml(s.band || "reference")}">${escapeHtml(bandHuman[s.band] || s.bandLabel || s.band || "—")}</div>
     </div>`;
-  }).join("");
+  };
+  const calm = stations.filter((s) => s.band === "normal" && !observationHealth(s).uncertain);
+  const look = stations.filter((s) => !calm.includes(s));
+  const times = [...new Set(calm.map((s) => s.observedAt))];
+  const calmLine = boardText(`${calm.length} gauges Normal`, `${calm.length} tolok Normal`, `${calm.length} 个监测站正常`)
+    + (times.length === 1 ? ` · ${times[0]}` : "");
+  const wasOpen = el.querySelector(".hg-calm")?.open;
   el.innerHTML = `
     <div class="hg-head">
       <span class="hg-title">${t("hydroGauges")}</span>
-      <span class="hg-live" data-status="${escapeHtml(ib?.status || "reference")}">${stations.filter(s => typeof s.waterLevelM === "number" && Number.isFinite(s.waterLevelM)).length}/${stations.length} readings in payload</span>
+      <span class="hg-live" data-status="${escapeHtml(ib?.status || "reference")}">${escapeHtml(((n) => boardText(`${n} of ${stations.length} reporting`, `${n} daripada ${stations.length} melapor`, `${n}/${stations.length} 有读数`))(stations.filter(s => Number.isFinite(s.waterLevelM)).length))}</span>
     </div>
-    ${rows}`;
+    ${look.map(row).join("")}
+    ${calm.length ? `<details class="hg-calm"${wasOpen ? " open" : ""}><summary>${escapeHtml(calmLine)}</summary>${calm.map(row).join("")}</details>` : ""}`;
 
   el.querySelectorAll(".hg-row[data-station]").forEach((row) => {
     row.addEventListener("keydown", event => {
@@ -3705,9 +3715,12 @@ function renderPosture(payload) {
     stretched: "Under pressure",
   };
   el.dataset.posture = posture;
+  // "Calm" beside a river card that says "Keep watching" is a contradiction, not a
+  // reading. With no pressure signal this block has nothing to add, so it is not drawn.
+  el.hidden = posture === "stable";
   el.innerHTML = `
     <div class="posture-title">${escapeHtml(tOr(`posture_${posture}`, labels[posture] || posture))}</div>
-    <div class="posture-detail">${headline}</div>`;
+    <div class="posture-detail">${escapeHtml(headline)}</div>`;
 }
 
 function renderOfficialPulse(payload) {
@@ -4396,7 +4409,7 @@ function toggleHeroMapMode(force) {
 function setupHeroMapControls() {
   $("heroMapToggleBtn")?.addEventListener("click", () => toggleHeroMapMode());
   $("trayCollapseBtn")?.addEventListener("click", () => toggleHeroMapMode());
-  if (matchMedia("(min-width: 1041px)").matches) toggleHeroMapMode(true);
+  toggleHeroMapMode(true); // the evidence tray opens when a tab is chosen
   const briefButton = $("briefRailToggle");
   briefButton?.addEventListener("click", () => {
     const open = briefButton.getAttribute("aria-expanded") !== "true";
@@ -4673,7 +4686,7 @@ const BAND_TONE_ORDER = { danger: 0, warning: 1, alert: 2, normal: 3, reference:
 function renderVerdict(payload) {
   const el = $("verdictBar");
   if (!el) return;
-  const fa = payload.floodAction || {};
+  const fa = floodActionText(payload.floodAction) || {};
   const met = payload.metWarnings || {};
   const warning = warningHealth(met);
   const health = dataHealth(payload, state.scope);
@@ -4756,6 +4769,7 @@ function renderVerdict(payload) {
       ${metLinkHtml}
       <button type="button" class="verdict-sheet-toggle" data-tone="${foldedTone}"${folded.length ? "" : " hidden"} aria-expanded="${wasOpen ? "true" : "false"}" aria-controls="verdictChips">${escapeHtml(sheetLabel)} <span class="verdict-sheet-caret" aria-hidden="true">${wasOpen ? "▴" : "▾"}</span></button>
     </div>
+    ${floodAct || floodPrep ? `<span class="verdict-reason">${escapeHtml(fa.reason || "")}</span>` : ""}
     <div id="verdictChips" class="verdict-chips">${chips.join("")}</div>`;
   const toggleBtn = el.querySelector(".verdict-sheet-toggle");
   if (toggleBtn) {

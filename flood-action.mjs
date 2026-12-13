@@ -56,13 +56,16 @@ export function floodActionRule({ infobanjir, weather, floodForecast, metWarning
   const highest = (list) => list.reduce((acc, s) => (!acc || order.indexOf(s.band) > order.indexOf(acc.band) ? s : acc), null);
   // Each signal carries its own score, so the reason shown is the one that decided.
   const signals = [];
-  const add = (points, text, code = null) => signals.push({ points, text, code });
+  // Every line exists in English, Bahasa Malaysia and Chinese, built from the same numbers.
+  const add = (points, text, ms, zh, code = null) => signals.push({ points, text, ms, zh, code });
+  const MS = { alert: "Waspada", warning: "Amaran", danger: "Bahaya" }, ZH = { alert: "警戒", warning: "警告", danger: "危险" };
   const dayMonth = (iso) => { const m = /^\d{4}-(\d{2})-(\d{2})/.exec(iso || ""); return m ? ` (${Number(m[2])}/${Number(m[1])})` : ""; };
 
   // Padawan rivers. An observed river at Alert is "Get ready" by itself.
   const worst = highest(scoredStations);
   const elevated = scoredStations.filter((s) => s.band !== "normal");
-  if (elevated.length) add({ alert: 50, warning: 70, danger: 95 }[worst.band], `${worst.name} at ${worst.bandLabel} (${worst.waterLevelM} m)`);
+  if (elevated.length) add({ alert: 50, warning: 70, danger: 95 }[worst.band], `${worst.name} at ${worst.bandLabel} (${worst.waterLevelM} m)`,
+    `${worst.name} pada tahap ${MS[worst.band]} (${worst.waterLevelM} m)`, `${worst.name}达到${ZH[worst.band]}水位（${worst.waterLevelM} 米）`);
 
   // A high reading that stopped updating is not an all-clear: hold "Get ready" for a day.
   const lostHigh = padawan.filter((s) => {
@@ -70,12 +73,14 @@ export function floodActionRule({ infobanjir, weather, floodForecast, metWarning
     return order.indexOf(s.band) > 0 && ageMinutes > 120 && ageMinutes <= 24 * 60;
   });
   const lost = highest(lostHigh);
-  if (lost) add(50, `${lost.name} was last read at ${lost.bandLabel} (${lost.observedAt}). No newer reading has arrived`);
+  if (lost) add(50, `${lost.name} was last read at ${lost.bandLabel} (${lost.observedAt}). No newer reading has arrived`,
+    `${lost.name} kali terakhir dibaca pada tahap ${MS[lost.band]} (${lost.observedAt}). Tiada bacaan baharu diterima`, `${lost.name}最后一次读数为${ZH[lost.band]}（${lost.observedAt}），此后没有新读数`);
 
   // City and coastal gauges: several sit near Alert on ordinary tides, so they
   // are named and watched; only Danger asks Padawan to prepare.
   const metro = highest(metroStations.filter((s) => s.band !== "normal"));
-  if (metro) add({ alert: 25, warning: 35, danger: 50 }[metro.band], `${metro.name} (${metro.council || "city"}) at ${metro.bandLabel} (${metro.waterLevelM} m)`);
+  if (metro) add({ alert: 25, warning: 35, danger: 50 }[metro.band], `${metro.name} (${metro.council || "city"}) at ${metro.bandLabel} (${metro.waterLevelM} m)`,
+    `${metro.name} (${metro.council || "bandar"}) pada tahap ${MS[metro.band]} (${metro.waterLevelM} m)`, `${metro.name}（${metro.council || "市区"}）达到${ZH[metro.band]}水位（${metro.waterLevelM} 米）`);
 
   // Rain: the wettest of the day's forecast, the next six hours, and the gauges.
   const liveWeather = weather?.status === "live";
@@ -85,32 +90,34 @@ export function floodActionRule({ infobanjir, weather, floodForecast, metWarning
   const wetGauge = padawan.filter((s) => !observationHealth(s, at).uncertain && s.rainfallTodayMm > 0 && s.rainfallTodayMm < 800)
     .reduce((acc, s) => (!acc || s.rainfallTodayMm > acc.rainfallTodayMm ? s : acc), null);
   const rain = [
-    [rainDay, (mm) => `Rain forecast ${mm} mm today`],
-    [rain6h, (mm) => `Rain forecast ${mm} mm in the next 6 hours`],
-    [wetGauge?.rainfallTodayMm ?? null, (mm) => wetGauge.rainfallObserved ? `${mm} mm of rain recorded today at ${wetGauge.name}` : `Rain forecast ${mm} mm today near ${wetGauge.name}`],
+    [rainDay, (mm) => [`Rain forecast ${mm} mm today`, `Ramalan hujan ${mm} mm hari ini`, `今日预计降雨 ${mm} 毫米`]],
+    [rain6h, (mm) => [`Rain forecast ${mm} mm in the next 6 hours`, `Ramalan hujan ${mm} mm dalam 6 jam`, `未来6小时预计降雨 ${mm} 毫米`]],
+    [wetGauge?.rainfallTodayMm ?? null, (mm) => wetGauge.rainfallObserved
+      ? [`${mm} mm of rain recorded today at ${wetGauge.name}`, `Hujan ${mm} mm direkodkan hari ini di ${wetGauge.name}`, `${wetGauge.name}今日录得降雨 ${mm} 毫米`]
+      : [`Rain forecast ${mm} mm today near ${wetGauge.name}`, `Ramalan hujan ${mm} mm hari ini berhampiran ${wetGauge.name}`, `${wetGauge.name}附近今日预计降雨 ${mm} 毫米`]],
   ].filter(([mm]) => mm != null).sort((x, y) => y[0] - x[0])[0];
-  if (rain && rain[0] >= 50) add(55, rain[1](round(rain[0])));
-  else if (rain6h != null && rain6h >= 15) add(35, `Rain forecast ${rain6h} mm in the next 6 hours`);
-  else if (rain && rain[0] >= 25) add(30, rain[1](round(rain[0])));
+  if (rain && rain[0] >= 50) add(55, ...rain[1](round(rain[0])));
+  else if (rain6h != null && rain6h >= 15) add(35, `Rain forecast ${rain6h} mm in the next 6 hours`, `Ramalan hujan ${rain6h} mm dalam 6 jam`, `未来6小时预计降雨 ${rain6h} 毫米`);
+  else if (rain && rain[0] >= 25) add(30, ...rain[1](round(rain[0])));
 
   // River model. peakCms is the main forecast and peakMeanCms the ensemble average;
   // either may ask people to prepare. worstCaseCms is one ensemble member and may
   // only keep the board watching, unless the main forecast itself is missing.
   // 250 and 200 m³/s are this board's own marks; no agency threshold is published.
   const { peakCms: peak, peakDate, peakMeanCms: mean, todayCms: todayQ, worstCaseCms: worstCase } = floodForecast || {};
-  if (peak >= 250) add(50, `River forecast peaks at ${peak} m³/s${dayMonth(peakDate)}`);
-  else if (mean >= 250) add(50, `Average of the river model runs peaks at ${mean} m³/s`);
-  else if (peak == null && worstCase >= 250) add(50, `Main river forecast is missing. The wettest model run reaches ${worstCase} m³/s`);
-  else if (todayQ >= 200) add(35, `River model flow ${todayQ} m³/s today`);
-  else if (worstCase >= 250) add(25, `Main river forecast peaks at ${peak} m³/s. The wettest model run reaches ${worstCase} m³/s`, "model-worst-case");
+  if (peak >= 250) add(50, `River forecast peaks at ${peak} m³/s${dayMonth(peakDate)}`, `Ramalan sungai memuncak pada ${peak} m³/s${dayMonth(peakDate)}`, `河流预测峰值 ${peak} m³/s${dayMonth(peakDate)}`);
+  else if (mean >= 250) add(50, `Average of the river model runs peaks at ${mean} m³/s`, `Purata larian model sungai memuncak pada ${mean} m³/s`, `河流模型各次模拟平均峰值 ${mean} m³/s`);
+  else if (peak == null && worstCase >= 250) add(50, `Main river forecast is missing. The wettest model run reaches ${worstCase} m³/s`, `Ramalan utama sungai tiada. Larian model paling basah mencecah ${worstCase} m³/s`, `主要河流预测缺失。最湿的单次模拟达 ${worstCase} m³/s`);
+  else if (todayQ >= 200) add(35, `River model flow ${todayQ} m³/s today`, `Aliran model sungai ${todayQ} m³/s hari ini`, `今日河流模型流量 ${todayQ} m³/s`);
+  else if (worstCase >= 250) add(25, `Main river forecast peaks at ${peak} m³/s. The wettest model run reaches ${worstCase} m³/s`, `Ramalan utama sungai memuncak pada ${peak} m³/s. Larian model paling basah mencecah ${worstCase} m³/s`, `主要河流预测峰值 ${peak} m³/s。最湿的单次模拟达 ${worstCase} m³/s`, "model-worst-case");
 
   // Northeast monsoon floor (Nov–Feb) — never imply the season is "over".
   const month = now.getUTCMonth() + 1;
-  if (month >= 11 || month <= 2) add(20, "Northeast monsoon window — stay informed");
+  if (month >= 11 || month <= 2) add(20, "Northeast monsoon season", "Musim monsun timur laut", "东北季候风季节");
   // Missing gauges can never read as "Rivers look fine".
-  if (!scoredStations.length || scoredStations.length < padawan.length) add(20, `Recent readings from ${scoredStations.length} of ${padawan.length} Padawan gauges`);
+  if (!scoredStations.length || scoredStations.length < padawan.length) add(20, `Recent readings from ${scoredStations.length} of ${padawan.length} Padawan gauges`, `Bacaan terkini daripada ${scoredStations.length} daripada ${padawan.length} tolok Padawan`, `巴达旺 ${padawan.length} 个监测站中有 ${scoredStations.length} 个有近期读数`);
   // Bulletin text matches supply regional context and carry no score.
-  if (warningHealth(metWarnings, at).state === "active") add(0, "Check MET Malaysia bulletins for affected areas and times");
+  if (warningHealth(metWarnings, at).state === "active") add(0, "Check MET Malaysia bulletins for affected areas and times", "Semak buletin MET Malaysia untuk kawasan dan masa terjejas", "请查看马来西亚气象局公告中的受影响地区和时间");
 
   signals.sort((x, y) => y.points - x.points);
   const score = signals[0]?.points ?? 0;
@@ -129,32 +136,39 @@ export function floodActionRule({ infobanjir, weather, floodForecast, metWarning
   else if (floodNews.length > 0) reality = "CROSS-CHECK";
   else if (measuredBand !== "normal") reality = "ELEVATED GAUGE";
 
+  const reporting = `${scoredStations.length}/${padawan.length}`;
   const checklists = {
     normal: [
-      "Review Batu Kitang and Desa Wira gauges and check official guidance before choosing action.",
-      "Drainage crews stay on routine sweeps along Penrissen / Batu Kawa.",
+      ["Check the Batu Kitang and Desa Wira gauges and official guidance before choosing action.", "Semak tolok Batu Kitang dan Desa Wira serta panduan rasmi sebelum bertindak.", "采取行动前，请查看 Batu Kitang 和 Desa Wira 监测站及官方指引。"],
+      ["Keep drainage crews on routine sweeps along Penrissen and Batu Kawa.", "Kekalkan kru saliran pada rondaan biasa di Penrissen dan Batu Kawa.", "排水队继续在 Penrissen 和 Batu Kawa 沿线例行巡查。"],
     ],
     watch: [
-      "Check iHYDRO Padawan gauges twice today (Batu Kitang, Batu Kawa, Desa Wira, Siniawan).",
-      "Pre-position one mobile crew for Penrissen / Kota Padawan ponding.",
-      "Share status with MBKS — Maong backflow crosses the council line.",
+      ["Check the Padawan gauges twice today: Batu Kitang, Batu Kawa, Desa Wira, Siniawan.", "Semak tolok Padawan dua kali hari ini: Batu Kitang, Batu Kawa, Desa Wira, Siniawan.", "今天查看巴达旺监测站两次：Batu Kitang、Batu Kawa、Desa Wira、Siniawan。"],
+      ["Place one mobile crew near Penrissen and Kota Padawan for ponding.", "Tempatkan satu kru bergerak berhampiran Penrissen dan Kota Padawan untuk air bertakung.", "在 Penrissen 和 Kota Padawan 附近安排一支机动队处理积水。"],
+      ["Tell MBKS the status. Maong backflow crosses the council line.", "Maklumkan status kepada MBKS. Aliran balik Maong merentas sempadan majlis.", "向 MBKS 通报情况。Maong 河倒灌会跨越市议会边界。"],
     ],
     prepare: [
       // Residents are asked to move belongings only near a river observed high.
       near
-        ? `Ask riverside homes near ${near} to raise valuables and electrics.`
-        : `Check the Padawan gauges every hour. No recent Padawan reading is at Alert (${scoredStations.length} of ${padawan.length} reporting).`,
-      "Confirm JPAM PPS open/closed status before directing residents.",
-      "Clear critical drains: Penrissen, Batu Kawa, Sg. Maong junctions.",
-      "Brief ward councillors in flood-prone localities (Wards H / I / NPQ).",
+        ? [`Ask riverside homes near ${near} to raise valuables and electrics.`, `Minta rumah tepi sungai berhampiran ${near} alihkan barang berharga dan elektrik ke tempat tinggi.`, `请 ${near} 附近的河边住户把贵重物品和电器移到高处。`]
+        : [`Check the Padawan gauges every hour. No recent Padawan reading is at Alert (${reporting} reporting).`, `Semak tolok Padawan setiap jam. Tiada bacaan Padawan terkini pada tahap Waspada (${reporting} melapor).`, `每小时查看巴达旺监测站。近期没有读数达到警戒水位（${reporting} 有读数）。`],
+      ["Confirm with JPAM which relief centres are open before directing residents.", "Sahkan dengan JPAM pusat pemindahan yang dibuka sebelum mengarahkan penduduk.", "引导居民前，请向民防部队（JPAM）确认哪些疏散中心已开放。"],
+      ["Clear critical drains: Penrissen, Batu Kawa, Sungai Maong junctions.", "Bersihkan parit kritikal: simpang Penrissen, Batu Kawa, Sungai Maong.", "清理重点排水沟：Penrissen、Batu Kawa、Sungai Maong 路口。"],
+      ["Brief the councillors of flood-prone wards.", "Taklimatkan ahli majlis wad yang mudah banjir.", "向易淹选区的议员通报情况。"],
     ],
     act: [
-      "Follow JPAM / district official instructions — this board does not issue evacuation orders.",
-      "Open nearest standby PPS only when JPAM activates it; use hotlines below.",
-      "Check Penrissen, Batu Kawa and Satok roads. Close any that are flooded and publish diversions.",
-      "Coordinate MPP + MBKS + DBKU — treat the basin as one system.",
+      ["Follow JPAM and district instructions. This board does not issue evacuation orders.", "Ikut arahan JPAM dan daerah. Papan ini tidak mengeluarkan arahan pemindahan.", "请遵照 JPAM 和县署指示。本看板不发布疏散命令。"],
+      ["Open the nearest standby relief centre only when JPAM activates it. Numbers are below.", "Buka pusat pemindahan siap sedia terdekat hanya apabila JPAM mengaktifkannya. Nombor di bawah.", "仅在 JPAM 启动后才开放最近的待命疏散中心。电话见下方。"],
+      ["Check Penrissen, Batu Kawa and Satok roads. Close any that are flooded and publish diversions.", "Periksa jalan Penrissen, Batu Kawa dan Satok. Tutup yang banjir dan umumkan lencongan.", "检查 Penrissen、Batu Kawa 和 Satok 道路。封闭被淹路段并公布改道。"],
+      ["Coordinate MPP, MBKS and DBKU. The basin is one system.", "Selaraskan MPP, MBKS dan DBKU. Lembangan ini satu sistem.", "协调 MPP、MBKS 和 DBKU。整个流域是一个系统。"],
     ],
   };
+  const calm = ["Recent Padawan gauge readings are below Alert.", "Bacaan tolok Padawan terkini di bawah tahap Waspada.", "巴达旺近期水位读数均低于警戒。"];
+  const inLanguage = (key, i) => ({
+    reason: score > 0 ? signals[0][key] : calm[i],
+    drivers: signals.map((x) => x[key]).slice(0, 5),
+    checklist: checklists[band].map((line) => line[i]),
+  });
 
   return {
     status: infobanjir?.status || "reference",
@@ -165,11 +179,12 @@ export function floodActionRule({ infobanjir, weather, floodForecast, metWarning
     verbBm: meta.verbBm,
     verbZh: meta.verbZh,
     tone: meta.tone,
-    reason: score > 0 ? drivers[0] : "Recent Padawan gauge readings are below Alert.",
+    reason: score > 0 ? drivers[0] : calm[0],
+    i18n: { ms: inLanguage("ms", 1), zh: inLanguage("zh", 2) },
     // The client words this one itself, in the reader's language.
     reasonCode: signals[0]?.code ?? null,
     drivers: drivers.slice(0, 5),
-    checklist: checklists[band],
+    checklist: checklists[band].map((line) => line[0]),
     worstStation: (() => {
       const s = elevated.length ? worst : lost || metro || worst;
       return s ? { id: s.id, name: s.name, band: s.band, level: s.waterLevelM, council: s.council } : null;

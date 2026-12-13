@@ -37,7 +37,7 @@ test("the main forecast and heavy rain can still raise the headline, without tel
 });
 test("missing gauges are described as missing, never as below Alert", () => {
   const r = replay(calm, { stations: [], weather: { status: "live", nextHours: [], daily: { rainTotalMm: 60 } } });
-  assert.match(r.checklist[0], /0 of 0 reporting/);
+  assert.match(r.checklist[0], /0\/0 reporting/);
 });
 test("peak is the main forecast; the ensemble maximum keeps its own field", () => {
   const s = summariseDischarge(calm.forecast);
@@ -124,7 +124,7 @@ function headline(fa, { uncertain = false, weatherUnknown = false } = {}) {
   const el = { dataset: {}, innerHTML: "", querySelector: () => null };
   const env = { $: () => el, state: { lang: "en", scope: "padawan" }, dataHealth: () => ({ uncertain, count: 3, total: 4, highest: "normal" }),
     warningHealth: () => ({ uncertain: weatherUnknown, activeCount: 0 }), healthModule: { recentRiverReadings: () => [] }, hazeState: () => null, hazeAdvice: () => ({}),
-    boardText: (en) => en, escapeHtml: String, t: String, safeUrl: String, metSummary: () => "", metBulletinUrl: () => "", metBulletinLabel: () => "", riverOutlookText: () => "" };
+    boardText: (en) => en, floodActionText: (fa) => fa, escapeHtml: String, t: String, safeUrl: String, metSummary: () => "", metBulletinUrl: () => "", metBulletinLabel: () => "", riverOutlookText: () => "" };
   new Function(...Object.keys(env), `${src}; return renderVerdict;`)(...Object.values(env))({ floodAction: fa, infobanjir: {} });
   return /class="verdict-verb"[^>]*>([^<]*)/.exec(el.innerHTML)[1];
 }
@@ -138,4 +138,19 @@ test("a quiet basin in the monsoon months still says Keep watching", () => {
   const stations = basin().map((g) => ({ ...g, observedAt: "15-12-2026 11:50" }));
   const r = floodActionRule({ infobanjir: { status: "live", stations }, weather: null, floodForecast: null }, dec);
   assert.equal(r.verb, "Keep watching"); assert.match(r.reason, /monsoon/);
+});
+
+test("every line people act on exists in all three languages, with the same numbers", () => {
+  const digits = (t) => (t.match(/\d+(?:\.\d+)?/g) || []).filter((n) => n !== "6").sort().join();
+  const states = [june(), june({ rain: 30 }), june({ rain: 60 }), june({ hours: [20] }), june({ stations: with1(0, high("danger")) }), june({ stations: with1(0, high("danger", { observedAt: stamp(150) })) }),
+    june({ stations: [...basin(), gauge("Kuala Maong", { focus: "metro", council: "MBKS", ...high("warning") })] }), june({ flood: { peakCms: 260, peakDate: "2026-06-18" } }),
+    june({ flood: { peakCms: 190, peakMeanCms: 300 } }), june({ flood: { peakCms: null, worstCaseCms: 400 } }), june({ flood: { todayCms: 210, peakCms: 220 } }), replay(calm)];
+  for (const r of states) for (const lang of ["ms", "zh"]) {
+    const x = r.i18n[lang];
+    assert.equal(x.checklist.length, r.checklist.length); assert.equal(x.drivers.length, r.drivers.length);
+    for (const [en, other] of [[r.reason, x.reason], ...r.drivers.map((d, i) => [d, x.drivers[i]]), ...r.checklist.map((d, i) => [d, x.checklist[i]])]) {
+      assert.equal(typeof other, "string", `${lang} missing for: ${en}`); assert.notEqual(other, en); assert.doesNotMatch(other, /undefined|null/);
+      if (lang === "ms" || !/6 /.test(en)) assert.equal(digits(other), digits(en), `${en} | ${other}`);
+    }
+  }
 });

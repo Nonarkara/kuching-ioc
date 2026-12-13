@@ -1,13 +1,13 @@
 {
-  "assetVersion": "f445cd6fb3d7-045546",
-  "builtAt": "2026-12-13T04:57:13.688Z",
-  "buildDurationMs": 87047,
+  "assetVersion": "328f7a60ecaf-050636",
+  "builtAt": "2026-12-13T05:08:08.581Z",
+  "buildDurationMs": 92179,
   "deploymentMode": "pages-static",
   "boardLabel": "SNAPSHOT BOARD",
   "pagesUrl": "https://kuching.nonarkara.org/",
   "liveUrl": "https://kuching.nonarkara.org/",
-  "dashboardSizeKb": 396,
-  "snapshotHash": "d8c160797e6743d21f5683d6d85c117a2cf862c72f36542208610f9b0d327997",
+  "dashboardSizeKb": 397,
+  "snapshotHash": "022f0347dda4dfbd62d3c045d0b2c7e6bc9e3d53531cafeb480ea3c55effad69",
   "layers": [
     {
       "id": "drainage",
@@ -25,8 +25,8 @@
       "delivery": "current-bake",
       "features": 2351,
       "digest": "7a13683601c63a58c8c039491c632b69c1e6547b4f25c44f36d18dd02ac76065",
-      "sha256": "5f6fdc6f065e7c3e00aabd53a7c99ea5f9e26f18869ae27d5d9f0eba6254086d",
-      "fetchedAt": "2026-12-13T04:57:13.663Z",
+      "sha256": "9dc63fa40e18f63b238663f2424d8be971176e7f695746415b43173662a3ecd0",
+      "fetchedAt": "2026-12-13T05:08:08.537Z",
       "sourceUpdatedAt": null
     },
     {
@@ -35,8 +35,8 @@
       "delivery": "current-bake",
       "features": 1097,
       "digest": "9c3084d5f54bbbb5c277ffaf54ccf91e3ea48d935ff89e44dbbb1cb868831d4c",
-      "sha256": "bbd06360bcaefe30de791653831e910a814726183fd8b572f9e930b046fa2f0c",
-      "fetchedAt": "2026-12-13T04:57:11.680Z",
+      "sha256": "55f7cc878743aa8466081d7ae8eff57c25ae4d112f7630ebce3b78f736455b50",
+      "fetchedAt": "2026-12-13T05:08:08.563Z",
       "sourceUpdatedAt": null
     },
     {
@@ -45,8 +45,8 @@
       "delivery": "current-bake",
       "features": 34,
       "digest": "96d9a7691829aa1d7a460dd5fbe3ce9e7020970c89df1dcbd72920e5a7ec7b17",
-      "sha256": "e7596cb1cdeff397a53b00a11fd7dd7f9c358be23c872f56b79db7dbde0dbf8e",
-      "fetchedAt": "2026-12-13T04:56:30.552Z",
+      "sha256": "327cfe713b479c06f3f4e3d1b232507afb4d7dc903795c092bfc0181835d31ad",
+      "fetchedAt": "2026-12-13T05:07:20.341Z",
       "sourceUpdatedAt": null
     },
     {

@@ -248,3 +248,8 @@ Per §13: the same mistake never happens twice.
 - **What went wrong:** `peakCms` held the maximum of a 50-member ensemble and was labelled "peak". A calm board said "Get ready" (29 Nov, 12 Dec). The same rule also let real danger read as calm: ageing readings softened "Act now", `[-\\d.]` in a regex literal never matched digits so gauge rain was never read, and `round(null)` published a missing forecast as 0.
 - **Correct behaviour:** give each statistic its own name and field; keep an alert rule pure and replay real past payloads through it; test both directions, false alarm and missed danger.
 - **How to recognise:** the headline disagrees with the gauges beside it; a field that is null on every record; an arrow joining two different statistics.
+
+## 2026-12-13 · Six invented aircraft in all 84 stored snapshots
+- **What went wrong:** a failed feed returned plausible constants (named flights with map positions, 30.8 °C, AQI 78, exchange rates). They rendered like readings and fed the city posture. Three audits, mine included, saw "KCH TRACKED 6" and did not ask.
+- **Correct behaviour:** a failed feed has the live shape and no numbers (`public/no-reading.js`). Last-known data may stand in only under status `retained` with its own date, and only if it does not expire.
+- **How to recognise:** a reading that never changes between bakes; a fallback constant that looks realistic; `x * 7 || 42`. Check: list each metric's value across every stored bake.

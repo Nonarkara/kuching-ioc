@@ -45,8 +45,8 @@ Each phase: tests, 26-width gate, deploy, live check, and a reviewer who did not
 ## Unverified
 Full keyboard traversal, 200% browser zoom, screen reader, a real phone, BM/ZH by a fluent reader.
 
-## Status (13 Dec 2026)
-Phases 1-3 live at 9f13f91. An independent agent reviewed the first version of the flood rule and proved 15 defects; the
-rewrite that fixes them has tests and mutations but has NOT had its own second review. Not done from phase 3: official
-boundaries (needs MPP), static river extract. Open: per-reach flow marks; calibration of 200/250 m3/s against a past flood.
-Phases 4 and 5 not started.
+## Status (13 Dec 2026, evening)
+All five phases live at 3d114b5. Added on the way: invented fallback readings removed (phase 4).
+Measured live: phone 8.5 -> 4.0 screens at 390; 768 verdict 115 -> 68px; map 57.5% at 1280 and 50.6% at 1041 (target 60% missed).
+Open: second review of the flood rule; per-reach flow marks; 200/250 m3/s uncalibrated; official MPP boundaries;
+JKM relief centres unreachable (source may refuse foreign addresses); BM and Chinese not read by a fluent speaker.

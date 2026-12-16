@@ -1589,7 +1589,7 @@ function renderMap(payload) {
       dashArray: "2 2",
     })
       .bindTooltip(
-        `<strong>WAQI · ${escapeHtml(s.stationName)}</strong><br>US AQI ${reading.api} · ${escapeHtml(a.label)}<br>${escapeHtml(reading.takenAt)}`,
+        `<strong>WAQI · ${escapeHtml(s.stationName)}</strong><br>US AQI ${reading.api} · ${escapeHtml(a.label)}<br>${escapeHtml(reading.takenAt)}<br>Dominant: ${escapeHtml(s.dominant || "—")}`,
         { className: "marker-tooltip", direction: "top" },
       )
       .addTo(state.markerLayerGroup);

@@ -1020,11 +1020,10 @@ body::before { display: none !important; }
 }
 .dashboard-shell .metric-card .metric-source .src-name { flex: 0 0 auto; }
 
-/* The ward area name hid 89px of itself at 390px for the same reason the
-   headline did. Two lines, same clamp. */
+/* Let the full ward name wrap within its own column. */
 .dashboard-shell .ward-risk-row .wr-area {
   white-space: normal;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
   line-height: 1.25;
 }
 
@@ -1514,5 +1513,12 @@ body::before { display: none !important; }
   .dashboard-shell .board-grid.war-room.gauge-rail-closed:not(.brief-rail-open) { grid-template-columns: 0 minmax(0, 1fr) 0; }
 }
 
+.dashboard-shell #terrainControls { padding-block: 6px; }
+.dashboard-shell #terrainControls button { min-height: 32px; padding: 4px 8px; }
+.dashboard-shell #terrainControls [aria-pressed="true"] { color: var(--cyan); border-color: var(--cyan); }
+.dashboard-shell #terrainControls p { margin: 6px 0; font-size: var(--t-body); overflow-wrap: anywhere; }
+.dashboard-shell #terrainControls p:empty { margin: 0; }
 
+.dashboard-shell #contourLegend { flex: 1 1 100%; color: var(--soft); font-size: var(--t-micro); }
+.dashboard-shell #contourLegend button { min-height: 24px; margin-inline-start: 6px; color: var(--cyan); background: none; border: none; text-decoration: underline; font: inherit; cursor: pointer; }
 .dashboard-shell .haze-evidence-open { cursor: pointer; font: inherit; }

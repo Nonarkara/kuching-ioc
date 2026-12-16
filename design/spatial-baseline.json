@@ -51,12 +51,11 @@
     "allowedSizes": null
   },
   "reasons": {
-    "clip|div.metric-label": "Keep the simultaneous rain, warning, air, particulate, heat and airport overview above the working map. At narrow desktop widths some headings abbreviate; each adjoining normal-flow Why this action exposes the full metric name, value, context and provenance to keyboard and touch readers. Font size is not reduced. This does not exempt a control from covering any reading or freshness text.",
     "clip|div.metric-context": "Truncation here is a measured trade, not an oversight. The context is DATA — 'NREB official · Moderate · 21 October 2026, Wednesday 15:45' — and a KPI tile is a fixed cell of a six-across band (90px at 1041px), so the qualifier does not fit on one line. It was changed to a two-line wrap on 22 Oct and reverted the same day: tests/anti-slop.test.mjs records the band regrowing to 118px, which took 118px off the map. The map is the product, so the qualifier truncates — and carries its full text in a title attribute, so hover recovers it."
   },
   "exempt": [],
   "provenance": {
-    "measuredAt": "2026-12-13T05:13:12.118Z",
+    "measuredAt": "2026-12-16T23:34:18.027Z",
     "measurements": 26,
     "routes": 1,
     "widths": 26,
@@ -469,14 +468,8 @@
           {
             "kind": "clip",
             "sel": "div.metric-context",
-            "metric": 195,
-            "detail": "div.metric-context hides 195px of its own content"
-          },
-          {
-            "kind": "clip",
-            "sel": "div.metric-label",
-            "metric": 31,
-            "detail": "div.metric-label hides 31px of its own content"
+            "metric": 146,
+            "detail": "div.metric-context hides 146px of its own content"
           }
         ],
         "firstAction": {
@@ -506,14 +499,8 @@
           {
             "kind": "clip",
             "sel": "div.metric-context",
-            "metric": 194,
-            "detail": "div.metric-context hides 194px of its own content"
-          },
-          {
-            "kind": "clip",
-            "sel": "div.metric-label",
-            "metric": 30,
-            "detail": "div.metric-label hides 30px of its own content"
+            "metric": 146,
+            "detail": "div.metric-context hides 146px of its own content"
           }
         ],
         "firstAction": {
@@ -543,8 +530,8 @@
           {
             "kind": "clip",
             "sel": "div.metric-context",
-            "metric": 162,
-            "detail": "div.metric-context hides 162px of its own content"
+            "metric": 157,
+            "detail": "div.metric-context hides 157px of its own content"
           }
         ],
         "firstAction": {
@@ -574,8 +561,8 @@
           {
             "kind": "clip",
             "sel": "div.metric-context",
-            "metric": 161,
-            "detail": "div.metric-context hides 161px of its own content"
+            "metric": 156,
+            "detail": "div.metric-context hides 156px of its own content"
           }
         ],
         "firstAction": {
@@ -605,8 +592,8 @@
           {
             "kind": "clip",
             "sel": "div.metric-context",
-            "metric": 161,
-            "detail": "div.metric-context hides 161px of its own content"
+            "metric": 156,
+            "detail": "div.metric-context hides 156px of its own content"
           }
         ],
         "firstAction": {
@@ -636,8 +623,8 @@
           {
             "kind": "clip",
             "sel": "div.metric-context",
-            "metric": 136,
-            "detail": "div.metric-context hides 136px of its own content"
+            "metric": 134,
+            "detail": "div.metric-context hides 134px of its own content"
           }
         ],
         "firstAction": {
@@ -667,8 +654,8 @@
           {
             "kind": "clip",
             "sel": "div.metric-context",
-            "metric": 135,
-            "detail": "div.metric-context hides 135px of its own content"
+            "metric": 134,
+            "detail": "div.metric-context hides 134px of its own content"
           }
         ],
         "firstAction": {
@@ -698,8 +685,8 @@
           {
             "kind": "clip",
             "sel": "div.metric-context",
-            "metric": 135,
-            "detail": "div.metric-context hides 135px of its own content"
+            "metric": 134,
+            "detail": "div.metric-context hides 134px of its own content"
           }
         ],
         "firstAction": {
@@ -729,8 +716,8 @@
           {
             "kind": "clip",
             "sel": "div.metric-context",
-            "metric": 130,
-            "detail": "div.metric-context hides 130px of its own content"
+            "metric": 129,
+            "detail": "div.metric-context hides 129px of its own content"
           }
         ],
         "firstAction": {
@@ -760,8 +747,8 @@
           {
             "kind": "clip",
             "sel": "div.metric-context",
-            "metric": 122,
-            "detail": "div.metric-context hides 122px of its own content"
+            "metric": 121,
+            "detail": "div.metric-context hides 121px of its own content"
           }
         ],
         "firstAction": {
@@ -791,8 +778,8 @@
           {
             "kind": "clip",
             "sel": "div.metric-context",
-            "metric": 122,
-            "detail": "div.metric-context hides 122px of its own content"
+            "metric": 121,
+            "detail": "div.metric-context hides 121px of its own content"
           }
         ],
         "firstAction": {
@@ -822,8 +809,8 @@
           {
             "kind": "clip",
             "sel": "div.metric-context",
-            "metric": 122,
-            "detail": "div.metric-context hides 122px of its own content"
+            "metric": 121,
+            "detail": "div.metric-context hides 121px of its own content"
           }
         ],
         "firstAction": {

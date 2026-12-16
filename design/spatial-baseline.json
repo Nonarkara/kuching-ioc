@@ -55,7 +55,7 @@
   },
   "exempt": [],
   "provenance": {
-    "measuredAt": "2026-12-16T23:34:18.027Z",
+    "measuredAt": "2026-12-16T23:44:53.156Z",
     "measurements": 26,
     "routes": 1,
     "widths": 26,
@@ -530,8 +530,8 @@
           {
             "kind": "clip",
             "sel": "div.metric-context",
-            "metric": 157,
-            "detail": "div.metric-context hides 157px of its own content"
+            "metric": 113,
+            "detail": "div.metric-context hides 113px of its own content"
           }
         ],
         "firstAction": {
@@ -561,8 +561,8 @@
           {
             "kind": "clip",
             "sel": "div.metric-context",
-            "metric": 156,
-            "detail": "div.metric-context hides 156px of its own content"
+            "metric": 113,
+            "detail": "div.metric-context hides 113px of its own content"
           }
         ],
         "firstAction": {
@@ -592,8 +592,8 @@
           {
             "kind": "clip",
             "sel": "div.metric-context",
-            "metric": 156,
-            "detail": "div.metric-context hides 156px of its own content"
+            "metric": 113,
+            "detail": "div.metric-context hides 113px of its own content"
           }
         ],
         "firstAction": {

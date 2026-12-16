@@ -1498,7 +1498,7 @@ body::before { display: none !important; }
 
 .gauge-rail-toggle { display: none; }
 .dashboard-shell #gaugeRail[hidden] { display: none; }
-@media (min-width: 1041px) and (max-width: 1199px) {
+@media (min-width: 1041px) and (max-width: 1279px) {
   .dashboard-shell .gauge-rail-toggle {
     display: inline-flex;
     align-items: center;

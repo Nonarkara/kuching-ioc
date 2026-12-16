@@ -4402,7 +4402,7 @@ function setupHeroMapControls() {
   $("trayCollapseBtn")?.addEventListener("click", () => toggleHeroMapMode());
   toggleHeroMapMode(true); // the evidence tray opens when a tab is chosen
   const gaugeButton = $("gaugeRailToggle");
-  const laptop = matchMedia("(min-width: 1041px) and (max-width: 1199px)");
+  const laptop = matchMedia("(min-width: 1041px) and (max-width: 1279px)");
   const syncGaugeRail = () => {
     const rail = $("gaugeRail");
     const open = !laptop.matches || gaugeButton.getAttribute("aria-expanded") === "true";

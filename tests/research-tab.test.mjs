@@ -178,7 +178,7 @@ test("every interpolated value in the Research tab is escaped", async () => {
   // them here makes that a stated contract rather than an assumption: each one
   // must escape every value it interpolates, which the assertions below check
   // by requiring the named expressions to appear wrapped.
-  const COMPOSED = new Set(["pillarsHtml", "lawsHtml", "blueprintHtml", "pipelineHtml", "dictHtml", "recipeHtml", "omitHtml", "funnelHtml", "referenceHtml", "waterHtml"]);
+  const COMPOSED = new Set(["pillarsHtml", "lawsHtml", "blueprintHtml", "pipelineHtml", "dictHtml", "recipeHtml", "omitHtml", "funnelHtml", "referenceHtml", "waterHtml", "kitangHtml", "studyNewsHtml", "caseStudy"]);
   const SAFE = /^(p\.step|record\.(live|total)|glyph\(|statusTone\()/;
   const interpolations = [...body.matchAll(/\$\{([^}]*)\}/g)].map((m) => m[1].trim());
   assert.ok(interpolations.length > 20, `expected a populated template, found ${interpolations.length} interpolations`);

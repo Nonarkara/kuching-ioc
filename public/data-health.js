@@ -2,8 +2,8 @@
 import { malaysiaTime } from './met-weather.js?v=20261212';
 import { nrebObservationTime } from './evidence.js';
 
-// Source keys that data-health.js directly evaluates (river gauges + official warnings).
-export const HEALTH_SOURCE_KEYS = Object.freeze(['did-ihydro', 'official-warnings']);
+// Keep these operational sources visible in receipts even on older payloads.
+export const HEALTH_SOURCE_KEYS = Object.freeze(['did-ihydro', 'official-warnings', 'doe-apims', 'rain-regime', 'jkm-pps']);
 
 // Conservative UI review window, not a JPS flood or freshness standard.
 export function observationHealth(station, now = Date.now()) {
@@ -84,13 +84,15 @@ function observedIso(value) {
 }
 
 export function buildHealthPayload(payload = {}, { buildId = null, bakedAt = null, snapshotHash = null } = {}) {
+  const apimsConfigured = payload.apims?.tokenMode === 'configured';
+  const apimsStatus = payload.apims?.tokenMode === 'demo' ? 'unconfigured' : payload.apims?.status;
   // observed_at is only ever a real observation time from the source. Where the
   // payload carries none, it is null; when the board fetched it is fetched_at.
   const observedById = {
     'open-meteo-weather': myt(payload.climate?.weather?.observedAt),
     'open-meteo-air': myt(payload.climate?.air?.observedAt),
     'did-ihydro': latestStation(payload.infobanjir?.stations),
-    'doe-apims': observedIso(payload.apims?.worst?.observedAt),
+    'doe-apims': apimsConfigured ? observedIso(payload.apims?.worst?.observedAt) : null,
     'nreb-api': (() => {
       const time = nrebObservationTime(payload.nrebApi?.takenAt);
       return time === null ? null : new Date(time).toISOString();
@@ -102,13 +104,21 @@ export function buildHealthPayload(payload = {}, { buildId = null, bakedAt = nul
     'did-ihydro': payload.infobanjir?.updatedAt,
     'official-warnings': payload.metWarnings?.status === 'unavailable' ? null : payload.metWarnings?.updatedAt,
     'nreb-api': payload.nrebApi?.fetchedAt,
-    'doe-apims': payload.apims?.updatedAt,
+    'doe-apims': apimsConfigured ? payload.apims?.updatedAt : null,
+    'rain-regime': payload.rainRegime?.updatedAt,
+    'jkm-pps': payload.reliefCentres?.status === 'live' ? payload.reliefCentres.updatedAt : null,
+    'infobanjir-catchment': payload.infobanjir?.catchmentFetchedAt,
     'firms-borneo': payload.regionalFires?.updatedAt,
     'tide': payload.tide?.updatedAt,
   };
-  const fallbackByKey = {
-    'did-ihydro': { status: payload.infobanjir?.status || 'unknown' },
-    'official-warnings': { status: payload.metWarnings?.status || 'unknown' },
+  const domainStatus = {
+    'did-ihydro': payload.infobanjir?.status,
+    'official-warnings': payload.metWarnings?.status,
+    'doe-apims': apimsStatus,
+    'rain-regime': payload.rainRegime?.status,
+    'jkm-pps': payload.reliefCentres?.status === 'live' ? 'official' : payload.reliefCentres?.status,
+    'mpp-coverage': payload.mppCoverage?.status === 'retained' ? 'retained' : null,
+    'mpp-service-ledger': payload.mppService?.status === 'retained' ? 'retained' : null,
   };
   const entry = (key, status) => ({
     key,
@@ -123,12 +133,12 @@ export function buildHealthPayload(payload = {}, { buildId = null, bakedAt = nul
     const key = String(s?.id || '').trim();
     if (!key || seen.has(key)) continue;
     seen.add(key);
-    sources.push(entry(key, s.status || 'unknown'));
+    sources.push(entry(key, domainStatus[key] || s.status || 'unknown'));
   }
   for (const key of HEALTH_SOURCE_KEYS) {
     if (!seen.has(key)) {
       seen.add(key);
-      sources.push(entry(key, (fallbackByKey[key] || { status: 'unknown' }).status));
+      sources.push(entry(key, domainStatus[key] || 'unknown'));
     }
   }
 

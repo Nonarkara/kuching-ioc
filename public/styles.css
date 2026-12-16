@@ -403,7 +403,7 @@ body::before {
 }
 .insights-bar-en .lang-badge { background: var(--cyan); color: var(--bg); }
 .insights-bar-ms .lang-badge { background: #b45309; color: #fff; }
-.insights-bar-zh .lang-badge { background: #d2691e; color: #fff; }
+.insights-bar-zh .lang-badge { background: #9a3412; color: #fff; }
 .insights-bar-label { flex-basis: 100%; }
 .brief-strip {
   display: grid;
@@ -4921,7 +4921,7 @@ a.pulse-stat:focus-visible strong {
 @media (max-width: 720px) { .cov-search { min-height: 44px; font-size: 16px; } }
 
 /* === Pin a problem (14 Oct 2026) — top-right corner, never over the catchment story === */
-.spot-report { position: absolute; top: 12px; right: 12px; z-index: 1250; width: min(340px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow-y: auto;
+.spot-report { position: absolute; top: 12px; right: 12px; z-index: 1000; width: min(340px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow-y: auto;
   background: var(--hud-bg); border: 1px solid var(--line-strong); border-top: 3px solid var(--amber); padding: 10px 12px; font-size: 13px; color: var(--ink); }
 .spot-report[hidden] { display: none; }
 .sr-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }

@@ -180,9 +180,34 @@ test("a lost reading asks for a check, not for residents to move belongings", ()
   assert.equal(r.verb, "Get ready"); assert.ok(!r.checklist.some((x) => RAISE.test(x)));
 });
 test("last night's storm counts until noon", () => {
-  const at = (iso) => floodActionRule({ infobanjir: { status: "live", stations: basin().map((g) => ({ ...g, rainfallPastMm: 120, rainfallTodayMm: 0, observedAt: iso.local })) }, weather: null, floodForecast: null }, new Date(iso.utc));
+  const at = (iso) => floodActionRule({ infobanjir: { status: "live", stations: basin().map((g) => ({
+    ...g, rainfallModel: { provider: "Open-Meteo", fetchedAt: iso.utc, yesterday: { date: "2026-06-14", mm: 120 } },
+    rainfallTodayMm: 0, observedAt: iso.local,
+  })) }, weather: null, floodForecast: null }, new Date(iso.utc));
   assert.equal(at({ utc: "2026-06-14T16:30:00Z", local: "15-06-2026 00:25" }).verb, "Get ready");
   assert.equal(at({ utc: "2026-06-15T05:00:00Z", local: "15-06-2026 12:55" }).verb, "Rivers look fine");
+});
+
+test("an older gauge neither confirms nor vetoes a dated station model", () => {
+  const now = new Date("2026-06-15T01:00:00Z");
+  const run = (rainfallModel, observedAt = "10-06-2026 09:00") => floodActionRule({
+    infobanjir: { status: "live", stations: [gauge("Batu Kawa", {
+      observedAt, rainfallModel, rainfallTodayMm: 0, rainfallObserved: true, rainfallPastMm: 60,
+    })] },
+  }, now);
+  const valid = { provider: "Open-Meteo", fetchedAt: "2026-06-15T00:50:00Z", yesterday: { date: "2026-06-14", mm: 60 } };
+  assert.equal(run(null).verb, "Keep watching", "legacy undated model total must not escalate");
+  assert.match(run(valid).reason, /Open-Meteo estimates 60 mm near Batu Kawa on 2026-06-14/);
+  assert.equal(run({ ...valid, fetchedAt: "2026-06-14T17:00:00Z" }, "15-06-2026 08:55").verb, "Rivers look fine");
+  assert.equal(run({ ...valid, yesterday: { date: "2026-06-13", mm: 60 } }).verb, "Keep watching");
+});
+test("an iHYDRO counter from before midnight does not become today's measured rain", () => {
+  const now = new Date("2026-06-14T16:10:00Z");
+  const run = observedAt => floodActionRule({
+    infobanjir: { status: "live", stations: [gauge("Batu Kawa", { observedAt, rainfallObserved: true, rainfallTodayMm: 60 })] },
+  }, now);
+  assert.equal(run("14-06-2026 23:55").verb, "Rivers look fine");
+  assert.match(run("15-06-2026 00:05").reason, /60 mm of rain recorded today at Batu Kawa/);
 });
 test("other river systems and street sensors do not speak for Padawan", () => {
   for (const x of [{ name: "Serian", basin: "Batang Sadong" }, { name: "Rampangi", basin: "Sungai Santubong" }, { name: "IG General Hospital", basin: "Sungai Sarawak" }])

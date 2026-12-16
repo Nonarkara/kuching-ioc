@@ -69,6 +69,7 @@ export function setupOperatorGuide(version = '') {
     button.addEventListener('click', () => {
       const target = document.getElementById(id === 'mapCanvas' && document.querySelector('.map-frame')?.dataset.dim === '3d' ? 'map3d' : id);
       if (!target) return;
+      if (id === 'hydroGaugePanel' && document.getElementById('gaugeRail')?.hidden) document.getElementById('gaugeRailToggle')?.click();
       if (id === 'sourceMatrix') target.closest('.source-panel')?.classList.add('operator-revealed');
       target.dispatchEvent(new Event('tray:show', { bubbles: true }));
       for (let parent = target.parentElement; parent; parent = parent.parentElement) {

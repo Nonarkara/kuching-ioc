@@ -1,3 +1,6 @@
+import { nrebObservationTime } from "./evidence.js";
+import { malaysiaTime } from "./met-weather.js";
+
 // Haze state shared by the bake (server.mjs) and the board (app.js).
 // The official reading always wins: NREB Sarawak's Air Pollutant Index first,
 // DOE APIMS ground stations second, Open-Meteo's modelled AQI last and labelled
@@ -32,30 +35,60 @@ export const NREB_STATION_COORDS = {
 // Greater Kuching's own air: the stations an MPP decision should react to.
 export const LOCAL_STATIONS = ["KUCHING", "SAMARAHAN", "SERIAN (MCAQM)", "LUNDU"];
 
-export function hazeState(payload) {
+export const US_AQI_BANDS = [
+  { level: 0, max: 50, key: "good", color: "#258337" },
+  { level: 1, max: 100, key: "moderate", color: "#a18500" },
+  { level: 2, max: 150, key: "sensitive", color: "#c25408" },
+  { level: 3, max: 200, key: "unhealthy", color: "#c62828" },
+  { level: 4, max: 300, key: "veryUnhealthy", color: "#803f8a" },
+  { level: 5, max: Infinity, key: "hazardous", color: "#761938" },
+];
+
+export function usAqiBand(value) {
+  return Number.isFinite(value) && value >= 0 ? US_AQI_BANDS.find(band => value <= band.max) : null;
+}
+
+const DOE = "https://eqms.doe.gov.my/APIMS/main";
+const AIRNOW = "https://www.airnow.gov/aqi/aqi-basics/";
+
+export function hazeState(payload, at = Date.now()) {
+  const fresh = (time, hours) => Number.isFinite(time) && at - time >= -5 * 60000 && at - time <= hours * 3600000;
   const nreb = payload?.nrebApi;
-  const local = nreb?.status === "ready"
-    ? (nreb.stations || []).filter((s) => LOCAL_STATIONS.includes(s.name) && Number.isFinite(s.api))
-        .map((s) => ({ ...s, coords: NREB_STATION_COORDS[s.name] || null, band: apiBand(s.api) }))
+  const local = nreb?.status === "ready" && fresh(nrebObservationTime(nreb.takenAt), 6)
+    ? (nreb.stations || []).filter(s => LOCAL_STATIONS.includes(s.name) && apiBand(s.api))
+        .map(s => ({ ...s, coords: NREB_STATION_COORDS[s.name] || null, band: apiBand(s.api) }))
     : [];
-  const kuching = local.find((s) => s.name === "KUCHING") || null;
-  if (kuching) {
+  const kuching = local.find(s => s.name === "KUCHING");
+  const featured = kuching || local.slice().sort((a, b) => b.api - a.api)[0];
+  if (featured) {
     const worst = local.slice().sort((a, b) => b.api - a.api)[0];
-    return { tier: "official", source: "NREB Sarawak", api: kuching.api, band: kuching.band,
-      station: "Kuching", takenAt: nreb.takenAt || null, url: nreb.scaleUrl || null, worst, local };
+    return { tier: "official", index: "API", source: "NREB Sarawak", api: featured.api, band: featured.band,
+      station: kuching ? "Kuching" : featured.name, takenAt: nreb.takenAt, url: nreb.scaleUrl || DOE, worst, local };
   }
-  const apims = payload?.apims;
-  if (apims?.status === "live" && Number.isFinite(apims.worst?.aqi)) {
-    return { tier: "official", source: "DOE APIMS", api: apims.worst.aqi, band: apiBand(apims.worst.aqi),
-      station: apims.worst.stationName || "Kuching", takenAt: apims.worst.observedAt || null,
-      url: apims.sourceUrl || null, worst: null, local };
+  const mirror = payload?.apims;
+  const station = mirror?.worst;
+  if (mirror?.status === "live" && usAqiBand(station?.aqi) && fresh(malaysiaTime(station.observedAt), 6)) {
+    return { tier: "mirror", index: "US AQI", source: "World Air Quality Index", api: station.aqi,
+      band: usAqiBand(station.aqi), station: station.stationName, takenAt: station.observedAt,
+      url: station.url || "https://aqicn.org/", worst: null, local };
   }
-  const model = payload?.climate?.air?.current?.aqi;
-  if (Number.isFinite(model)) {
-    return { tier: "model", source: "Open-Meteo model", api: model, band: apiBand(model),
-      station: "Kuching", takenAt: payload.climate.air.observedAt || null, url: null, worst: null, local };
+  const air = payload?.climate?.air;
+  const model = air?.current?.aqi;
+  if (air?.status === "live" && usAqiBand(model) && fresh(malaysiaTime(air.observedAt), 3)) {
+    return { tier: "model", index: "US AQI", source: "Open-Meteo", api: model, band: usAqiBand(model),
+      station: "Kuching", takenAt: air.observedAt, url: "https://open-meteo.com/en/docs/air-quality-api", worst: null, local };
   }
   return null;
+}
+
+const SENSITIVE = { en: "Unhealthy for sensitive groups", ms: "Tidak sihat bagi golongan sensitif", zh: "对敏感人群不健康" };
+
+export function hazeEvidence(reading, lang = "en") {
+  if (!reading) return null;
+  const a = ADVICE[lang] || ADVICE.en;
+  if (reading.index === "API") return hazeAdvice(reading.band, lang);
+  return { label: reading.band.key === "sensitive" ? SENSITIVE[lang] || SENSITIVE.en : a.band[reading.band.key],
+    public: [], council: [], ui: a, scaleUrl: AIRNOW, advisoryUrl: DOE };
 }
 
 // What to do, by band. Public lines follow the DOE/MOH API advisory; council

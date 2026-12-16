@@ -1,6 +1,9 @@
 import http from "node:http";
 import { HYDRO_BANDS, classifyHydroBand, findCuratedHydro, mergeHydro, parseIhydroMapMarkers, parseIhydroWlTable } from "./hydro.mjs";
 import { floodActionRule, summariseDischarge } from "./flood-action.mjs";
+import { parseStationModelRain } from "./public/station-rain.js";
+import { reliefCentrePayload, reliefCentreSourceSummary } from "./relief-centres.mjs";
+import { buildWaterwayNetwork, connectedWaterways } from "./public/waterway-context.js";
 import path from "node:path";
 import fs from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -11,7 +14,7 @@ import { classifyRainRegime, summariseOpenMeteo, RAIN_REGIME_OPEN_METEO_URL } fr
 import { summariseTide, TIDE_URL } from "./public/tide.js";
 import { anchorHourIndex } from "./public/open-meteo-anchor.js";
 import { windowComplete, seriesContinuous, observationWindow } from "./public/climate-validate.js";
-import { hazeState, hazeAdvice, LOCAL_STATIONS } from "./public/haze.js";
+import { hazeState, hazeEvidence, usAqiBand } from "./public/haze.js";
 import { noAir, noAircraft, noRates, noWeather, rainNext6h } from "./public/no-reading.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -1983,12 +1986,7 @@ async function loadStationRainfall() {
         try {
           const url = `https://api.open-meteo.com/v1/forecast?latitude=${s.lat}&longitude=${s.lon}&daily=precipitation_sum&past_days=1&forecast_days=2&timezone=Asia%2FKuching`;
           const j = await fetchJson(url, 9000);
-          const vals = (j?.daily?.precipitation_sum) || [];
-          return [s.id, {
-            pastMm: round(vals[0] ?? 0, 1),
-            todayMm: round(vals[1] ?? 0, 1),
-            tomorrowMm: round(vals[2] ?? 0, 1),
-          }];
+          return [s.id, parseStationModelRain(j?.daily, nowIso())];
         } catch {
           return [s.id, null];
         }
@@ -2103,14 +2101,14 @@ async function loadInfobanjir() {
     }
 
     const stations = liveStations.map((station) => {
-      const rain = rainByStation.get(station.id);
-      if (!rain) return { ...station, rainfallObserved: station.rainfallTodayMm != null };
+      const rain = rainByStation.get(station.id) ?? null;
       return {
         ...station,
-        rainfallPastMm: rain.pastMm,
-        rainfallTodayMm: station.rainfallTodayMm ?? rain.todayMm,
+        rainfallModel: rain,
+        rainfallPastMm: rain?.yesterday?.mm ?? null,
+        rainfallTodayMm: station.rainfallTodayMm ?? rain?.today?.mm ?? null,
         rainfallObserved: station.rainfallTodayMm != null,
-        rainfallTomorrowMm: rain.tomorrowMm,
+        rainfallTomorrowMm: rain?.tomorrow?.mm ?? null,
       };
     });
 
@@ -2204,11 +2202,10 @@ async function loadApimsAqi() {
             ...station,
             status: aqi == null || !isMatch ? "degraded" : "live",
             aqi: isMatch ? aqi : null,
-            band: isMatch && aqi != null ? aqiBand(aqi) : null,
-            pm25: isMatch && iaqi.pm25?.v != null ? round(iaqi.pm25.v, 1) : null,
-            pm10: isMatch && iaqi.pm10?.v != null ? round(iaqi.pm10.v, 1) : null,
-            o3: isMatch && iaqi.o3?.v != null ? round(iaqi.o3.v, 1) : null,
-            no2: isMatch && iaqi.no2?.v != null ? round(iaqi.no2.v, 1) : null,
+            band: isMatch ? usAqiBand(aqi) : null,
+            index: "US AQI",
+            url: isMatch && typeof d.city?.url === "string" && d.city.url.startsWith("https://aqicn.org/") ? d.city.url : null,
+            pollutantAqi: isMatch ? Object.fromEntries(["pm25", "pm10", "o3", "no2"].filter(key => Number.isFinite(iaqi[key]?.v)).map(key => [key, iaqi[key].v])) : {},
             dominant: isMatch ? d.dominentpol || null : null,
             stationName: station.label,
             resolvedCityName: d.city?.name || null,
@@ -2232,7 +2229,7 @@ async function loadApimsAqi() {
       // aggregator. Secretary Goh can read the live readings for any of the
       // 65 APIMS stations (including Sarawak: Kuching, Sibu, Bintulu, Miri,
       // Limbang, ILP Miri) at https://eqms.doe.gov.my/APIMS/main.
-      source: "DOE JAS APIMS — eqms.doe.gov.my",
+      source: "World Air Quality Index · US AQI station mirror",
       sourceUrl: "https://eqms.doe.gov.my/APIMS/main",
       mirror: "WAQI aqicn.org aggregator",
       tokenMode,
@@ -2246,7 +2243,7 @@ async function loadApimsAqi() {
       worst,
       summary:
         live.length > 0
-          ? `${live.length}/${results.length} ground stations reporting. Worst: ${worst?.stationName} AQI ${worst?.aqi} (${worst?.band?.label || "n/a"}).`
+          ? `${live.length}/${results.length} ground stations reporting. Worst: ${worst?.stationName} AQI ${worst?.aqi} (${worst?.band?.key || "n/a"}).`
           : tokenMode === "demo"
             ? "DOE APIMS ground-truth feed requires an AQICN_TOKEN; falling back to Open-Meteo modelled values. Set AQICN_TOKEN in the GitHub Actions secret store to enable live Sarawak APIMS readings (eqms.doe.gov.my)."
             : "Ground-truth AQ feeds degraded — falling back to Open-Meteo modelled values.",
@@ -2465,7 +2462,7 @@ function overpassToPolygonFeatures(elements, classifyTags) {
   return features;
 }
 
-function overpassToLineFeatures(elements, classifyTags) {
+function overpassToLineFeatures(elements, classifyTags, { preserveNodes = false } = {}) {
   if (!Array.isArray(elements)) return [];
   const nodes = new Map();
   for (const el of elements) {
@@ -2481,7 +2478,7 @@ function overpassToLineFeatures(elements, classifyTags) {
       const c = nodes.get(id);
       if (c) coords.push(c);
     }
-    if (coords.length < 2) continue;
+    if (coords.length < 2 || (preserveNodes && coords.length !== el.nodes.length)) continue;
     const tags = el.tags || {};
     const classification = classifyTags(tags) || {};
     features.push({
@@ -2492,6 +2489,7 @@ function overpassToLineFeatures(elements, classifyTags) {
         name: tags.name || null,
         kind: classification.kind || null,
         rank: classification.rank || 0,
+        ...(preserveNodes ? { osmNodeIds: el.nodes } : {}),
         ...classification.extra,
       },
       geometry: { type: "LineString", coordinates: coords },
@@ -2530,7 +2528,7 @@ async function loadOsmDrainage() {
           rank: rankMap[w] || 0,
           extra: { intermittent: tags.intermittent === "yes", tunnel: tags.tunnel || null },
         };
-      });
+      }, { preserveNodes: true });
       osmStatus.drainage = {
         state: "live",
         lastSuccess: nowIso(),
@@ -2774,140 +2772,32 @@ function getOsmStatusSnapshot() {
 }
 
 // ---------------------------------------------------------------------------
-// Catchment routing — snap each hydro station to the nearest waterway
-// segment, then BFS-walk the connected drainage graph to a bounded depth.
-// Compounds the Infobanjir slice with the OSM drainage slice.
-// ---------------------------------------------------------------------------
-
-function buildDrainageGraph(features) {
-  // Index endpoints by quantised coordinate so two segments meeting at a
-  // node share an adjacency entry. Quantum ~11m at the equator (1e-4 deg).
-  const Q = 1e4;
-  const quant = (lon, lat) => `${Math.round(lon * Q)}|${Math.round(lat * Q)}`;
-  const segments = new Map();
-  const endpointIndex = new Map();
-
-  for (const f of features) {
-    if (!f || f.geometry?.type !== "LineString") continue;
-    const coords = f.geometry.coordinates;
-    if (!Array.isArray(coords) || coords.length < 2) continue;
-    const id = f.id ?? f.properties?.id;
-    if (id == null) continue;
-    let lengthKm = 0;
-    for (let i = 1; i < coords.length; i++) {
-      lengthKm += kmBetween(coords[i - 1][1], coords[i - 1][0], coords[i][1], coords[i][0]);
-    }
-    const k1 = quant(coords[0][0], coords[0][1]);
-    const k2 = quant(coords[coords.length - 1][0], coords[coords.length - 1][1]);
-    segments.set(id, {
-      id,
-      coords,
-      kind: f.properties?.kind || null,
-      rank: f.properties?.rank || 0,
-      lengthKm,
-      endpoints: [k1, k2],
-    });
-    if (!endpointIndex.has(k1)) endpointIndex.set(k1, new Set());
-    if (!endpointIndex.has(k2)) endpointIndex.set(k2, new Set());
-    endpointIndex.get(k1).add(id);
-    endpointIndex.get(k2).add(id);
-  }
-
-  const adjacency = new Map();
-  for (const [id, seg] of segments) {
-    const neighbours = new Set();
-    for (const k of seg.endpoints) {
-      const ids = endpointIndex.get(k);
-      if (!ids) continue;
-      for (const other of ids) if (other !== id) neighbours.add(other);
-    }
-    adjacency.set(id, neighbours);
-  }
-  return { segments, adjacency };
-}
-
-function snapStationToSegment(station, segments, maxKm = 2.0) {
-  let bestId = null;
-  let bestKm = Infinity;
-  for (const [id, seg] of segments) {
-    for (const [lon, lat] of seg.coords) {
-      const km = kmBetween(station.lat, station.lon, lat, lon);
-      if (km < bestKm) {
-        bestKm = km;
-        bestId = id;
-      }
-    }
-  }
-  if (bestId == null || bestKm > maxKm) return null;
-  return { segmentId: bestId, distanceKm: round(bestKm, 3) };
-}
-
-function walkConnectedSegments(startId, adjacency, segments, { maxDepth = 6, maxSegments = 80 } = {}) {
-  const visited = new Set([startId]);
-  const queue = [{ id: startId, depth: 0 }];
-  while (queue.length > 0 && visited.size < maxSegments) {
-    const { id, depth } = queue.shift();
-    if (depth >= maxDepth) continue;
-    const neighbours = adjacency.get(id);
-    if (!neighbours) continue;
-    for (const next of neighbours) {
-      if (visited.has(next)) continue;
-      visited.add(next);
-      queue.push({ id: next, depth: depth + 1 });
-      if (visited.size >= maxSegments) break;
-    }
-  }
-  let totalLengthKm = 0;
-  const kindCounts = {};
-  for (const id of visited) {
-    const seg = segments.get(id);
-    if (!seg) continue;
-    totalLengthKm += seg.lengthKm;
-    kindCounts[seg.kind || "unknown"] = (kindCounts[seg.kind || "unknown"] || 0) + 1;
-  }
-  return {
-    segmentIds: Array.from(visited),
-    segmentCount: visited.size,
-    totalLengthKm: round(totalLengthKm, 2),
-    kindCounts,
-  };
-}
-
+// Station context from the mapped drainage network. Connectivity is undirected.
 function enrichInfobanjirWithCatchment(infobanjir) {
   // Only run if drainage is hot in cache; never force a fetch from the
   // dashboard hot path. If drainage is cold, the next refresh after the
   // operator toggles the layer will hydrate catchments.
   const cacheRecord = cache.get("osm-drainage");
   if (!cacheRecord || cacheRecord.expiresAt <= Date.now()) {
-    return { ...infobanjir, catchmentStatus: "cold", catchmentNote: "Toggle the Drainage layer once to hydrate station catchments." };
+    return { ...infobanjir, catchmentStatus: "cold", catchmentNote: "Open the Drainage layer to load connected waterway context." };
   }
   const drainage = cacheRecord.value;
   if (!drainage?.features?.length) {
-    return { ...infobanjir, catchmentStatus: "empty", catchmentNote: "Drainage layer empty; no catchment routing available." };
+    return { ...infobanjir, catchmentStatus: "empty", catchmentNote: "The drainage extract contains no mapped waterways." };
   }
-  const { segments, adjacency } = buildDrainageGraph(drainage.features);
-  const enrichedStations = infobanjir.stations.map((station) => {
-    const snap = snapStationToSegment(station, segments);
-    if (!snap) {
-      return { ...station, catchment: { status: "unsnapped", note: "No waterway within 2 km tolerance." } };
-    }
-    const walk = walkConnectedSegments(snap.segmentId, adjacency, segments);
-    return {
-      ...station,
-      catchment: {
-        status: "snapped",
-        snappedSegmentId: snap.segmentId,
-        snapDistanceKm: snap.distanceKm,
-        ...walk,
-      },
-    };
-  });
-  const snappedCount = enrichedStations.filter((s) => s.catchment?.status === "snapped").length;
+  const network = buildWaterwayNetwork(drainage.features);
+  const fetchedAt = drainage.meta?.fetchedAt ?? null;
+  const stations = infobanjir.stations.map((station) => ({
+    ...station,
+    catchment: connectedWaterways(station, network, { fetchedAt }),
+  }));
+  const matched = stations.filter((station) => station.catchment?.status === "snapped").length;
   return {
     ...infobanjir,
-    stations: enrichedStations,
-    catchmentStatus: snappedCount > 0 ? "live" : "unsnapped",
-    catchmentNote: `${snappedCount}/${enrichedStations.length} stations snapped to drainage graph (${segments.size} segments).`,
+    stations,
+    catchmentStatus: matched > 0 ? "reference" : "unsnapped",
+    catchmentFetchedAt: fetchedAt,
+    catchmentNote: `${matched}/${stations.length} stations associated with mapped waterways. The layer shows connections in either direction.`,
   };
 }
 
@@ -3003,8 +2893,7 @@ function buildSummary(weather, air, airport, jurisdictions, news, padawanZoning,
   if (rain6h >= 8) conditions.push("drainage watch");
   // Official first: NREB's Kuching API, then DOE APIMS, then the Open-Meteo model.
   const haze = hazeState({ nrebApi, apims, climate: { air } });
-  const groundAqi = haze?.tier === "official" ? haze.api : null;
-  const effectiveAqi = haze?.api ?? air.current.aqi;
+  const effectiveAqi = haze?.api;
   if (effectiveAqi >= 75) conditions.push("air-quality watch");
   const elevated = recentRiverReadings(infobanjir).filter(s => s.band !== "normal");
   if (elevated.length) conditions.push("elevated gauges");
@@ -3023,10 +2912,8 @@ function buildSummary(weather, air, airport, jurisdictions, news, padawanZoning,
     ? ` ${elevated.map(s => `${s.name}: ${s.bandLabel || s.band}`).join(", ")}. Check nearby conditions.`
     : "";
   const aqiLabel = effectiveAqi > 100
-    ? ` Haze: ${haze?.source || "air"} reads ${effectiveAqi} (${haze?.band ? hazeAdvice(haze.band).label : "Unhealthy"}) in ${haze?.station || "Kuching"} — keep sensitive groups indoors and stop open burning.`
-    : effectiveAqi >= 75
-      ? ` Air quality is moderate but trending — keep DOE haze trajectory in view.`
-      : "";
+    ? ` ${haze.source} · ${haze.station} · ${haze.index} ${haze.api} (${hazeEvidence(haze).label}). Check DOE APIMS for current guidance.`
+    : "";
   const rainLabel = rain6h >= 8
     ? ` The model expects ${rain6h} mm in the next 6 hours. Check local drains and field reports.`
     : rain6h >= 4
@@ -3046,7 +2933,7 @@ function buildSummary(weather, air, airport, jurisdictions, news, padawanZoning,
     // Only what was actually read: a feed that failed leaves the sentence.
     detail: [
       weather.current.apparentTemperatureC != null ? `Heat index ${weather.current.apparentTemperatureC}°C` : null,
-      effectiveAqi != null ? (groundAqi != null ? `API ${effectiveAqi} (${haze.source})` : `AQI ${effectiveAqi} (model)`) : null,
+      effectiveAqi != null ? `${haze.index} ${effectiveAqi} (${haze.source})` : null,
       rain6h != null ? `${rain6h} mm rain in 6 h` : null,
       airport.status === "live" ? `${airport.movements.totalTracked} aircraft` : null,
       infobanjir?.liveCount ? `${infobanjir.liveCount}/${infobanjir.stationCount} river gauges` : null,
@@ -3108,62 +2995,27 @@ function buildOperations({ weather, air, airport, news, jurisdictions, padawanZo
 
   const items = [];
 
-  // NREB haze directive — state-tier official readings, outranks modeled AQI.
-  // Fires only when ANY Sarawak station reads Unhealthy (API 100+) or worse;
-  // the detail names the worst station and the Kuching reading so the chief
-  // can brief the council in one glance. Never fires on absent data.
-  if (nrebApi?.status === "ready" && Array.isArray(nrebApi.stations) && nrebApi.stations.some((s) => s.api > 100)) {
-    // Greater Kuching's own stations decide severity; a bad reading in Miri
-    // is context, not an instruction for MPP crews.
-    const local = nrebApi.stations.filter((s) => LOCAL_STATIONS.includes(s.name));
-    const localWorst = local.slice().sort((a, b) => b.api - a.api)[0];
-    const worst = localWorst?.api > 100 ? localWorst : nrebApi.stations.slice().sort((a, b) => b.api - a.api)[0];
-    const kuching = nrebApi.kuching;
-    const advice = hazeAdvice(hazeState({ nrebApi })?.band || null);
-    items.push({
-      severity: localWorst?.api > 100 ? "high" : "medium",
-      owner: "Haze Watch",
-      title: `NREB API ${worst.api} (${worst.band}) — ${worst.name}`,
-      detail: `NREB Sarawak monitoring${nrebApi.takenAt ? `, ${nrebApi.takenAt}` : ""}: Kuching ${kuching ? `${kuching.api} (${kuching.band})` : "no reading"}. ${(advice?.council?.length ? advice.council : ["Suspend any open burning, stage masks for outdoor crews, defer non-essential outdoor work."]).join(" ")}`,
-      humanContext: "These are the state's own gauges, not a model — sensitive groups feel this first. NREB outranks this board.",
-    });
-  }
-
-  // Air-quality directive — fires when AQI enters Sensitive (>=100) or worse.
-  // Ground-truth APIMS wins; Open-Meteo is the modelled fallback. This is the
-  // single most-felt number on the public-health side: schools, outdoor works,
-  // and elderly care all need the threshold language from a known source.
-  const groundAqi = apims?.worst?.aqi ?? null;
-  const effectiveAqi = groundAqi != null ? groundAqi : air.current.aqi;
-  if (Number.isFinite(effectiveAqi) && effectiveAqi >= 100) {
-    const tier = effectiveAqi >= 200 ? "Very Unhealthy"
-      : effectiveAqi >= 150 ? "Unhealthy"
-      : "Sensitive";
-    const severity = effectiveAqi >= 200 ? "high"
-      : effectiveAqi >= 150 ? "high"
-      : "medium";
-    const source = groundAqi != null ? `APIMS ground (${apims.worst.stationName})` : "Open-Meteo modelled";
-    const aqiR = Math.round(effectiveAqi);
-    const tierMs = { "Very Unhealthy": "Sangat Tidak Sihat", Unhealthy: "Tidak Sihat", Sensitive: "Sensitif" }[tier];
-    const tierZh = { "Very Unhealthy": "非常不健康", Unhealthy: "不健康", Sensitive: "敏感" }[tier];
-    const heavy = effectiveAqi >= 150;
-    items.push(withI18n({
-      severity,
-      owner: "Public Health Watch",
-      title: `Haze advisory · AQI ${aqiR} (${tier})`,
-      detail: `${source}. ${heavy ? "Schools, outdoor worksites and elder-care facilities should reduce outdoor exposure. Issue the standing DOE advisory copy via the MPP bulletin." : "Sensitive groups (children, elderly, respiratory patients) should reduce prolonged outdoor exertion. Monitor DOE APIMS for escalation."}`,
-      humanContext: "Source: DOE APIMS (eqms.doe.gov.my). PM10 and PM2.5 are cross-checked from the same upstream.",
-    }, {
-      owner: "Pemantauan Kesihatan Awam",
-      title: `Nasihat jerebu · IKU ${aqiR} (${tierMs})`,
-      detail: `${source}. ${heavy ? "Sekolah, tapak kerja luar dan pusat jagaan warga emas perlu mengurangkan pendedahan di luar. Edarkan teks nasihat JAS melalui buletin MPP." : "Golongan sensitif (kanak-kanak, warga emas, pesakit pernafasan) perlu mengurangkan aktiviti luar yang lama. Pantau APIMS JAS jika keadaan memburuk."}`,
-      humanContext: "Sumber: APIMS JAS (eqms.doe.gov.my). PM10 dan PM2.5 disemak dari sumber yang sama.",
-    }, {
-      owner: "公共卫生监测",
-      title: `烟霾提醒 · 空气质量指数 ${aqiR}（${tierZh}）`,
-      detail: `${source}。${heavy ? "学校、户外工地和养老机构应减少户外暴露。请通过 MPP 公告发布环境局的标准提醒。" : "敏感人群（儿童、长者、呼吸道患者）应减少长时间户外活动。请留意环境局 APIMS 是否升级。"}`,
-      humanContext: "来源：环境局 APIMS（eqms.doe.gov.my）。PM10 与 PM2.5 来自同一数据源交叉核对。",
-    }));
+  const haze = hazeState({ nrebApi, apims, climate: { air } });
+  const alertAir = haze?.index === "API" && haze.worst?.api > 100
+    ? { ...haze, api: haze.worst.api, band: haze.worst.band, station: haze.worst.name }
+    : haze;
+  if (alertAir?.api > 100) {
+    const reading = `${alertAir.source} · ${alertAir.station} · ${alertAir.index} ${alertAir.api} · ${alertAir.takenAt}`;
+    const descriptions = {
+      en: ["Public Health Watch", "Check current DOE APIMS guidance", "Model estimate", "WAQI station reading"],
+      ms: ["Pemantauan Kesihatan Awam", "Semak panduan terkini JAS APIMS", "Anggaran model", "Bacaan stesen WAQI"],
+      zh: ["公共卫生监测", "查看马来西亚环境局 APIMS 指引", "模型估算", "WAQI 测站读数"],
+    };
+    const directive = (lang) => {
+      const [owner, guidance, model, mirror] = descriptions[lang];
+      const evidence = hazeEvidence(alertAir, lang);
+      return { owner, title: `${alertAir.station} · ${alertAir.index} ${alertAir.api} · ${evidence.label}`,
+        detail: `${reading}. ${evidence.council.join(" ") || guidance + ": https://eqms.doe.gov.my/APIMS/main"}`,
+        humanContext: alertAir.tier === "model" ? model : alertAir.tier === "mirror" ? mirror : evidence.ui.official };
+    };
+    items.push(withI18n({ severity: alertAir.tier === "official" ? "high" : "medium", sourceId: "haze-reading",
+      observedAt: alertAir.takenAt, index: alertAir.index, ...directive("en") },
+      directive("ms"), directive("zh")));
   }
 
   // Client-charter directive — MPP's own published quarterly score. Names the
@@ -4060,14 +3912,8 @@ async function loadReliefCentres() {
   return cached("jkm-pps", 15 * 60 * 1000, async () => {
     const url = "https://infobencanajkmv2.jkm.gov.my/api/pusat-buka.php?a=13&b=0";
     const data = await fetchJson(url, 15000, BROWSER_UA);
-    const points = Array.isArray(data?.points) ? data.points : null;
-    if (!points) throw new Error("bad shape");
-    const local = points.filter((p) => /kuching|samarahan|serian|siburan|padawan|bau/i.test(`${p.daerah} ${p.mukim}`))
-      .map((p) => ({ id: p.id, name: p.name, lat: Number(p.latti), lon: Number(p.longi), district: p.daerah, disaster: p.bencana,
-        evacuees: Number(p.mangsa) || 0, families: Number(p.keluarga) || 0, capacity: Number(p.kapasiti) || null }))
-      .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon));
-    return { status: "live", updatedAt: nowIso(), url: "https://infobencanajkmv2.jkm.gov.my/", sarawakOpen: points.length, items: local };
-  }).catch(() => ({ status: "unavailable", updatedAt: nowIso(), url: "https://infobencanajkmv2.jkm.gov.my/", items: [] }));
+    return reliefCentrePayload(data, nowIso());
+  }).catch(() => reliefCentrePayload(null, null));
 }
 
 // Regional fire detections (haze is regional first: Kuching's worst API
@@ -4417,12 +4263,12 @@ async function buildDashboard() {
       sourceRecord("mbks-news", "MBKS News Collections", news.status, "Official MBKS municipal news lane.", "https://mbks.sarawak.gov.my/web/subpage/news_list/", generatedAt),
       sourceRecord("mpp-announcements", "MPP Announcement List", news.status, "Official MPP announcement lane.", "https://mpp.sarawak.gov.my/web/subpage/announcement_list/", generatedAt),
       sourceRecord("ihydro-intake", "DID iHYDRO · Batu Kitang intake reach + Intelligent Gauges", waterSupply.status === "live" ? "official" : "offline", "7-day river level at the Batu Kitang intake reach with DID thresholds; Kuching urban flash-flood gauges. Sarawak Water notices are not machine-readable.", waterSupply.intake?.url || IHYDRO_BASE, waterSupply.updatedAt || generatedAt),
-      sourceRecord("rain-regime", "Rain regime (JMA + MetMalaysia + Open-Meteo)", rainRegime.status === "live" ? "live" : "offline", "Rule-based monsoon / tropical system / local convection label with its evidence. Not an official MetMalaysia classification.", "https://www.jma.go.jp/bosai/map.html#contents=typhoon", rainRegime.updatedAt || generatedAt),
-      sourceRecord("mpp-coverage", "MPP maintenance zones + refuse schedule", mppCoverage.status === "live" ? "official" : mppCoverage.status === "retained" ? "reference" : "offline", mppCoverage.status === "retained" ? `MPP's own zone list, captured ${String(mppCoverage.updatedAt).slice(0, 10)}. The site did not answer this time.` : "Who covers which area: drains/grass, trees and Trienekens refuse zones from MPP's pages. Names only.", "https://mpp.sarawak.gov.my/web/subpage/webpage_view/258", mppCoverage.updatedAt || generatedAt),
+      sourceRecord("rain-regime", "Rain regime (JMA + MetMalaysia + Open-Meteo)", rainRegime.status, "Rule-based monsoon / tropical system / local convection label with its evidence. Not an official MetMalaysia classification.", "https://www.jma.go.jp/bosai/map.html#contents=typhoon", rainRegime.updatedAt || generatedAt),
+      sourceRecord("mpp-coverage", "MPP maintenance zones + refuse schedule", mppCoverage.status === "live" ? "official" : mppCoverage.status, mppCoverage.status === "retained" ? `MPP's own zone list, captured ${String(mppCoverage.updatedAt).slice(0, 10)}. The site did not answer this time.` : "Who covers which area: drains/grass, trees and Trienekens refuse zones from MPP's pages. Names only.", "https://mpp.sarawak.gov.my/web/subpage/webpage_view/258", mppCoverage.updatedAt || generatedAt),
       sourceRecord("firms-borneo", "NASA FIRMS · Borneo fire detections (24 h)", regionalFires.status === "live" ? "live" : "offline", `VIIRS NOAA-20, nominal/high confidence: Kalimantan ${regionalFires.kalimantan ?? "—"}, Sarawak ${regionalFires.sarawak ?? "—"}. Keyless regional file.`, "https://firms.modaps.eosdis.nasa.gov/map/", regionalFires.updatedAt || generatedAt),
       sourceRecord("tide", "Tide + surge · Sarawak River mouth (model)", tide.status === "live" ? "live" : "offline", "Open-Meteo marine sea level, offshore Santubong. A model grid point, not the JUPEM tide gauge.", "https://open-meteo.com/en/docs/marine-weather-api", tide.updatedAt || generatedAt),
-      sourceRecord("jkm-pps", "JKM InfoBencana · open relief centres", reliefCentres.status === "live" ? "official" : "offline", `Open PPS in Greater Kuching districts: ${reliefCentres.items?.length ?? "—"} (Sarawak-wide: ${reliefCentres.sarawakOpen ?? "—"}).`, reliefCentres.url, reliefCentres.updatedAt || generatedAt),
-      sourceRecord("mpp-service-ledger", "MPP Client Charter + service lists", mppService.status === "retained" ? "reference" : mppService.status, "Quarterly charter achievement, active tenders (count/dates only; titles are images), Grade-A food premises, refuse zones, parks, night markets.", mppService.charter?.url || "https://mpp.sarawak.gov.my/", mppService.updatedAt || generatedAt),
+      sourceRecord("jkm-pps", "JKM InfoBencana · open relief centres", reliefCentres.status === "live" ? "official" : "unavailable", reliefCentreSourceSummary(reliefCentres), reliefCentres.url, reliefCentres.updatedAt),
+      sourceRecord("mpp-service-ledger", "MPP Client Charter + service lists", mppService.status, "Quarterly charter achievement, active tenders (count/dates only; titles are images), Grade-A food premises, refuse zones, parks, night markets.", mppService.charter?.url || "https://mpp.sarawak.gov.my/", mppService.updatedAt || generatedAt),
       sourceRecord("dbku-news", "DBKU News Release", news.status, "Official DBKU news release lane.", "https://dbku.sarawak.gov.my/modules/web/pages.php?mod=news&menu_id=0&sub_id=266", generatedAt),
       // Without a key this feed has nothing to add: "firms-borneo" below is the same satellites, keyless.
       ...(firmsRequestUrl() ? [sourceRecord(
@@ -4473,17 +4319,15 @@ async function buildDashboard() {
         floodAction.sourceUrl || "https://ihydro.sarawak.gov.my/",
         floodAction.updatedAt || generatedAt,
       ),
-      // Needs an AQICN token. Until there is one, NREB is the official air source.
-      ...(apims.tokenMode === "configured" ? [sourceRecord(
+      sourceRecord(
         "doe-apims",
         "DOE JAS APIMS — eqms.doe.gov.my",
-        apims.status,
-        apims.coverageNote
-          ? `${apims.summary} ${apims.coverageNote}`
-          : apims.summary,
+        apims.tokenMode === "configured" ? apims.status : "unconfigured",
+        apims.tokenMode === "configured" ? [apims.summary, apims.coverageNote].filter(Boolean).join(" ")
+          : "The mirror feed is not configured. Check the official DOE APIMS station portal.",
         apims.sourceUrl || "https://eqms.doe.gov.my/APIMS/main",
-        apims.updatedAt || generatedAt,
-      )] : []),
+        apims.tokenMode === "configured" ? apims.updatedAt : null,
+      ),
       sourceRecord(
         "sarawak-ckan-deep",
         "Sarawak CKAN — deep harvest",
@@ -4510,11 +4354,11 @@ async function buildDashboard() {
       ),
       sourceRecord(
         "infobanjir-catchment",
-        "Catchment routing (Infobanjir × OSM drainage)",
+        "Connected waterways (DID gauges × OpenStreetMap)",
         infobanjir.catchmentStatus || "cold",
-        infobanjir.catchmentNote || "Toggle the Drainage layer once to enable per-station catchment routing.",
-        "https://overpass-api.de",
-        generatedAt,
+        infobanjir.catchmentNote,
+        "https://www.openstreetmap.org/copyright",
+        infobanjir.catchmentFetchedAt || null,
       ),
       sourceRecord(
         "mpp-councillors",

@@ -33,9 +33,9 @@ jobs:
         with:
           node-version: 20
       - run: npm ci
-      # Audit #6: tests must gate the deploy — a green test suite is the
-      # minimum acceptance threshold before bytes reach the live site.
-      - name: Run tests
+      # The suite bakes a credential-free Pages snapshot in an isolated
+      # directory and verifies the output, including GIS retention.
+      - name: Run tests and Pages fixture bake
         run: node --test tests/*.test.mjs
       # MSH (docs/MSH-LAW.md): the spatial gate. Enforced locally, receipt in CI.
       #
@@ -72,8 +72,8 @@ jobs:
           name: spatial-report
           path: artifacts/spatial-report.json
           if-no-files-found: ignore
-      # Pull requests prove the suite. Baking and publishing stay on main,
-      # schedule, and manual dispatch so a PR cannot replace the live snapshot.
+      # Live-feed baking and publishing stay on main, schedule and manual
+      # dispatch. The PR fixture bake uses committed public inputs.
       - name: Build snapshot
         if: github.event_name != 'pull_request'
         env:

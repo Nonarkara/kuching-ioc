@@ -9,5 +9,20 @@ cd "$(dirname "$0")/../.."
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 cp -R public "$TMP/site"
 cp design/measure-fixture/dashboard.json design/measure-fixture/build-manifest.json "$TMP/site/api/"
+node --input-type=module - "$TMP/site" <<'JS'
+import { readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { renderIndexHtml } from "./site-build.mjs";
+
+const directory = process.argv[2];
+const manifest = JSON.parse(await readFile(join(directory, "api/build-manifest.json"), "utf8"));
+const shell = await renderIndexHtml({
+  assetVersion: manifest.assetVersion,
+  builtAt: manifest.builtAt,
+  deploymentMode: "pages-static",
+  visitorBeaconUrl: "",
+});
+await writeFile(join(directory, "index.html"), shell);
+JS
 node scripts/spatial/spatial-check.mjs --dir "$TMP/site" --baseline design/spatial-baseline.json \
   --widths 390,479,480,481,719,720,721,722,959,960,961,1024,1039,1040,1041,1042,1239,1240,1241,1399,1400,1401,1440,1499,1500,1501 "$@"

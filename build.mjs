@@ -139,6 +139,30 @@ function inspectLayer(id, body, delivery) {
   };
 }
 
+function validatePublicDashboard(payload, body) {
+  for (const [index, source] of payload.sources.entries()) {
+    const url = typeof source?.url === "string" && URL.canParse(source.url) ? new URL(source.url) : null;
+    if (!url || url.protocol !== "https:" || url.username || url.password) {
+      throw new Error(`Dashboard source ${index + 1} lacks a safe HTTPS URL`);
+    }
+  }
+  // These are the client-provided fields deliberately redacted in the public
+  // register and roster. Check generated snapshots as well as tracked files.
+  const councillors = payload.mppCouncillors;
+  const roster = [councillors?.chairman, councillors?.deputy,
+    ...(councillors?.wards || []).flatMap((ward) => ward.councillors || [])];
+  const localities = payload.mppLocalities;
+  const register = [localities?.totals, ...(localities?.items || [])];
+  const counts = ["residential", "commercial", "industrial", "exempted"];
+  if (roster.some((person) => person?.phone != null)
+      || localities?.sheetTotals != null
+      || register.some((record) => counts.some((key) => record?.[key] != null))) {
+    throw new Error("Dashboard contains private council records");
+  }
+  const privateContent = /firms\.modaps\.eosdis\.nasa\.gov\/api\/country\/csv\/[0-9a-f]{16,}|wa\.me\/60\d{6,}|google\.com\/maps\/d\/[^\s"]*mid=|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/i;
+  if (privateContent.test(body)) throw new Error("Dashboard contains a private URL or credential");
+}
+
 export async function collectLayer(id, fetchBody, publicDir = PUBLIC_DIR) {
   let body;
   try {
@@ -163,6 +187,7 @@ export async function publishSnapshot(parsed, layers, options = {}) {
     throw new Error("Incomplete GIS layer set");
   }
   const dashboard = JSON.stringify(parsed);
+  validatePublicDashboard(parsed, dashboard);
   const layerDigests = Object.fromEntries(layers.map(({ receipt }) => [receipt.id, [receipt.digest, receipt.delivery]]));
   const snapshotHash = computeSnapshotHash(parsed, layerDigests, commitSha);
   const boardLabel = "SNAPSHOT BOARD";
@@ -173,7 +198,7 @@ export async function publishSnapshot(parsed, layers, options = {}) {
     snapshotHash,
     layers: layers.map(({ receipt }) => receipt),
   };
-  const index = await renderIndexHtml(manifest);
+  const index = await renderIndexHtml({ ...manifest, env: options.env });
   const headers = renderPagesHeaders(index, await readFile(join(publicDir, "_headers"), "utf8"));
   if (!(await readFile(join(publicDir, "404.html"))).length) throw new Error("Missing Pages 404 document");
 
@@ -194,6 +219,20 @@ export async function publishSnapshot(parsed, layers, options = {}) {
   } finally {
     await rm(staged, { recursive: true, force: true });
   }
+}
+
+export async function buildSnapshot(fetchBody, options) {
+  const publicDir = options.publicDir ?? PUBLIC_DIR;
+  // Warming drainage before asking for the dashboard lets the server derive
+  // water-path context from the same layer response delivered with the bake.
+  const drainage = await collectLayer("drainage", () => fetchBody("/api/layers/drainage"), publicDir);
+  const parsed = JSON.parse(await fetchBody("/api/dashboard"));
+  await options.enrich?.(parsed);
+  const layers = await Promise.all(LAYER_IDS.map((id) => id === "drainage" ? drainage
+    : collectLayer(id, () => fetchBody(`/api/layers/${id}`), publicDir)));
+  options.signal?.throwIfAborted();
+  const { builtAt = new Date().toISOString(), buildDurationMs = Date.now() - options.started } = options;
+  return publishSnapshot(parsed, layers, { ...options, builtAt, buildDurationMs });
 }
 
 async function main() {
@@ -224,41 +263,31 @@ async function main() {
     await waitForServer(server, signal);
     console.log("Server ready.");
 
-    // The dashboard derives water-path context from the warm drainage cache.
-    // Keep the same layer response as the one used to warm it.
-    console.log("Warming drainage for water-path context...");
-    const drainage = await collectLayer("drainage", () => fetchWithRetry(
-      `${BASE}/api/layers/drainage`, signal, 1, 90_000,
-    ));
-
-    console.log("Fetching /api/dashboard...");
-    const dashboard = await fetchWithRetry(`${BASE}/api/dashboard`, signal, 2, 120_000);
-    const parsed = JSON.parse(dashboard);
-    try {
-      const history = await fetchGroundPulseHistory({
-        sheetId: process.env.GOOGLE_SHEETS_ID,
-        saJson: process.env.GOOGLE_SERVICE_ACCOUNT_JSON,
-        daysBack: 14,
-        signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
-      });
-      for (const lane of parsed.groundPulse?.lanes || []) {
-        if (history) lane.history = history[lane.label] || [];
-      }
-    } catch {
-      // Provider responses may contain spreadsheet or account details.
-      console.warn("  → Ground Pulse archive unavailable");
-    }
-
-    const layers = await Promise.all(LAYER_IDS.map((id) => id === "drainage" ? drainage
-      : collectLayer(id, () => fetchWithRetry(`${BASE}/api/layers/${id}`, signal, 1, 90_000))));
-    signal.throwIfAborted();
-    const manifest = await publishSnapshot(parsed, layers, {
+    const manifest = await buildSnapshot((path) => path === "/api/dashboard"
+      ? fetchWithRetry(`${BASE}${path}`, signal, 2, 120_000)
+      : fetchWithRetry(`${BASE}${path}`, signal, 1, 90_000), {
       assetVersion,
-      builtAt: new Date().toISOString(),
-      buildDurationMs: Date.now() - started,
+      started,
+      signal,
       pagesUrl: process.env.PAGES_PUBLIC_URL || DEFAULT_PAGES_URL,
       liveUrl: process.env.LIVE_IOC_URL || DEFAULT_LIVE_URL,
       commitSha: process.env.GITHUB_SHA || "",
+      async enrich(parsed) {
+        try {
+          const history = await fetchGroundPulseHistory({
+            sheetId: process.env.GOOGLE_SHEETS_ID,
+            saJson: process.env.GOOGLE_SERVICE_ACCOUNT_JSON,
+            daysBack: 14,
+            signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
+          });
+          for (const lane of parsed.groundPulse?.lanes || []) {
+            if (history) lane.history = history[lane.label] || [];
+          }
+        } catch {
+          // Provider responses may contain spreadsheet or account details.
+          console.warn("  → Ground Pulse archive unavailable");
+        }
+      },
     });
     for (const layer of manifest.layers) console.log(`  → ${layer.id}: ${layer.features} features (${layer.delivery})`);
     console.log(`  → Pages snapshot ${manifest.snapshotHash.slice(0, 12)}`);

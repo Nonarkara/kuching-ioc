@@ -6,7 +6,7 @@ Everything here was chosen on purpose. Agents and reviewers read this before any
 
 ## Type
 
-- Helvetica Neue, Helvetica and Arial for numbers, reading and controls. Use Noto Sans SC, PingFang SC and Microsoft YaHei for Chinese. Retain the Georgia stack where the display treatment calls for it.
+- Helvetica Neue, Helvetica and Arial for numbers, reading and controls. Use PingFang SC and Microsoft YaHei for Chinese. Retain the Georgia stack where the display treatment calls for it.
 - TEXT + raises reading sizes. Labels and source qualifications may wrap.
 
 ## Colour
@@ -49,3 +49,6 @@ Everything here was chosen on purpose. Agents and reviewers read this before any
 <!-- - font "Source Serif 4": display face, chosen -->
 <!-- - colour #fbf7ef: warm paper ground -->
 <!-- - phrase "unlock a vibrant world of colour": the poster line, kept on purpose -->
+- rule heavy-image in public/data/alphaearth/**: scientific AlphaEarth satellite rasters
+- rule heavy-image in docs/hero-banner.png: README editorial illustration
+- rule z-index-guess in scripts/spatial/spatial-falsify.mjs: synthetic fault injector used only in spatial self-tests

@@ -36,6 +36,7 @@
           <h1 id="titleText" title="Greater Kuching Intelligent Operation Center">Greater Kuching IOC</h1>
           <p id="subtitleText" class="summary-lead">In collaboration with depa, PMUA, Axiom, ReTL, Thailand Smart City Office & ASCN</p>
         </div>
+        <button type="button" id="gaugeRailToggle" class="gauge-rail-toggle" aria-controls="gaugeRail" aria-expanded="false" data-i18n="riverGauges">River gauges</button>
         <button type="button" id="briefRailToggle" class="brief-rail-toggle" aria-controls="briefRail" aria-expanded="false" data-i18n="briefRail">Brief &amp; news</button>
         <details id="viewTools" class="view-tools">
           <summary id="viewToolsLabel">Tools</summary>
@@ -360,7 +361,7 @@
           </section>
         </div>
 
-        <aside class="panel side-panel situation-rail">
+        <aside id="gaugeRail" class="panel side-panel situation-rail">
           <div class="panel-inner">
             <div id="floodActionCard" class="flood-action-card" data-band="normal"></div>
             <div id="hydroGaugePanel" class="hydro-gauge-panel"></div>

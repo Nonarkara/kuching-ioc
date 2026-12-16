@@ -1,6 +1,8 @@
 // The flood headline rule and the river-model summary it reads. Pure: no network,
 // no clock except the argument, so a past payload can be replayed in a test.
 import { observationHealth, recentRiverReadings, warningHealth } from "./public/data-health.js";
+import { malaysiaTime } from "./public/met-weather.js";
+import { kuchingDate, stationModelRain } from "./public/station-rain.js";
 
 const round = (value, digits = 0) => Number(value.toFixed(digits));
 
@@ -101,19 +103,25 @@ export function floodActionRule({ infobanjir, weather, floodForecast, metWarning
   const rainDay = liveWeather ? weather.daily?.rainTotalMm ?? null : null;
   const rain6h = liveWeather && Array.isArray(weather.nextHours)
     ? round(weather.nextHours.reduce((sum, hour) => sum + (hour.precipitationMm || 0), 0), 1) : null;
-  const wetGauge = padawan.filter((s) => !observationHealth(s, at).uncertain && s.rainfallTodayMm > 0 && s.rainfallTodayMm < 800)
+  const wetGauge = padawan.filter((s) => s.rainfallObserved === true && !observationHealth(s, at).uncertain
+    && kuchingDate(malaysiaTime(s.observedAt)) === kuchingDate(at) && s.rainfallTodayMm > 0 && s.rainfallTodayMm < 800)
     .reduce((acc, s) => (!acc || s.rainfallTodayMm > acc.rainfallTodayMm ? s : acc), null);
-  // Counters reset at midnight; last night's storm is still in the river by morning.
+  const highestModelRain = (day) => padawan.reduce((best, station) => {
+    const record = stationModelRain(station, day, at);
+    if (!record || record.mm <= 0 || (best && best.mm >= record.mm)) return best;
+    return { ...record, stationName: station.name };
+  }, null);
+  // Gauge counters reset at midnight. Before noon consider the dated
+  // previous-day model estimate independently of the station's reading.
   const localHour = (now.getUTCHours() + 8) % 24;
-  const wetNight = localHour >= 12 ? null : padawan.filter((s) => s.rainfallPastMm > 0 && s.rainfallPastMm < 800)
-    .reduce((acc, s) => (!acc || s.rainfallPastMm > acc.rainfallPastMm ? s : acc), null);
+  const wetNight = localHour < 12 ? highestModelRain("yesterday") : null;
+  const wetToday = highestModelRain("today");
   const rain = [
-    [wetNight?.rainfallPastMm ?? null, (mm) => [`About ${mm} mm of rain yesterday near ${wetNight.name}`, `Kira-kira ${mm} mm hujan semalam berhampiran ${wetNight.name}`, `昨日${wetNight.name}附近降雨约 ${mm} 毫米`]],
+    [wetNight?.mm ?? null, (mm) => [`Open-Meteo estimates ${mm} mm near ${wetNight.stationName} on ${wetNight.date}`, `Open-Meteo menganggarkan ${mm} mm berhampiran ${wetNight.stationName} pada ${wetNight.date}`, `Open-Meteo 估计 ${wetNight.stationName} 附近于 ${wetNight.date} 降雨 ${mm} 毫米`]],
     [rainDay, (mm) => [`Rain forecast ${mm} mm today`, `Ramalan hujan ${mm} mm hari ini`, `今日预计降雨 ${mm} 毫米`]],
     [rain6h, (mm) => [`Rain forecast ${mm} mm in the next 6 hours`, `Ramalan hujan ${mm} mm dalam 6 jam`, `未来6小时预计降雨 ${mm} 毫米`]],
-    [wetGauge?.rainfallTodayMm ?? null, (mm) => wetGauge.rainfallObserved
-      ? [`${mm} mm of rain recorded today at ${wetGauge.name}`, `Hujan ${mm} mm direkodkan hari ini di ${wetGauge.name}`, `${wetGauge.name}今日录得降雨 ${mm} 毫米`]
-      : [`Rain forecast ${mm} mm today near ${wetGauge.name}`, `Ramalan hujan ${mm} mm hari ini berhampiran ${wetGauge.name}`, `${wetGauge.name}附近今日预计降雨 ${mm} 毫米`]],
+    [wetGauge?.rainfallTodayMm ?? null, (mm) => [`${mm} mm of rain recorded today at ${wetGauge.name}`, `Hujan ${mm} mm direkodkan hari ini di ${wetGauge.name}`, `${wetGauge.name}今日录得降雨 ${mm} 毫米`]],
+    [wetToday?.mm ?? null, (mm) => [`Open-Meteo forecasts ${mm} mm near ${wetToday.stationName} on ${wetToday.date}`, `Open-Meteo meramalkan ${mm} mm berhampiran ${wetToday.stationName} pada ${wetToday.date}`, `Open-Meteo 预报 ${wetToday.stationName} 附近于 ${wetToday.date} 降雨 ${mm} 毫米`]],
   ].filter(([mm]) => mm != null).sort((x, y) => y[0] - x[0])[0];
   if (rain && rain[0] >= 50) add(55, ...rain[1](round(rain[0])));
   else if (rain6h != null && rain6h >= 15) add(35, `Rain forecast ${rain6h} mm in the next 6 hours`, `Ramalan hujan ${rain6h} mm dalam 6 jam`, `未来6小时预计降雨 ${rain6h} 毫米`);

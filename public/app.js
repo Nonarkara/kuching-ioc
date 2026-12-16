@@ -46,6 +46,7 @@ const { gridUrl, backTrajectory, firesAlongPath, originSector } = await import(`
 const { summariseTide, TIDE_URL } = await import(`./tide.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { buildWaterwayNetwork, connectedWaterways } = await import(`./waterway-context.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { stationModelRain } = await import(`./station-rain.js?v=${encodeURIComponent(__ASSET_VER__)}`);
+const { mountTerrain } = await import(`./terrain-contours.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { hazeState, hazeEvidence, hazeAdvice, apiBand, API_BANDS, inflowPath } = await import(`./haze.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { anchorHourIndex } = await import(`./open-meteo-anchor.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { windowComplete, seriesContinuous, observationWindow, metricFreshness: readingFreshness } = await import(`./climate-validate.js?v=${encodeURIComponent(__ASSET_VER__)}`);
@@ -1273,7 +1274,8 @@ function sparkline(vals, tone = "neutral") {
 // to Y minutes". Reinforces honesty: every reading on the board is traceable.
 const METRIC_SOURCES = {
   heat:        { src: "Open-Meteo",     fresh: "60 s",  link: "https://open-meteo.com/" },
-  aqi:         { src: "Open-Meteo AQI", fresh: "60 s",  link: "https://open-meteo.com/en/docs/air-quality-api" },
+  aqi:         { src: "Open-Meteo US AQI", fresh: "60 s", link: "https://open-meteo.com/en/docs/air-quality-api" },
+  "waqi-aqi": { src: "WAQI · US AQI", fresh: "station mirror", link: "https://aqicn.org/" },
   pm25:        { src: "Open-Meteo AQI", fresh: "60 s",  link: "https://open-meteo.com/en/docs/air-quality-api" },
   'nreb-api':  { src: 'NREB Sarawak', fresh: 'official station', link: 'https://www.nreb.gov.my/' },
   rain6h:      { src: "Open-Meteo",     fresh: "60 s",  link: "https://open-meteo.com/" },
@@ -1430,6 +1432,8 @@ function renderMap(payload) {
       minZoom: SITE.minZoom, maxZoom: SITE.maxZoom,
       worldCopyJump: false, // §11.9 — no world-copy tile repetition
     });
+    if ($("terrainControls")) state.terrain = mountTerrain({ map: state.map, leaflet: window.L, root: $("terrainControls"),
+      getLanguage: () => state.lang, getDimension: () => state.dimension });
     state.boundaryLayerGroup = window.L.layerGroup().addTo(state.map);
     state.markerLayerGroup = window.L.layerGroup().addTo(state.map);
     state.labelLayerGroup = window.L.layerGroup().addTo(state.map);
@@ -1572,11 +1576,12 @@ function renderMap(payload) {
   const apimsStations = payload.apims?.stations || [];
   apimsStations.forEach(s => {
     if (!isValidSarawakCoord(s.lat, s.lon) || s.status !== "live") return;
-    const tone = s.band?.tone;
-    const c = tone === "good" ? "#7fcfa6" : tone === "watch" ? "#f2b705" : tone === "warn" ? "#ef6c00" : tone === "alert" || tone === "critical" ? "#d32f2f" : "#8aa2c8";
+    const reading = hazeState({ apims: { ...payload.apims, worst: s } }, Date.now());
+    if (!reading) return;
+    const a = hazeEvidence(reading, state.lang);
     window.L.circleMarker([s.lat, s.lon], {
       radius: 6,
-      fillColor: c,
+      fillColor: reading.band.color,
       fillOpacity: 0.85,
       color: "#fff",
       weight: 2,
@@ -1584,7 +1589,7 @@ function renderMap(payload) {
       dashArray: "2 2",
     })
       .bindTooltip(
-        `<strong>APIMS · ${escapeHtml(s.stationName)}</strong><br>AQI ${s.aqi} (${escapeHtml(s.band?.label || "—")})<br>PM2.5 ${s.pm25 ?? "—"} · PM10 ${s.pm10 ?? "—"}<br>Dominant: ${escapeHtml(s.dominant || "—")}`,
+        `<strong>WAQI · ${escapeHtml(s.stationName)}</strong><br>US AQI ${reading.api} · ${escapeHtml(a.label)}<br>${escapeHtml(reading.takenAt)}`,
         { className: "marker-tooltip", direction: "top" },
       )
       .addTo(state.markerLayerGroup);
@@ -2205,7 +2210,7 @@ function diffSnapshots(prev, curr) {
   if (prev.apimsAqi != null && curr.apimsAqi != null && Math.abs(curr.apimsAqi - prev.apimsAqi) >= 8) {
     const up = curr.apimsAqi > prev.apimsAqi;
     lines.push({ glyph: up ? "↑" : "↓",
-      text: `APIMS AQI ${prev.apimsAqi}→${curr.apimsAqi}`,
+      text: `WAQI · US AQI ${prev.apimsAqi}→${curr.apimsAqi}`,
       tone: up ? "warn" : "cool" });
   }
   if (prev.posture && curr.posture && prev.posture !== curr.posture) {
@@ -2330,11 +2335,10 @@ function composeTodayBrief(payload) {
     segments.push(`<span class="brief-flag" data-tone="warn">River ${bandWord}${worst?.name ? " at " + escapeHtml(worst.name) : ""}</span>`);
   }
 
-  const apims = payload?.apims?.worst;
-  if (apims?.aqi != null) {
-    const tone = apims.aqi >= 100 ? "warn" : apims.aqi >= 75 ? "warn" : "muted";
-    const airWord = "APIMS-linked index";
-    segments.push(`<span class="brief-flag" data-tone="${tone}">${airWord} · ${apims.aqi}</span>`);
+  const haze = hazeState(payload, Date.now());
+  if (haze?.tier === "mirror") {
+    const tone = haze.api > 100 ? "warn" : "muted";
+    segments.push(`<span class="brief-flag" data-tone="${tone}">WAQI · US AQI ${haze.api}</span>`);
   }
 
   const health = dataHealth(payload, state.scope);
@@ -2921,14 +2925,14 @@ function renderResearch(payload) {
   const waterHtml = waterEvidenceHtml(payload);
   const kitang = waterEvidence(payload, "batu-kitang", Date.now());
   const discharge = payload.floodForecast;
-  const news = payload.news?.items?.find(item => item.url && item.title && !item.isOfficial);
-  const newsTranslation = news?.i18n?.[state.lang]?.summary;
   const kitangHtml = kitang?.level != null
     ? `<strong>${escapeHtml(num(kitang.level, 2))} m</strong> · ${escapeHtml(kitang.observedAt || "—")} MYT` : "—";
   const dischargeText = ["live", "partial"].includes(discharge?.status) ? riverOutlookText(discharge) : "—";
-  const studyNewsHtml = news ? `<li>${escapeHtml(boardText("Local reporting supplies leads. Verify the place and time with the original publication. This example has no verified map position.", "Laporan tempatan memberi petunjuk. Sahkan lokasi dan masa dengan penerbitan asal. Lokasi contoh ini belum disahkan untuk peta.", "本地报道提供线索。请从原文核实地点和时间。本例暂无可核实的地图位置。"))}
-      <a href="${safeUrl(news.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(news.title)} ↗</a>
-      ${escapeHtml(newsTranslation || boardText("Summary translation unavailable.", "Terjemahan ringkasan belum tersedia.", "暂无摘要译文。"))}</li>` : "";
+  const studyNewsHtml = `<li>${escapeHtml(boardText(
+    "Historical press report, 22 February 2016. Utusan Borneo reported flooding in Kampung Batu Kitang after heavy rain and rising river levels. The article identifies the village. The reported extent has no verified boundary on this map.",
+    "Laporan akhbar, 22 Februari 2016. Utusan Borneo melaporkan banjir di Kampung Batu Kitang selepas hujan lebat dan kenaikan paras sungai. Laporan menamakan kampung tersebut. Sempadan kawasan banjir belum disahkan pada peta ini.",
+    "历史报道，2016 年 2 月 22 日。《Utusan Borneo》报道，暴雨和河水上涨后，Kampung Batu Kitang 发生洪灾。报道点名了该村。地图暂无经核实的淹水范围。"))}
+      <a href="https://www.utusanborneo.com.my/2016/02/22/sejarah-buruk-berulang-kampung-batu-kitang-dilanda-banjir-besar" target="_blank" rel="noopener noreferrer">Utusan Borneo (BM) ↗</a></li>`;
   const caseStudy = `<details class="research-method"><summary>${escapeHtml(boardText("Follow the evidence at Batu Kitang", "Jejak bukti di Batu Kitang", "追溯 Batu Kitang 的证据"))}</summary>
     <ol>
       <li>${escapeHtml(boardText("DID iHYDRO supplies the station identity, water level, observation time and marks. The bake validates the reading and checks its age before the board can raise its posture.", "DID iHYDRO membekalkan identiti stesen, paras air, masa pemerhatian dan ambang. Semakan semasa penyediaan data mengesahkan bacaan dan umur data sebelum status dinaikkan.", "DID iHYDRO 提供测站身份、水位、观测时间和阈值。看板在提升警戒状态前会核验读数和时效。"))}
@@ -5239,14 +5243,22 @@ function renderDashboard(payload) {
   // The official API card replaces the modelled AQI whenever NREB reports, and
   // leads the strip while the city's air is Unhealthy or worse.
   const hz = hazeState(payload, Date.now());
-  const airId = payload.metrics.some(m => m.id === "nreb-api") ? "nreb-api" : "aqi";
+  const airId = hz?.tier === "official" ? "nreb-api" : hz?.tier === "mirror" ? "waqi-aqi" : "aqi";
+  const existingAir = payload.metrics.find(metric => metric.id === airId);
+  const airMetric = hz?.tier === "official" && hz.station === "Kuching" && existingAir
+    ? existingAir
+    : { id: airId, label: hz?.index || "US AQI", value: hz?.api ?? null,
+        tone: hz?.api > 100 ? "warn" : "neutral",
+        history: hz?.tier === "model" ? existingAir?.history : null,
+        context: hz ? [hazeEvidence(hz, state.lang).label, hz.station, compactNrebObservation(hz.takenAt, state.lang)].join(" · ")
+          : boardText("Current air reading unavailable", "Bacaan udara semasa tiada", "暂无当前空气质量读数") };
   // The aircraft feed refuses cloud servers, so its card is usually empty. Show it
   // only when it is live; otherwise the last place goes to satellite fire counts.
   const last = payload.airport?.status === "live" || !payload.metrics.some(m => m.id === "fires") ? "airport" : "fires";
   const metricOrder = hz?.tier === "official" && hz.api > 100
     ? [airId, "pm25", "rain6h", "flood-watch", "heat", last]
     : ["rain6h", "flood-watch", airId, "pm25", "heat", last];
-  const curated = metricOrder.map(id => payload.metrics.find(m => m.id === id)).filter(Boolean);
+  const curated = metricOrder.map(id => id === airId ? airMetric : payload.metrics.find(m => m.id === id)).filter(Boolean);
   renderMetrics(curated.length >= 4 ? curated : payload.metrics.slice(0, 6));
   renderMap(payload);
   updateMapKicker();
@@ -5460,6 +5472,7 @@ function setLang(lang) {
   }
   // Highlight active lang button
   document.querySelectorAll(".lang-btn").forEach(b => b.classList.toggle("active", b.dataset.lang === lang));
+  state.terrain?.render();
   updateMapKicker();
   renderWardCategoryBar();
   const heroBtn = $("heroMapToggleBtn");
@@ -5525,6 +5538,7 @@ function setScope(scope, { silent = false } = {}) {
   state.activeLocality = null;
   if (!VALID_SCOPES.includes(scope)) return;
   if (state.scope === scope) return;
+  state.terrain?.clear();
   state.scope = scope;
   writeStoredScope(scope);
   // The open gauge may not exist in the new scope's station set.
@@ -5650,6 +5664,7 @@ async function setDimension(dim, { silent = false } = {}) {
   if (!VALID_DIMS.includes(dim)) return;
   if (state.dimension === dim) return;
   state.dimension = dim;
+  state.terrain?.clear();
   writeStoredDim(dim);
 
   // Active button + map-frame dim attribute (CSS gates the swap).
@@ -5671,6 +5686,7 @@ async function setDimension(dim, { silent = false } = {}) {
         console.error("Cesium load failed:", err);
         // Best-effort fallback: stay in 2D, surface the error.
         state.dimension = "2d";
+        state.terrain?.render();
         if (mapFrame) mapFrame.dataset.dim = "2d";
         document.querySelectorAll(".dim-btn").forEach(b => {
           b.classList.toggle("active", b.dataset.dim === "2d");

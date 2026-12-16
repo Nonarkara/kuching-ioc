@@ -54,7 +54,7 @@
             </div>
             <div class="dim-toggle segmented-control" role="group" aria-label="Map dimension">
               <button class="dim-btn active" data-dim="2d" title="2D Leaflet view.">2D</button>
-              <button class="dim-btn" data-dim="3d" title="3D view — terrain, river, and station pins.">3D</button>
+              <button class="dim-btn" data-dim="3d" title="3D city view · buildings, river and station pins.">3D</button>
             </div>
             <button id="textScaleToggle" class="ctrl-btn" aria-pressed="false" title="Increase reading size for this board">TEXT +</button>
             <button id="themeToggle" class="ctrl-btn">LIGHT</button>
@@ -175,6 +175,12 @@
               </button>
             </div>
           </div>
+          <div id="terrainControls" hidden>
+            <button type="button" aria-pressed="false">Surface contours · Batu Kitang</button>
+            <button type="button" data-contour-focus hidden>See pilot area</button>
+            <p role="status"></p>
+            <div data-contour-method hidden><p></p><a href="./data/contours/batu-kitang-v1.json" target="_blank" rel="noopener noreferrer">Elevation source and coverage</a></div>
+          </div>
           <div id="wardCategoryBar" class="ward-category-bar" role="toolbar" aria-label="Filter Padawan Wards by Category"></div>
           <div class="building-tools">
             <details id="regionalEvidence">
@@ -221,6 +227,7 @@
           <footer class="map-footer">
             <a id="regionalAttribution" class="regional-attribution" href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noopener" hidden>© OpenStreetMap contributors · Overture Maps Foundation</a>
             <div id="mapLegend" class="map-legend"></div>
+            <div id="contourLegend" hidden><span></span><button type="button">Hide contours</button></div>
             <div id="jurisdictionCards" class="jurisdiction-cards"></div>
             <div id="watchpointList" class="watchpoint-list"></div>
           </footer>

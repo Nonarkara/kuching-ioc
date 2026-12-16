@@ -1,0 +1,83 @@
+{
+  "id": "batu-kitang-v1",
+  "type": "digital-surface-model",
+  "bounds": [
+    110.258,
+    1.428,
+    110.306,
+    1.476
+  ],
+  "coverage": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [
+          110.258,
+          1.428
+        ],
+        [
+          110.306,
+          1.428
+        ],
+        [
+          110.306,
+          1.476
+        ],
+        [
+          110.258,
+          1.476
+        ],
+        [
+          110.258,
+          1.428
+        ]
+      ]
+    ]
+  },
+  "point": [
+    110.2822778,
+    1.452416667
+  ],
+  "horizontalCrs": "EPSG:4326",
+  "verticalCrs": "EPSG:3855",
+  "verticalDatum": "EGM2008",
+  "heightUnit": "m",
+  "resolutionM": 30,
+  "intervalM": 10,
+  "indexIntervalM": 50,
+  "source": "Copernicus DEM GLO-30 Public",
+  "edition": "AWS 2021 release, source tile version 01",
+  "sourceTile": "Copernicus_DSM_COG_10_N01_00_E110_00_DEM",
+  "sourceUrl": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N01_00_E110_00_DEM/Copernicus_DSM_COG_10_N01_00_E110_00_DEM.tif",
+  "sourceSha256": "a84ca168f5269e8f7c130afba9514a13d02d3c40ab9ea8661c11f11a370958f9",
+  "sourceMetadataUrl": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N01_00_E110_00_DEM/Copernicus_DSM_10_N01_00_E110_00.xml",
+  "sourceProductUrl": "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM",
+  "acquiredFrom": "2010-12-13",
+  "acquiredTo": "2014-04-07",
+  "attribution": "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved",
+  "licenseUrl": "https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf",
+  "licenseNotice": "The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30",
+  "validation": {
+    "sourceAccuracyUrl": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N01_00_E110_00_DEM/AUXFILES/Copernicus_DSM_10_N01_00_E110_00_ACM.kml",
+    "tileLe90M": 2.73,
+    "tileIcesatPoints": 398,
+    "sampledElevationsM": {
+      "Surface grid at Batu Kitang gauge coordinates": 13.59,
+      "Pilot southwest hills": 32.9,
+      "Pilot southeast hills": 43.28,
+      "Sarawak River urban corridor": 3.19,
+      "Board southwest": 211.26,
+      "Board southeast": 23.31,
+      "Board northwest": 0.0,
+      "Board northeast": 0.0
+    },
+    "maxContourResidualM": 1.977,
+    "maskedSourcePixelsInPaddedWindow": 0,
+    "simplificationLimitM": 6
+  },
+  "featureCount": 551,
+  "indexFeatureCount": 36,
+  "bytes": 675705,
+  "gzipBytes": 166792,
+  "sha256": "0db94f963cd4f71910c4782aa2b2e82ef317a43579fd99848de2b22a20f582e7"
+}

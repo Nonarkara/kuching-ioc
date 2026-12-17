@@ -83,3 +83,9 @@ test('actual MET adapter preserves failure and passes documented query to normal
   assert.equal((await load()).status,'unavailable');
   assert.ok(urls.some(url=>url.includes('contains=Kuching@location__location_name')));
 });
+test('a high river leads the brief even when another gauge is silent', () => {
+  const g = (band, waterLevelM) => ({ focus: 'padawan', band, waterLevelM, observedAt: '11-10-2026 09:55' });
+  const p = { generatedAt: new Date(at).toISOString(), infobanjir: { status: 'live', stations: [g('danger', 5.4), g('reference', null)] } };
+  assert.equal(dataHealth(p, 'padawan', at).uncertain, true);
+  assert.match(morningBrief(p, 'en', 'padawan', at).now[0], /^Review elevated gauges/);
+});

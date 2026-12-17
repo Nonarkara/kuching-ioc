@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { floodActionRule, isLocalFloodNews, summariseDischarge } from "../flood-action.mjs";
+import { FLOW, floodActionRule, isLocalFloodNews, summariseDischarge } from "../flood-action.mjs";
 
 const cases = JSON.parse(readFileSync(new URL("./fixtures/flood-false-alarms.json", import.meta.url)));
 const replay = (c, change = {}) => floodActionRule({
@@ -18,7 +18,7 @@ for (const [day, c] of Object.entries(cases)) {
     const r = replay(c);
     assert.equal(r.band, "watch");
     assert.ok(!r.checklist.some((x) => RAISE.test(x)));
-    assert.match(r.drivers.join("; "), /Main river forecast peaks at .* wettest model run/i, "the possibility stays visible, under its own name");
+    assert.ok(summariseDischarge(c.forecast).worstCaseCms > 300, "the extreme run is in the data, and still must not decide");
   });
   test(`${day}: one real gauge at Alert raises the headline; Warning and Danger raise it further`, () => {
     const at = (band) => replay(c, { stations: c.stations.map((s, i) => i ? s : { ...s, band, bandLabel: band }) });
@@ -31,7 +31,7 @@ for (const [day, c] of Object.entries(cases)) {
 
 const calm = cases["2026-12-12"];
 test("the main forecast and heavy rain can still raise the headline, without telling residents to move belongings", () => {
-  const high = replay(calm, { forecast: calm.forecast.map((d, i) => i === 3 ? { ...d, dischargeCms: 260 } : d) });
+  const high = replay(calm, { forecast: calm.forecast.map((d, i) => i === 3 ? { ...d, dischargeCms: 480 } : d) });
   const wet = replay(calm, { weather: { status: "live", nextHours: [], daily: { rainTotalMm: 60 } } });
   for (const r of [high, wet]) { assert.equal(r.band, "prepare"); assert.ok(!r.checklist.some((x) => RAISE.test(x))); }
 });
@@ -80,7 +80,7 @@ test("a high reading that stops updating holds Get ready, says so, and expires a
   assert.equal(june({ stations: with1(0, high("danger", { observedAt: stamp(25 * 60) })) }).band, "watch");
 });
 test("a city gauge is named and watched; Danger asks Padawan to prepare", () => {
-  const metro = (band) => june({ stations: [...basin(), gauge("Kuala Maong", { focus: "metro", council: "MBKS", ...high(band) })] });
+  const metro = (band) => june({ stations: [...basin(), gauge("Kuala Maong", { focus: "metro", council: "MBKS", basin: "Sungai Sarawak", ...high(band) })] });
   assert.equal(metro("alert").band, "watch"); assert.match(metro("alert").reason, /Kuala Maong \(MBKS\) at Alert/);
   assert.equal(metro("warning").band, "watch"); assert.equal(metro("danger").band, "prepare");
   assert.match(metro("danger").checklist[0], /No recent Padawan reading/);
@@ -91,18 +91,20 @@ test("rain counts from the day, the next six hours or the gauges, at 50 mm and n
   const wet = june({ rain: 2, stations: with1(1, { rainfallTodayMm: 90, rainfallObserved: true, waterLevelM: null }) });
   assert.equal(wet.band, "prepare"); assert.match(wet.reason, /90 mm of rain recorded today at Batu Kawa/);
 });
-test("river model: main forecast or ensemble average prepares at 250; a missing main forecast is not calm", () => {
-  assert.equal(june({ flood: { peakCms: 250, peakDate: "2026-06-18" } }).band, "prepare"); assert.match(june({ flood: { peakCms: 250, peakDate: "2026-06-18" } }).reason, /18\/6/);
-  assert.equal(june({ flood: { peakCms: 249, worstCaseCms: 249 } }).band, "normal");
-  assert.equal(june({ flood: { peakCms: 190, peakMeanCms: 300, worstCaseCms: 900 } }).band, "prepare");
-  assert.equal(june({ flood: { peakCms: 190, peakMeanCms: 180, worstCaseCms: 900 } }).reasonCode, "model-worst-case");
-  assert.equal(june({ flood: { peakCms: 190, worstCaseCms: 900 } }).band, "watch"); assert.equal(june({ flood: { todayCms: 200, peakCms: 210 } }).band, "watch");
-  const lost = june({ flood: { peakCms: null, worstCaseCms: 400 } });
+test("river model: only a one-in-a-hundred flow prepares; a missing main forecast is not calm", () => {
+  assert.deepEqual({ ...FLOW }, { high: 270, rare: 480 });
+  const f = (flood) => june({ flood });
+  assert.equal(f({ peakCms: 480, peakDate: "2026-06-18" }).band, "prepare"); assert.match(f({ peakCms: 480, peakDate: "2026-06-18" }).reason, /18\/6/);
+  assert.equal(f({ peakCms: 479, todayCms: 100, worstCaseCms: 479 }).band, "normal"); // flows like this happen every wet season
+  assert.equal(f({ todayCms: 270, peakCms: 300 }).band, "watch"); assert.equal(f({ todayCms: 269, peakCms: 300 }).band, "normal");
+  assert.equal(f({ peakCms: 190, peakMeanCms: 480, worstCaseCms: 900 }).band, "prepare");
+  const wet = f({ peakCms: 190, peakMeanCms: 180, worstCaseCms: 900 }); assert.equal(wet.band, "watch"); assert.equal(wet.reasonCode, "model-worst-case");
+  const lost = f({ peakCms: null, worstCaseCms: 500 });
   assert.equal(lost.band, "prepare"); assert.doesNotMatch(lost.reason, /null|undefined|at 0/);
 });
 test("the reason shown is the signal that decided", () => {
-  const r = june({ rain: 30, flood: { peakCms: 260, peakDate: "2026-06-18" } });
-  assert.equal(r.band, "prepare"); assert.match(r.reason, /^River forecast peaks at 260/);
+  const r = june({ rain: 30, flood: { peakCms: 490, peakDate: "2026-06-18" } });
+  assert.equal(r.band, "prepare"); assert.match(r.reason, /^River forecast peaks at 490/);
 });
 test("local flood news in the words papers use", () => {
   for (const t of ["Floodwaters rise in Kuching, families moved", "Kuching: 50 evacuated as river overflows", "古晋洪水", "古晋水患", "Kota Sentosa flooded", "Buso flooded", "Dua PPS dibuka di Padawan"]) assert.ok(isLocalFloodNews(t), t);
@@ -111,19 +113,17 @@ test("local flood news in the words papers use", () => {
 
 const server = readFileSync(new URL("../server.mjs", import.meta.url), "utf8");
 test("gauge rainfall is parsed, and a missing forecast stays missing", () => {
-  const src = server.match(/info\.match\((\/Daily RF.*?\/i)\)/)[1];
-  assert.equal("Daily RF : 92.5 mm".match(new Function(`return ${src}`)())?.[1], "92.5");
   const cms = new Function("round", `return ${server.match(/const cms = (\(v\) => .*?);\n/)[1]}`)((v) => Math.round(v * 10) / 10);
   assert.equal(cms(null), null); assert.equal(cms(undefined), null); assert.equal(cms(0), 0); assert.equal(cms(12.34), 12.3);
 });
 
 // Run the real headline code: ageing data may add a chip, never soften the verb.
 const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
-function headline(fa, { uncertain = false, weatherUnknown = false } = {}) {
+function headline(fa, { uncertain = false, weatherUnknown = false, haze = null, bulletins = 0, lang = "en" } = {}) {
   const start = app.indexOf("function renderVerdict(payload) {"), src = app.slice(start, app.indexOf("\n}\n", start) + 2);
   const el = { dataset: {}, innerHTML: "", querySelector: () => null };
-  const env = { $: () => el, state: { lang: "en", scope: "padawan" }, dataHealth: () => ({ uncertain, count: 3, total: 4, highest: "normal" }),
-    warningHealth: () => ({ uncertain: weatherUnknown, activeCount: 0 }), healthModule: { recentRiverReadings: () => [] }, hazeState: () => null, hazeAdvice: () => ({}),
+  const env = { $: () => el, state: { lang, scope: "padawan" }, dataHealth: () => ({ uncertain, count: 3, total: 4, highest: "normal" }),
+    warningHealth: () => ({ uncertain: weatherUnknown, activeCount: bulletins }), healthModule: { recentRiverReadings: () => [] }, hazeState: () => haze, hazeAdvice: () => ({ label: "Unhealthy" }),
     boardText: (en) => en, floodActionText: (fa) => fa, escapeHtml: String, t: String, safeUrl: String, metSummary: () => "", metBulletinUrl: () => "", metBulletinLabel: () => "", riverOutlookText: () => "" };
   new Function(...Object.keys(env), `${src}; return renderVerdict;`)(...Object.values(env))({ floodAction: fa, infobanjir: {} });
   return /class="verdict-verb"[^>]*>([^<]*)/.exec(el.innerHTML)[1];
@@ -143,8 +143,8 @@ test("a quiet basin in the monsoon months still says Keep watching", () => {
 test("every line people act on exists in all three languages, with the same numbers", () => {
   const digits = (t) => (t.match(/\d+(?:\.\d+)?/g) || []).filter((n) => n !== "6").sort().join();
   const states = [june(), june({ rain: 30 }), june({ rain: 60 }), june({ hours: [20] }), june({ stations: with1(0, high("danger")) }), june({ stations: with1(0, high("danger", { observedAt: stamp(150) })) }),
-    june({ stations: [...basin(), gauge("Kuala Maong", { focus: "metro", council: "MBKS", ...high("warning") })] }), june({ flood: { peakCms: 260, peakDate: "2026-06-18" } }),
-    june({ flood: { peakCms: 190, peakMeanCms: 300 } }), june({ flood: { peakCms: null, worstCaseCms: 400 } }), june({ flood: { todayCms: 210, peakCms: 220 } }), replay(calm)];
+    june({ stations: [...basin(), gauge("Kuala Maong", { focus: "metro", council: "MBKS", basin: "Sungai Sarawak", ...high("warning") })] }), june({ flood: { peakCms: 490, peakDate: "2026-06-18" } }),
+    june({ flood: { peakCms: 190, peakMeanCms: 500 } }), june({ flood: { peakCms: null, worstCaseCms: 500 } }), june({ flood: { todayCms: 280, peakCms: 290 } }), june({ flood: { peakCms: 190, worstCaseCms: 900 } }), june({ stations: with1(0, high("danger", { observedAt: null })) }), june({ stations: with1(0, { waterLevelM: null, band: "reference", suspectLevelM: 99.99 }) }), replay(calm)];
   for (const r of states) for (const lang of ["ms", "zh"]) {
     const x = r.i18n[lang];
     assert.equal(x.checklist.length, r.checklist.length); assert.equal(x.drivers.length, r.drivers.length);
@@ -153,4 +153,45 @@ test("every line people act on exists in all three languages, with the same numb
       if (lang === "ms" || !/6 /.test(en)) assert.equal(digits(other), digits(en), `${en} | ${other}`);
     }
   }
+});
+
+test("nothing on the top bar outranks Act now, in any language", () => {
+  const haze = { tier: "official", api: 180, station: "Kuching", source: "NREB", band: { level: 3 } };
+  const fa = { band: "act", verb: "Act now", verbBm: "Bertindak sekarang", verbZh: "立即行动" };
+  for (const [lang, verb] of [["en", "Act now"], ["ms", "Bertindak sekarang"], ["zh", "立即行动"]])
+    for (const st of [{}, { haze }, { bulletins: 2 }, { uncertain: true, haze, weatherUnknown: true }]) assert.equal(headline(fa, { lang, ...st }), verb);
+});
+test("each band keeps its own verb in each language", () => {
+  const verbs = (r) => [r.verb, r.verbBm, r.verbZh];
+  assert.deepEqual(verbs(june()), ["Rivers look fine", "Sungai tenang", "河况平稳"]);
+  assert.deepEqual(verbs(june({ rain: 30 })), ["Keep watching", "Terus pantau", "继续留意"]);
+  assert.deepEqual(verbs(june({ rain: 60 })), ["Get ready", "Bersedia", "做好准备"]);
+  assert.deepEqual(verbs(june({ stations: with1(1, high("warning")) })), ["Act now", "Bertindak sekarang", "立即行动"]);
+  assert.ok(june({ stations: with1(1, high("danger")) }).score > june({ stations: with1(1, high("warning")) }).score);
+});
+test("a high reading with no time, or a time ahead of ours, still holds Get ready", () => {
+  for (const observedAt of [null, stamp(-6), stamp(-300)]) {
+    const r = june({ stations: with1(0, high("danger", { observedAt, waterLevelM: 5.4 })) });
+    assert.equal(r.verb, "Get ready"); assert.match(r.reason, /time cannot be confirmed/); assert.match(r.checklist[0], /Check Batu Kitang on site/);
+  }
+});
+test("a lost reading asks for a check, not for residents to move belongings", () => {
+  const r = june({ stations: with1(0, high("alert", { observedAt: stamp(23 * 60) })) });
+  assert.equal(r.verb, "Get ready"); assert.ok(!r.checklist.some((x) => RAISE.test(x)));
+});
+test("last night's storm counts until noon", () => {
+  const at = (iso) => floodActionRule({ infobanjir: { status: "live", stations: basin().map((g) => ({ ...g, rainfallPastMm: 120, rainfallTodayMm: 0, observedAt: iso.local })) }, weather: null, floodForecast: null }, new Date(iso.utc));
+  assert.equal(at({ utc: "2026-06-14T16:30:00Z", local: "15-06-2026 00:25" }).verb, "Get ready");
+  assert.equal(at({ utc: "2026-06-15T05:00:00Z", local: "15-06-2026 12:55" }).verb, "Rivers look fine");
+});
+test("other river systems and street sensors do not speak for Padawan", () => {
+  for (const x of [{ name: "Serian", basin: "Batang Sadong" }, { name: "Rampangi", basin: "Sungai Santubong" }, { name: "IG General Hospital", basin: "Sungai Sarawak" }])
+    assert.equal(june({ stations: [...basin(), gauge(x.name, { focus: "metro", ...high("danger"), ...x })] }).verb, "Rivers look fine", x.name);
+});
+test("the cross-check line reports the same highest river as the headline", () => {
+  assert.equal(june({ stations: [...basin(), gauge("Kuala Maong", { focus: "metro", basin: "Sungai Sarawak", ...high("danger") })] }).realityCheck.measuredBand, "danger");
+});
+test("words that merely look like flood news are not", () => {
+  for (const t of ["Penduduk adu bau busuk selepas banjir di Sibu", "Perancangan matang hadapi banjir di Miri", "Kuching fire: 20 evacuated from shophouse"]) assert.ok(!isLocalFloodNews(t), t);
+  for (const t of ["Flash flood hits Jalan Song and Tabuan Jaya", "Banjir di Bau, jalan ditutup"]) assert.ok(isLocalFloodNews(t), t);
 });

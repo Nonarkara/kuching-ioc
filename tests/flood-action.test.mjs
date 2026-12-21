@@ -124,16 +124,18 @@ function headline(fa, { uncertain = false, weatherUnknown = false, haze = null, 
     .map((head) => { const start = app.indexOf(head); return app.slice(start, app.indexOf("\n}\n", start) + 2); }).join("\n");
   const el = { dataset: {}, innerHTML: "", querySelector: () => null };
   const env = { $: () => el, state: { lang, scope: "padawan" }, dataHealth: () => ({ uncertain, count: 3, total: 4, highest: "normal" }),
-    warningHealth: () => ({ uncertain: weatherUnknown, activeCount: bulletins }), healthModule: { recentRiverReadings: () => [] }, hazeState: () => haze, hazeAdvice: () => ({ label: "Unhealthy" }),
-    boardText: (en) => en, floodActionText: (fa) => fa, escapeHtml: String, t: String, safeUrl: String, metSummary: () => "", metBulletinUrl: () => "", metBulletinLabel: () => "", riverOutlookText: () => "" };
+    warningHealth: () => ({ uncertain: weatherUnknown, activeCount: bulletins }), healthModule: { recentRiverReadings: () => [] }, hazeState: () => haze, hazeAdvice: () => ({ label: "Unhealthy", council: ["First step.", "Second step."] }),
+    boardText: (en) => en, floodActionText: (fa) => fa, escapeHtml: String, t: String, safeUrl: String, metSummary: () => "", metBulletinUrl: () => "", metBulletinLabel: () => "", riverOutlookText: () => "", humanDates: String, compactNrebObservation: String };
   new Function(...Object.keys(env), `${src}; return renderVerdict;`)(...Object.values(env))({ floodAction: fa, infobanjir: {} });
-  headline.repeats = el.dataset.repeats;
+  headline.repeats = el.dataset.repeats; headline.html = el.innerHTML;
   return /class="verdict-verb"[^>]*>([^<]*)/.exec(el.innerHTML)[1];
 }
 test("the header steps aside only when the flood tile says the same thing", () => {
   headline({ band: "prepare", verb: "Get ready" }); assert.equal(headline.repeats, "true");
-  headline({ band: "watch", verb: "Keep watching" }, { uncertain: true }); assert.equal(headline.repeats, "true");
+  headline({ band: "watch", verb: "Keep watching", reason: "Northeast monsoon season" }, { uncertain: true }); assert.equal(headline.repeats, "true");
+  assert.match(headline.html, /verdict-reason" data-rank="2">Verify river conditions/); // the readings, not the season
   headline({ band: "watch", verb: "Keep watching" }, { haze: { tier: "official", api: 180, station: "Kuching", source: "NREB", band: { level: 3 } } }); assert.equal(headline.repeats, "false");
+  assert.match(headline.html, /data-rank="3">▸ First step\.</); // one step, not the whole list
 });
 test("Act now and Get ready survive ageing gauges and an unverified bulletin", () => {
   for (const [band, verb] of [["act", "Act now"], ["prepare", "Get ready"]])

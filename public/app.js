@@ -3285,6 +3285,10 @@ function observedText(value) {
   const label = new Intl.DateTimeFormat({ ms: "ms-MY", zh: "zh-CN" }[state.lang] || "en-GB", { timeZone: "UTC", day: "numeric", month: "short" }).format(day);
   return `${label}, ${m[4]}:${m[5]}`;
 }
+function humanDates(text) {
+  return String(text || "").replace(/\d\d-\d\d-\d{4} \d\d:\d\d/g, observedText)
+    .replace(/\((\d{1,2})\/(\d{1,2})\)/g, (whole, d, m) => +m > 12 ? whole : `(${observedText(`${d.padStart(2, "0")}-${m.padStart(2, "0")}-2028 00:00`).split(",")[0]})`);
+}
 
 function floodActionVerb(payload) {
   const fa = payload?.floodAction;
@@ -3313,7 +3317,11 @@ function renderFloodAction(payload) {
   const health = dataHealth(payload, state.scope);
   const coverageWarning = state.lang === "ms" ? "Sahkan keadaan sungai — data tidak lengkap atau lama." : state.lang === "zh" ? "请核实河流情况：数据不完整或已过时。" : "Verify river conditions — data incomplete or outdated.";
   const verb = floodCardVerb(payload);
-  const checklist = (fa.checklist || []).map((item, i) => `<li${i ? "" : ' data-rank="3"'}>${escapeHtml(item)}</li>`).join("");
+  // When air or weather holds the headline, this tile is supporting evidence.
+  const leads = $("verdictBar")?.dataset.repeats !== "false";
+  const checking = health.uncertain && !["act", "prepare"].includes(fa.band);
+  if (checking && fa.band === "normal") el.dataset.band = "watch"; // green would read as all-clear
+  const checklist = (fa.checklist || []).map((item, i) => `<li${i || !leads ? "" : ' data-rank="3"'}>${escapeHtml(item)}</li>`).join("");
   const reality = fa.realityCheck || {};
   const headlines = (reality.headlines || []).slice(0, 2).map((h) =>
     h.url
@@ -3338,7 +3346,9 @@ function renderFloodAction(payload) {
   const level = pathStation?.waterLevelM != null
     ? [`${pathStation.waterLevelM} m`, bandWord, observedText(pathStation.observedAt)].filter(Boolean).join(" · ")
     : boardText("No recent reading", "Tiada bacaan terkini", "暂无近期读数");
-  const reason = fa.reasonCode === "model-worst-case" ? riverOutlookText(payload.floodForecast) : fa.reason;
+  const cause = fa.reasonCode === "model-worst-case" ? riverOutlookText(payload.floodForecast) : humanDates(fa.reason);
+  // "Verify" is explained by the readings, not by the season.
+  const [reason, caution] = checking ? [coverageWarning, cause] : [cause || coverageWarning, health.uncertain ? coverageWarning : ""];
   // Everything else that could change the picture; the reason line already has the first.
   const others = (fa.drivers || []).filter((driver) => driver !== fa.reason && !/\bMET\b|气象局/.test(driver)).slice(0, 2);
   const watchFor = [...others, metSummary(warningHealth(payload.metWarnings))].join(" · ");
@@ -3350,9 +3360,9 @@ function renderFloodAction(payload) {
 
   el.innerHTML = `
     <div class="fa-kicker">${t("floodAction")}</div>
-    <div class="fa-verb" data-rank="1">${escapeHtml(verb)}</div>
-    <div class="fa-reason" data-rank="2">${escapeHtml(reason && reason !== verb ? reason : coverageWarning)}</div>
-    ${health.uncertain && reason && reason !== verb ? `<div class="fa-caution">${escapeHtml(coverageWarning)}</div>` : ""}
+    <div class="fa-verb"${leads ? ' data-rank="1"' : ""}>${escapeHtml(verb)}</div>
+    <div class="fa-reason"${leads ? ' data-rank="2"' : ""}>${escapeHtml(reason)}</div>
+    ${caution && caution !== reason ? `<div class="fa-caution">${escapeHtml(caution)}</div>` : ""}
     <ul class="fa-checklist">${checklist}</ul>
     <div class="fa-story" aria-label="${escapeHtml(boardText("River situation", "Keadaan sungai", "河流情况"))}">
       <div class="fa-story-row"><span>${escapeHtml(boardText("River now", "Sungai kini", "当前水位"))}</span><strong>${escapeHtml(pathStation?.name || "—")}</strong><p>${escapeHtml(level)}</p></div>
@@ -4642,17 +4652,24 @@ function renderVerdict(payload) {
           : state.lang === "zh" ? `烟霾：${where}空气${a.label}，API ${aqi}`
           : `Haze: ${a.label.toLowerCase()} air in ${where}, API ${aqi}`; })()
     : null;
+  // The headline carries its own reason and first step, whichever signal set it.
+  let why = fa.reasonCode === "model-worst-case" ? riverOutlookText(payload.floodForecast) : humanDates(fa.reason);
+  let first = (fa.checklist || [])[0] || "";
+  const readMet = boardText("Read the official MET bulletin before deciding.", "Baca buletin rasmi MET sebelum membuat keputusan.", "决定前，请先查看气象局官方公告。");
+  const airWhy = haze ? `${haze.source} · ${haze.station} · ${compactNrebObservation(haze.takenAt, state.lang)}` : "";
   if (!floodAct && !floodPrep && hazeVerb) {
-    verb = hazeVerb;
+    verb = hazeVerb; why = airWhy; first = [hazeAdvice(haze.band, state.lang).council].flat()[0] || "";
   } else if (!floodAct && !floodPrep && band === "watch") {
     verb = !weatherUnknown && warning.activeCount > 0
       ? (state.lang === "ms" ? `Semak ${warning.activeCount} buletin wilayah MET` : state.lang === "zh" ? `核对 ${warning.activeCount} 则区域气象公告` : `Review ${warning.activeCount} regional MET bulletins`)
       : airBad ? (state.lang === "ms" ? `Semak kualiti udara · ${haze.index} ${aqi}` : state.lang === "zh" ? `查看空气质量 · ${haze.index} ${aqi}` : `Check air quality · ${haze.index} ${aqi}`) : verb;
+    if (!weatherUnknown && warning.activeCount > 0) { why = metSummary(warning); first = readMet; }
+    else if (airBad) { why = airWhy; first = boardText("Check the official air reading before outdoor work.", "Semak bacaan udara rasmi sebelum kerja luar.", "安排户外工作前，请查看官方空气读数。"); }
   }
   const coverageWarning = state.lang === "ms" ? "Sahkan keadaan sungai — data tidak lengkap atau lama." : state.lang === "zh" ? "请核实河流情况：数据不完整或已过时。" : "Verify river conditions — data incomplete or outdated.";
   // Never soften "Get ready" or "Act now" because a reading aged; the chip says it did.
-  if (health.uncertain && !floodAct && !floodPrep && !elevatedGauge && (weatherUnknown || !(warning.activeCount > 0)) && !airBad) verb = boardText("Verify river readings", "Sahkan bacaan sungai", "核实河流水位");
-  if (weatherUnknown && !health.uncertain && !floodAct && !floodPrep && !airBad) verb = t("weatherUnknown");
+  if (health.uncertain && !floodAct && !floodPrep && !elevatedGauge && (weatherUnknown || !(warning.activeCount > 0)) && !airBad) { verb = boardText("Verify river readings", "Sahkan bacaan sungai", "核实河流水位"); why = coverageWarning; }
+  if (weatherUnknown && !health.uncertain && !floodAct && !floodPrep && !airBad) { verb = t("weatherUnknown"); why = metSummary(warning); first = readMet; }
   const chips = [];
   chips.push(`<span class="verdict-chip" title="${escapeHtml(health.uncertain ? coverageWarning : "")}" data-tone="${health.uncertain ? "warn" : health.highest === "normal" ? "ok" : "alert"}">${health.uncertain ? t("verifyReading") : t("gauge" + health.highest[0].toUpperCase() + health.highest.slice(1))} · ${health.count}/${health.total}</span>`);
   // The status is also the source action on wide screens.
@@ -4694,7 +4711,8 @@ function renderVerdict(payload) {
       ${metLinkHtml}
       <button type="button" class="verdict-sheet-toggle" data-tone="${foldedTone}"${folded.length ? "" : " hidden"} aria-expanded="${wasOpen ? "true" : "false"}" aria-controls="verdictChips">${escapeHtml(sheetLabel)} <span class="verdict-sheet-caret" aria-hidden="true">${wasOpen ? "▴" : "▾"}</span></button>
     </div>
-    ${floodAct || floodPrep ? `<span class="verdict-reason" data-rank="2">${escapeHtml(fa.reason || "")}</span>` : ""}
+    ${why && why !== verb ? `<span class="verdict-reason" data-rank="2">${escapeHtml(why)}</span>` : ""}
+    ${first ? `<span class="verdict-first" data-rank="3">▸ ${escapeHtml(String(first).match(/^.*?[.。](?=\s|$|\p{Script=Han})/u)?.[0] || first)}</span>` : ""}
     <div id="verdictChips" class="verdict-chips">${chips.join("")}</div>`;
   el.querySelector(".haze-evidence-open")?.addEventListener("click", () => {
     const layer = URBAN_LAYERS.find(entry => entry.id === "haze_now");

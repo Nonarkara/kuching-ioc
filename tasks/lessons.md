@@ -276,3 +276,9 @@ Per §13: the same mistake never happens twice.
 - **What went wrong:** Every metric and gauge level was set at headline size, so "0 aircraft" outranked "Get ready". The reason named Batu Kitang while "River now" showed 8th Mile.
 - **Correct behaviour:** Rank first, then size. Put the fact beside the reason it supports. The gate fails when unranked text is as loud as a ranked answer.
 - **How to recognise:** Cover all but the three largest things on the screen. If a stranger cannot say what to do, the hierarchy is wrong.
+
+## 2026-12-21 · A hierarchy gate that skipped invisible text passed an invisible headline
+
+- **What went wrong:** The first gate ignored zero-width text and never required ranks 2 and 3, so with large text at 1200-1279 px the headline was 0 px wide and the check stayed green.
+- **Correct behaviour:** The gate requires ranks 1, 2 and 3 on the first screen and fails a clipped headline. Test text size and language together, not one at a time.
+- **How to recognise:** A check that filters out hidden elements before asking whether the important one is there.

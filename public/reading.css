@@ -1464,11 +1464,9 @@ body::before { display: none !important; }
   .dashboard-shell .verdict-strip { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; padding: 6px 12px; min-height: 0; }
   .dashboard-shell .verdict-strip .verdict-chips { flex: 1 1 auto; display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 4px; }
 }
-.dashboard-shell .verdict-reason { display: none; }
-@media screen and (max-width: 720px) {
-  /* "Get ready" without a reason is an order nobody can check. */
-  .dashboard-shell .verdict-reason { display: block; font-size: var(--t-body); font-weight: 700; line-height: 1.35; color: var(--ink); padding: 2px 0 1px; }
-}
+/* "Get ready" without a reason is an order nobody can check. */
+.dashboard-shell .verdict-reason { font-size: var(--t-body); font-weight: 700; line-height: 1.35; color: var(--ink); }
+.dashboard-shell .verdict-first { font-size: var(--t-body); line-height: 1.35; color: var(--ink); }
 .dashboard-shell .posture-block[hidden] { display: none !important; }
 .dashboard-shell .tray-pane .lower-grid, .dashboard-shell .tray-pane .lower-grid > .panel { min-height: 0 !important; }
 
@@ -1521,6 +1519,12 @@ body::before { display: none !important; }
   html, body, .dashboard-shell, .dashboard-shell .board-grid.war-room, .dashboard-shell .col-now, .dashboard-shell .situation-rail {
     display: block !important; height: auto !important; min-height: 0 !important; max-height: none !important; overflow: visible !important;
   }
+  /* The answer, its reason and its actions come first on paper too. */
+  .dashboard-shell .board-grid.war-room { display: flex !important; flex-direction: column; }
+  .dashboard-shell .board-grid.war-room > * { flex: none; }
+  .dashboard-shell .situation-rail { order: -1 !important; }
+  .dashboard-shell #verdictBar[data-repeats="true"] :is(.verdict-verb, .verdict-reason, .verdict-first) { display: none; }
+  .dashboard-shell .fa-verb { font-size: var(--t-display) !important; }
   .dashboard-shell :is(.col-map .map-frame, .map-panel, .deep-tray, .news-rail, .view-tools, .metric-help, .fa-path-button) { display: none !important; }
 }
 
@@ -1535,11 +1539,17 @@ body::before { display: none !important; }
   /* Rain and warnings decide the day; aircraft do not. */
   .dashboard-shell #metricBand { grid-template-columns: 1.6fr 1.6fr 1.3fr 1fr 1.2fr 1fr !important; }
 }
+/* Wherever the header holds the answer it wraps. It is never squeezed. */
 @media screen and (min-width: 1041px) and (max-width: 1279px) {
+  .dashboard-shell #verdictBar { flex-wrap: wrap; max-height: none; gap: 2px 10px; padding-block: 3px; }
+  .dashboard-shell #verdictBar .verdict-verb { flex: 0 1 auto; white-space: normal !important; overflow: visible; }
+  .dashboard-shell #verdictBar .verdict-chips { flex: 0 1 auto; flex-wrap: wrap; }
   .dashboard-shell:has(#verdictBar[data-repeats="true"]) .fa-verb { display: none; }
 }
 @media screen and (min-width: 1280px) {
+  .dashboard-shell #verdictBar[data-repeats="false"] { flex-wrap: wrap; max-height: none; gap: 2px 10px; padding-block: 3px; }
+  .dashboard-shell #verdictBar[data-repeats="false"] .verdict-verb { flex: 0 1 auto; white-space: normal !important; overflow: visible; }
   /* The answer has its own tile, so the header does not say it again. */
-  .dashboard-shell #verdictBar[data-repeats="true"] .verdict-verb { display: none; }
+  .dashboard-shell #verdictBar[data-repeats="true"] :is(.verdict-verb, .verdict-reason, .verdict-first) { display: none; }
   .dashboard-shell:has(#verdictBar[data-repeats="true"]) .fa-verb { font-size: var(--t-display) !important; line-height: 1.1 !important; }
 }

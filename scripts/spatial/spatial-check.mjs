@@ -390,6 +390,10 @@ function measureDoc(d, route, w, cb) {
       var hit = el.closest('[data-rank]');
       (hit ? ranked : loud).push({ rank: hit && +hit.dataset.rank, size: parseFloat(wv.getComputedStyle(el).fontSize), text: el.textContent.trim().slice(0, 30) });
     }
+    // The answer, its reason and the first step must all be there, and unclipped.
+    for (var need of [1, 2, 3]) if (!ranked.some(r => r.rank === need)) rec.findings.push({ kind: 'overlap', sel: 'hierarchy:rank-' + need, metric: 1, detail: 'Rank ' + need + ' is not on the first screen' });
+    for (var head of d.querySelectorAll('[data-rank="1"]')) if (head.checkVisibility() && (head.clientWidth < 40 || head.scrollWidth > head.clientWidth + 1))
+      rec.findings.push({ kind: 'overlap', sel: 'hierarchy:clipped', metric: head.clientWidth, detail: 'The headline is squeezed to ' + head.clientWidth + 'px' });
     var top = Math.max(0, ...ranked.filter(r => r.rank === 1).map(r => r.size));
     var floor = Math.min(...ranked.map(r => r.size));
     for (var x of ranked.filter(r => r.rank > 1 && r.size >= top).concat(loud.filter(l => l.size > floor || l.size >= top)))

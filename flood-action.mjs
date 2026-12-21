@@ -166,7 +166,9 @@ export function floodActionRule({ infobanjir, weather, floodForecast, metWarning
   else if (floodNews.length > 0) reality = "CROSS-CHECK";
   else if (measuredBand !== "normal") reality = "ELEVATED GAUGE";
 
-  const reporting = `${scoredStations.length}/${padawan.length}`;
+  // Said only when gauges are missing: this text is baked, so a full count goes stale.
+  const short = !scoredStations.length || scoredStations.length < padawan.length;
+  const [repEn, repMs, repZh] = ["reporting", "melapor", "有读数"].map((word) => short ? `${scoredStations.length}/${padawan.length} ${word}` : "");
   const checklists = {
     normal: [
       ["Check the Batu Kitang and Desa Wira gauges and official guidance before choosing action.", "Semak tolok Batu Kitang dan Desa Wira serta panduan rasmi sebelum bertindak.", "采取行动前，请查看 Batu Kitang 和 Desa Wira 监测站及官方指引。"],
@@ -182,7 +184,7 @@ export function floodActionRule({ infobanjir, weather, floodForecast, metWarning
       near
         ? [`Ask riverside homes near ${near} to raise valuables and electrics.`, `Minta rumah tepi sungai berhampiran ${near} alihkan barang berharga dan elektrik ke tempat tinggi.`, `请 ${near} 附近的河边住户把贵重物品和电器移到高处。`]
         : lost ? [`Check ${lost.name} on site now.`, `Periksa ${lost.name} di tapak sekarang.`, `请立即到现场核查 ${lost.name}。`]
-        : [`Check the Padawan gauges every hour. No recent Padawan reading is at Alert (${reporting} reporting).`, `Semak tolok Padawan setiap jam. Tiada bacaan Padawan terkini pada tahap Waspada (${reporting} melapor).`, `每小时查看巴达旺监测站。近期没有读数达到警戒水位（${reporting} 有读数）。`],
+        : [`Check the Padawan gauges every hour. No recent Padawan reading is at Alert${repEn && ` (${repEn})`}.`, `Semak tolok Padawan setiap jam. Tiada bacaan Padawan terkini pada tahap Waspada${repMs && ` (${repMs})`}.`, `每小时查看巴达旺监测站。近期没有读数达到警戒水位${repZh && `（${repZh}）`}。`],
       ["Confirm with JPAM which relief centres are open before directing residents.", "Sahkan dengan JPAM pusat pemindahan yang dibuka sebelum mengarahkan penduduk.", "引导居民前，请向民防部队（JPAM）确认哪些疏散中心已开放。"],
       ["Clear critical drains: Penrissen, Batu Kawa, Sungai Maong junctions.", "Bersihkan parit kritikal: simpang Penrissen, Batu Kawa, Sungai Maong.", "清理重点排水沟：Penrissen、Batu Kawa、Sungai Maong 路口。"],
       ["Brief the councillors of flood-prone wards.", "Taklimatkan ahli majlis wad yang mudah banjir.", "向易淹选区的议员通报情况。"],

@@ -206,7 +206,7 @@ test("rule 1: the KPI card is micro type, so the band cannot regrow to 118px", (
   // The card measured 117px because .metric-label and .metric-context were
   // never in the micro list, so both rendered at 14px body and the context
   // wrapped to two lines. The band was 118px of the map's screen.
-  const microList = css.slice(css.indexOf(".dashboard-shell .verdict-verb,"), css.indexOf("font-size: var(--t-micro) !important"));
+  const microList = css.slice(css.indexOf(".dashboard-shell .metric-value,"), css.indexOf("font-size: var(--t-micro) !important"));
   for (const el of [".metric-label", ".metric-context"]) {
     assert.ok(microList.includes(el),
       `${el} must be named in the micro size list, or the KPI band regrows`);

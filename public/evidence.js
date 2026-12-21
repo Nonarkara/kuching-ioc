@@ -58,7 +58,9 @@ export function nrebObservationTime(value) {
 
 // Compact display only; preserve the unmodified source string in the tooltip.
 export function compactNrebObservation(value, lang = 'en') {
-  const time = nrebObservationTime(value);
+  const time = nrebObservationTime(value)
+    // Open-Meteo stamps Malaysia time without a zone: 2026-12-21T16:00.
+    ?? (/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(value || '') ? Date.parse(value + '+08:00') : null);
   if (time === null) return value || '';
   return new Intl.DateTimeFormat({ en: 'en-GB', ms: 'ms-MY', zh: 'zh-CN' }[lang] || 'en-GB', {
     timeZone: 'Asia/Kuching', day: 'numeric', month: 'short', year: 'numeric',

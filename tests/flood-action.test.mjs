@@ -120,14 +120,21 @@ test("gauge rainfall is parsed, and a missing forecast stays missing", () => {
 // Run the real headline code: ageing data may add a chip, never soften the verb.
 const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
 function headline(fa, { uncertain = false, weatherUnknown = false, haze = null, bulletins = 0, lang = "en" } = {}) {
-  const start = app.indexOf("function renderVerdict(payload) {"), src = app.slice(start, app.indexOf("\n}\n", start) + 2);
+  const src = ["function floodCardVerb(payload) {", "function floodActionVerb(payload) {", "function renderVerdict(payload) {"]
+    .map((head) => { const start = app.indexOf(head); return app.slice(start, app.indexOf("\n}\n", start) + 2); }).join("\n");
   const el = { dataset: {}, innerHTML: "", querySelector: () => null };
   const env = { $: () => el, state: { lang, scope: "padawan" }, dataHealth: () => ({ uncertain, count: 3, total: 4, highest: "normal" }),
     warningHealth: () => ({ uncertain: weatherUnknown, activeCount: bulletins }), healthModule: { recentRiverReadings: () => [] }, hazeState: () => haze, hazeAdvice: () => ({ label: "Unhealthy" }),
     boardText: (en) => en, floodActionText: (fa) => fa, escapeHtml: String, t: String, safeUrl: String, metSummary: () => "", metBulletinUrl: () => "", metBulletinLabel: () => "", riverOutlookText: () => "" };
   new Function(...Object.keys(env), `${src}; return renderVerdict;`)(...Object.values(env))({ floodAction: fa, infobanjir: {} });
+  headline.repeats = el.dataset.repeats;
   return /class="verdict-verb"[^>]*>([^<]*)/.exec(el.innerHTML)[1];
 }
+test("the header steps aside only when the flood tile says the same thing", () => {
+  headline({ band: "prepare", verb: "Get ready" }); assert.equal(headline.repeats, "true");
+  headline({ band: "watch", verb: "Keep watching" }, { uncertain: true }); assert.equal(headline.repeats, "true");
+  headline({ band: "watch", verb: "Keep watching" }, { haze: { tier: "official", api: 180, station: "Kuching", source: "NREB", band: { level: 3 } } }); assert.equal(headline.repeats, "false");
+});
 test("Act now and Get ready survive ageing gauges and an unverified bulletin", () => {
   for (const [band, verb] of [["act", "Act now"], ["prepare", "Get ready"]])
     for (const state of [{}, { uncertain: true }, { weatherUnknown: true }, { uncertain: true, weatherUnknown: true }]) assert.equal(headline({ band, verb }, state), verb);

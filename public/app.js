@@ -3269,6 +3269,23 @@ function renderGroundPulse(groundPulse) {
 }
 
 // ── Flood Risk Matrix (IOC 2.1) ────────────────────────────────────────────
+// One verb for the flood card, so the header can tell when it would only repeat it.
+function floodCardVerb(payload) {
+  const band = payload?.floodAction?.band;
+  return dataHealth(payload, state.scope).uncertain && !["act", "prepare"].includes(band)
+    ? boardText("Verify river readings", "Sahkan bacaan sungai", "核实河流水位")
+    : floodActionVerb(payload) || "Check river conditions";
+}
+
+// iHYDRO writes 21-12-2026 16:00. People read "21 Dec, 16:00".
+function observedText(value) {
+  const m = /^(\d\d)-(\d\d)-(\d{4}) (\d\d):(\d\d)$/.exec(value || "");
+  if (!m) return value || "";
+  const day = new Date(Date.UTC(+m[3], m[2] - 1, +m[1]));
+  const label = new Intl.DateTimeFormat({ ms: "ms-MY", zh: "zh-CN" }[state.lang] || "en-GB", { timeZone: "UTC", day: "numeric", month: "short" }).format(day);
+  return `${label}, ${m[4]}:${m[5]}`;
+}
+
 function floodActionVerb(payload) {
   const fa = payload?.floodAction;
   if (!fa) return null;
@@ -3295,8 +3312,8 @@ function renderFloodAction(payload) {
   el.dataset.band = fa.band || "normal";
   const health = dataHealth(payload, state.scope);
   const coverageWarning = state.lang === "ms" ? "Sahkan keadaan sungai — data tidak lengkap atau lama." : state.lang === "zh" ? "请核实河流情况：数据不完整或已过时。" : "Verify river conditions — data incomplete or outdated.";
-  const verb = health.uncertain && !["act", "prepare"].includes(fa.band) ? coverageWarning : floodActionVerb(payload) || "Check river conditions";
-  const checklist = (fa.checklist || []).map((item) => `<li>${escapeHtml(item)}</li>`).join("");
+  const verb = floodCardVerb(payload);
+  const checklist = (fa.checklist || []).map((item, i) => `<li${i ? "" : ' data-rank="3"'}>${escapeHtml(item)}</li>`).join("");
   const reality = fa.realityCheck || {};
   const headlines = (reality.headlines || []).slice(0, 2).map((h) =>
     h.url
@@ -3312,13 +3329,14 @@ function renderFloodAction(payload) {
     `<a class="fa-shelter" href="${safeUrl(s.maps || "#")}" target="_blank" rel="noopener"><span><strong>${escapeHtml(s.name)}</strong><br>${escapeHtml(s.area)} · ${escapeHtml(s.status)}</span><span>MAP</span></a>`,
   ).join("");
   const stations = payload?.infobanjir?.stations || [];
-  const pathStation = (fa.worstStation && stations.find((station) => station.id === fa.worstStation.id))
+  // The gauge shown under the reason is the one the reason names.
+  const pathStation = stations.find((station) => station.name && String(fa.reason || "").includes(station.name))
+    || (fa.worstStation && stations.find((station) => station.id === fa.worstStation.id))
     || stations.find((station) => station.focus === "padawan")
     || null;
   const bandWord = { normal: t("gaugeNormal"), alert: t("gaugeAlert"), warning: t("gaugeWarning"), danger: t("gaugeDanger") }[pathStation?.band];
   const level = pathStation?.waterLevelM != null
-    // Non-breaking hyphens: the date must not split across lines.
-    ? [`${pathStation.waterLevelM} m`, bandWord, String(pathStation.observedAt || "").replaceAll("-", "\u2011")].filter(Boolean).join(" · ")
+    ? [`${pathStation.waterLevelM} m`, bandWord, observedText(pathStation.observedAt)].filter(Boolean).join(" · ")
     : boardText("No recent reading", "Tiada bacaan terkini", "暂无近期读数");
   const reason = fa.reasonCode === "model-worst-case" ? riverOutlookText(payload.floodForecast) : fa.reason;
   // Everything else that could change the picture; the reason line already has the first.
@@ -3332,8 +3350,9 @@ function renderFloodAction(payload) {
 
   el.innerHTML = `
     <div class="fa-kicker">${t("floodAction")}</div>
-    <div class="fa-verb">${escapeHtml(verb)}</div>
-    <div class="fa-reason">${escapeHtml([reason && reason !== verb ? reason : "", health.uncertain && verb !== coverageWarning ? coverageWarning : ""].filter(Boolean).join(". ").replace("..", "."))}</div>
+    <div class="fa-verb" data-rank="1">${escapeHtml(verb)}</div>
+    <div class="fa-reason" data-rank="2">${escapeHtml(reason && reason !== verb ? reason : coverageWarning)}</div>
+    ${health.uncertain && reason && reason !== verb ? `<div class="fa-caution">${escapeHtml(coverageWarning)}</div>` : ""}
     <ul class="fa-checklist">${checklist}</ul>
     <div class="fa-story" aria-label="${escapeHtml(boardText("River situation", "Keadaan sungai", "河流情况"))}">
       <div class="fa-story-row"><span>${escapeHtml(boardText("River now", "Sungai kini", "当前水位"))}</span><strong>${escapeHtml(pathStation?.name || "—")}</strong><p>${escapeHtml(level)}</p></div>
@@ -3370,7 +3389,8 @@ function renderHydroGauges(payload) {
   const stations = (ib?.stations || [])
     .filter((s) => s.focus === "padawan" || ["alert", "warning", "danger"].includes(s.band))
     // Highest first, so a cut-off can only ever drop a calm gauge.
-    .sort((a, b) => (BAND_TONE_ORDER[a.band] ?? 9) - (BAND_TONE_ORDER[b.band] ?? 9))
+    // Among equals, the wettest today comes first.
+    .sort((a, b) => (BAND_TONE_ORDER[a.band] ?? 9) - (BAND_TONE_ORDER[b.band] ?? 9) || (b.rainfallTodayMm || 0) - (a.rainfallTodayMm || 0))
     .slice(0, 12);
   if (!stations.length) {
     el.innerHTML = `<div class="hg-head"><span class="hg-title">${t("hydroGauges")}</span></div><div class="hg-empty">No live river gauges in this cycle.</div>`;
@@ -3388,7 +3408,7 @@ function renderHydroGauges(payload) {
     const age = observation.ageMinutes === null ? t("observationUnknown")
       : observation.status === "future" ? t("observationFuture")
       : agoText(observation.ageMinutes);
-    const timeLabel = (s.observedAt || t("observationUnknown")) + " · " + age;
+    const timeLabel = (observedText(s.observedAt) || t("observationUnknown")) + " · " + age;
     const thr = s.thresholds?.alert != null ? boardText(`Alert from ${s.thresholds.alert} m`, `Waspada dari ${s.thresholds.alert} m`, `${s.thresholds.alert} 米起警戒`) : (s.council || "");
     const level = s.waterLevelM != null ? `${s.waterLevelM} m` : "—";
     const brief = s.humanBrief
@@ -3409,7 +3429,7 @@ function renderHydroGauges(payload) {
   const look = stations.filter((s) => !calm.includes(s));
   const times = [...new Set(calm.map((s) => s.observedAt))];
   const calmLine = boardText(`${calm.length} gauges Normal`, `${calm.length} tolok Normal`, `${calm.length} 个监测站正常`)
-    + (times.length === 1 ? ` · ${times[0]}` : "");
+    + (times.length === 1 ? ` · ${observedText(times[0])}` : "");
   const wasOpen = el.querySelector(".hg-calm")?.open;
   el.innerHTML = `
     <div class="hg-head">
@@ -4666,13 +4686,15 @@ function renderVerdict(payload) {
       ? `${folded.length} 项`
       : `${folded.length} checks`;
   const wasOpen = el.dataset.sheetOpen === "true";
+  el.dataset.repeats = String(verb === floodCardVerb(payload));
+  el.dataset.flood = fa.band || "";
   el.innerHTML = `
     <div class="verdict-head">
-      <span class="verdict-verb" title="${escapeHtml(verb || payload.summary?.posture || "")}">${escapeHtml(verb || payload.summary?.posture || "—")}</span>
+      <span class="verdict-verb" data-rank="1" title="${escapeHtml(verb || payload.summary?.posture || "")}">${escapeHtml(verb || payload.summary?.posture || "—")}</span>
       ${metLinkHtml}
       <button type="button" class="verdict-sheet-toggle" data-tone="${foldedTone}"${folded.length ? "" : " hidden"} aria-expanded="${wasOpen ? "true" : "false"}" aria-controls="verdictChips">${escapeHtml(sheetLabel)} <span class="verdict-sheet-caret" aria-hidden="true">${wasOpen ? "▴" : "▾"}</span></button>
     </div>
-    ${floodAct || floodPrep ? `<span class="verdict-reason">${escapeHtml(fa.reason || "")}</span>` : ""}
+    ${floodAct || floodPrep ? `<span class="verdict-reason" data-rank="2">${escapeHtml(fa.reason || "")}</span>` : ""}
     <div id="verdictChips" class="verdict-chips">${chips.join("")}</div>`;
   el.querySelector(".haze-evidence-open")?.addEventListener("click", () => {
     const layer = URBAN_LAYERS.find(entry => entry.id === "haze_now");

@@ -22,6 +22,7 @@ Everything here was chosen on purpose. Agents and reviewers read this before any
 
 ## Layout
 
+- **Bento: space follows rank (owner, 21 Dec 2026).** The board answers three questions in order: do I act, why, what first. On a wide screen the flood tile holds that answer at display size, once; the header keeps its headline only when it says something different. Every other number is body size. Rain and warnings get the widest metric tiles, aircraft the narrowest. The gauge under the reason is the gauge the reason names. Marked with `data-rank` and measured by `scripts/spatial/measure-frozen.sh`. Law: `COMMUNICATION-HIERARCHY.md`.
 - Column grid around the map. Enter through the map, read the nearby condition and time, then reach the evidence or official bulletin.
 - Longer readings belong in named disclosures. Keep controls and the data they change on the same edge.
 

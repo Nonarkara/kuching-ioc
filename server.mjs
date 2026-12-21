@@ -2941,7 +2941,7 @@ function buildMetricCards(weather, air, airport, jurisdictions, news, padawanZon
       context: `NREB official · ${nrebApi.kuching.band}${nrebApi.takenAt ? ` · ${nrebApi.takenAt}` : ""}`,
     }] : []),
     { id: "rain6h", label: "Rain next 6h", value: rain6h, unit: "mm", tone: rain6h >= 6 ? "warn" : "neutral", context: weather.daily.rainTotalMm != null ? `${weather.daily.rainTotalMm} mm expected today` : "No forecast received" },
-    { id: "airport", label: "KCH tracked", value: airport.movements.totalTracked, unit: "ac", tone: "neutral", context: airport.status === "live" ? `${airport.movements.arrivals} arrivals / ${airport.movements.departures} departures` : "Aircraft feed unavailable" },
+    { id: "airport", label: "Flights", value: airport.movements.totalTracked, unit: "", tone: "neutral", context: airport.status === "live" ? `${airport.movements.arrivals} arrivals / ${airport.movements.departures} departures` : "Aircraft feed unavailable" },
     { id: "fires", label: "Fires, Sarawak 24h", value: regionalFires?.status === "live" ? regionalFires.sarawak : null, unit: "", tone: "neutral", context: regionalFires?.status === "live" ? `Kalimantan ${regionalFires.kalimantan} · satellite detections` : "Satellite feed unavailable" },
     { id: "pm25", label: "PM2.5", value: air.current.pm25, unit: "µg/m³", tone: air.current.pm25 > 25 ? "warn" : "neutral", context: air.current.no2 != null ? `NO₂ ${air.current.no2} µg/m³` : "No reading received" },
     { id: "wards", label: "MPP wards", value: padawanZoning.wardCount, unit: "", tone: padawanZoning.status === "live" ? "focus" : "neutral", context: padawanZoning.status === "live" ? "official zoning map" : "reference fallback" },

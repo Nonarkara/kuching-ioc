@@ -270,3 +270,9 @@ Per §13: the same mistake never happens twice.
 - **What went wrong:** Orphaned declarations after the dark theme block swallowed `* { box-sizing: border-box }`. A regex test for `--font-display` passed by matching the broken text.
 - **Correct behaviour:** Check computed style in a browser. `tests/typography.test.mjs` now checks brace balance.
 - **How to recognise:** `getComputedStyle(el).boxSizing` says `content-box`.
+
+## 2026-12-21 · The loudest number was not the answer (the boarding-pass fault)
+
+- **What went wrong:** Every metric and gauge level was set at headline size, so "0 aircraft" outranked "Get ready". The reason named Batu Kitang while "River now" showed 8th Mile.
+- **Correct behaviour:** Rank first, then size. Put the fact beside the reason it supports. The gate fails when unranked text is as loud as a ranked answer.
+- **How to recognise:** Cover all but the three largest things on the screen. If a stranger cannot say what to do, the hierarchy is wrong.

@@ -380,6 +380,20 @@ function measureDoc(d, route, w, cb) {
     for (var item of rec.board.metricEvidence) {
       if (item.overlap > 0) rec.findings.push({ kind: 'overlap', sel: 'metric-evidence:' + item.id, metric: item.overlap, detail: 'Evidence control covers visible freshness glyphs' });
     }
+    // The boarding-pass law: on the first screen the largest text is a rank 1,
+    // and nothing unranked is louder than the quietest ranked answer.
+    var ranked = [], loud = [];
+    for (var el of d.querySelectorAll('.dashboard-shell *')) {
+      if (el.closest('.leaflet-container') || !el.checkVisibility() || ![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
+      var box = el.getBoundingClientRect();
+      if (!box.width || box.top >= (w < 1041 ? 844 : 900) || box.bottom <= 0) continue;
+      var hit = el.closest('[data-rank]');
+      (hit ? ranked : loud).push({ rank: hit && +hit.dataset.rank, size: parseFloat(wv.getComputedStyle(el).fontSize), text: el.textContent.trim().slice(0, 30) });
+    }
+    var top = Math.max(0, ...ranked.filter(r => r.rank === 1).map(r => r.size));
+    var floor = Math.min(...ranked.map(r => r.size));
+    for (var x of ranked.filter(r => r.rank > 1 && r.size >= top).concat(loud.filter(l => l.size > floor || l.size >= top)))
+      rec.findings.push({ kind: 'overlap', sel: 'hierarchy:' + x.text, metric: x.size, detail: 'As loud as the answer (' + x.size + 'px against ' + top + '/' + floor + 'px)' });
     if (rec.board.state !== 'ready' || rec.board.metrics < 4 || rec.board.brief < 1 || rec.board.funnel !== 5 || !rec.board.map) {
       return cb({ route: route, w: w, error: 'critical board content missing ' + JSON.stringify({ state: rec.board.state, metrics: rec.board.metrics, brief: rec.board.brief, funnel: rec.board.funnel, map: rec.board.map }), board: rec.board });
     }

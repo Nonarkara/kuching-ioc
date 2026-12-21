@@ -258,3 +258,15 @@ Per §13: the same mistake never happens twice.
 - **What went wrong:** the bare key "maong" matched both Maong gauges, and the later match overwrote the first. Kuala Maong, the urban canary, showed Maong Tengah's level and a Danger mark of 4.40 m instead of 2.80 m.
 - **Correct behaviour:** match whole words, longest key first, one record per published gauge (`hydro.mjs`), and replay a saved agency page in a test.
 - **How to recognise:** two rows with identical thresholds; a neighbour that always reads "no data"; our marks differ from the agency's own page.
+
+## 2026-12-21 · A flag that hides invented data still ships it
+
+- **What went wrong:** `MPP_WARD_PROJECTS` (invented projects and budgets beside real contractor names), `WARD_TENSION` and `CCTV_FEEDS` were switched off with an `ILLUSTRATIVE` flag, but `public/data.js` still sent them to every visitor.
+- **Correct behaviour:** Delete invented data. `tests/no-invented-readings.test.mjs` fails if it returns.
+- **How to recognise:** Any `*_ILLUSTRATIVE` flag in a file under `public/`.
+
+## 2026-12-21 · A stray brace switched off the global box model
+
+- **What went wrong:** Orphaned declarations after the dark theme block swallowed `* { box-sizing: border-box }`. A regex test for `--font-display` passed by matching the broken text.
+- **Correct behaviour:** Check computed style in a browser. `tests/typography.test.mjs` now checks brace balance.
+- **How to recognise:** `getComputedStyle(el).boxSizing` says `content-box`.

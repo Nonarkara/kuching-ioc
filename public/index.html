@@ -4,25 +4,25 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="spatial-ready" content="data-board-ready" />
-    <link rel="icon" type="image/png" href="./assets/brand/app-icon-192.png?v=b1f008a07961-095627" />
-    <link rel="apple-touch-icon" href="./assets/brand/apple-touch-icon.png?v=b1f008a07961-095627" />
+    <link rel="icon" type="image/png" href="./assets/brand/app-icon-192.png?v=06ad21346f83-100608" />
+    <link rel="apple-touch-icon" href="./assets/brand/apple-touch-icon.png?v=06ad21346f83-100608" />
     <link rel="manifest" href="./manifest.json" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Kuching IOC" />
-    <link rel="mask-icon" href="./favicon.svg?v=b1f008a07961-095627" color="#1f4e79" />
+    <link rel="mask-icon" href="./favicon.svg?v=06ad21346f83-100608" color="#1f4e79" />
     <meta name="theme-color" content="#f6f5f2" />
     <title>Greater Kuching IOC</title>
     <meta name="description" content="Greater Kuching Intelligent Operation Center — a municipal command surface for Secretary Daniel Goh, MPP." />
     <!-- Typography per 25 Sep 2026 decision: Helvetica + Georgia system stacks.
          No Google Fonts request — no third-party font leak, tokens in styles.css. -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="" />
-    <link rel="stylesheet" href="./styles.css?v=b1f008a07961-095627" />
-    <link rel="stylesheet" href="./brand.css?v=b1f008a07961-095627" />
-    <link rel="stylesheet" href="./reading.css?v=b1f008a07961-095627" />
-    <link rel="stylesheet" href="./research-tools.css?v=b1f008a07961-095627" />
+    <link rel="stylesheet" href="./styles.css?v=06ad21346f83-100608" />
+    <link rel="stylesheet" href="./brand.css?v=06ad21346f83-100608" />
+    <link rel="stylesheet" href="./reading.css?v=06ad21346f83-100608" />
+    <link rel="stylesheet" href="./research-tools.css?v=06ad21346f83-100608" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin=""></script>
-    <script>window.__IOC_BOOT__ = {"version":"0.2.0","assetVersion":"b1f008a07961-095627","builtAt":"2026-12-13T09:57:49.300Z","deploymentMode":"pages-static","boardLabel":"SNAPSHOT BOARD","pagesUrl":"https://kuching.nonarkara.org/","liveUrl":"https://kuching.nonarkara.org/"};</script>
+    <script>window.__IOC_BOOT__ = {"version":"0.2.0","assetVersion":"06ad21346f83-100608","builtAt":"2026-12-21T08:08:33.643Z","deploymentMode":"pages-static","boardLabel":"SNAPSHOT BOARD","pagesUrl":"https://kuching.nonarkara.org/","liveUrl":"https://kuching.nonarkara.org/"};</script>
   </head>
   <body>
     <div class="dashboard-shell">
@@ -36,6 +36,7 @@
           <h1 id="titleText" title="Greater Kuching Intelligent Operation Center">Greater Kuching IOC</h1>
           <p id="subtitleText" class="summary-lead">In collaboration with depa, PMUA, Axiom, ReTL, Thailand Smart City Office & ASCN</p>
         </div>
+        <button type="button" id="gaugeRailToggle" class="gauge-rail-toggle" aria-controls="gaugeRail" aria-expanded="false" data-i18n="riverGauges">River gauges</button>
         <button type="button" id="briefRailToggle" class="brief-rail-toggle" aria-controls="briefRail" aria-expanded="false" data-i18n="briefRail">Brief &amp; news</button>
         <details id="viewTools" class="view-tools">
           <summary id="viewToolsLabel">Tools</summary>
@@ -53,7 +54,7 @@
             </div>
             <div class="dim-toggle segmented-control" role="group" aria-label="Map dimension">
               <button class="dim-btn active" data-dim="2d" title="2D Leaflet view.">2D</button>
-              <button class="dim-btn" data-dim="3d" title="3D view — terrain, river, and station pins.">3D</button>
+              <button class="dim-btn" data-dim="3d" title="3D city view · buildings, river and station pins.">3D</button>
             </div>
             <button id="textScaleToggle" class="ctrl-btn" aria-pressed="false" title="Increase reading size for this board">TEXT +</button>
             <button id="themeToggle" class="ctrl-btn">LIGHT</button>
@@ -174,6 +175,12 @@
               </button>
             </div>
           </div>
+          <div id="terrainControls" hidden>
+            <button type="button" aria-pressed="false">Surface contours · Batu Kitang</button>
+            <button type="button" data-contour-focus hidden>See pilot area</button>
+            <p role="status"></p>
+            <div data-contour-method hidden><p></p><a href="./data/contours/batu-kitang-v1.json" target="_blank" rel="noopener noreferrer">Elevation source and coverage</a></div>
+          </div>
           <div id="wardCategoryBar" class="ward-category-bar" role="toolbar" aria-label="Filter Padawan Wards by Category"></div>
           <div class="building-tools">
             <details id="regionalEvidence">
@@ -220,6 +227,7 @@
           <footer class="map-footer">
             <a id="regionalAttribution" class="regional-attribution" href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noopener" hidden>© OpenStreetMap contributors · Overture Maps Foundation</a>
             <div id="mapLegend" class="map-legend"></div>
+            <div id="contourLegend" hidden><span></span><button type="button">Hide contours</button></div>
             <div id="jurisdictionCards" class="jurisdiction-cards"></div>
             <div id="watchpointList" class="watchpoint-list"></div>
           </footer>
@@ -360,7 +368,7 @@
           </section>
         </div>
 
-        <aside class="panel side-panel situation-rail">
+        <aside id="gaugeRail" class="panel side-panel situation-rail">
           <div class="panel-inner">
             <div id="floodActionCard" class="flood-action-card" data-band="normal"></div>
             <div id="hydroGaugePanel" class="hydro-gauge-panel"></div>
@@ -478,8 +486,8 @@
         </footer>
       </div>
     </div>
-    <script src="./app.js?v=b1f008a07961-095627" type="module"></script>
-    <script src="./web-app.js?v=b1f008a07961-095627" type="module"></script>
+    <script src="./app.js?v=06ad21346f83-100608" type="module"></script>
+    <script src="./web-app.js?v=06ad21346f83-100608" type="module"></script>
 
     <!-- Visitor beacon: off unless VISITOR_BEACON_URL is set at build time.
          When set, ipwho.is sees the visitor IP and the operator's sheet gets

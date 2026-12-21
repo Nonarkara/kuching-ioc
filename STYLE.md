@@ -52,3 +52,4 @@ Everything here was chosen on purpose. Agents and reviewers read this before any
 - rule heavy-image in public/data/alphaearth/**: scientific AlphaEarth satellite rasters
 - rule heavy-image in docs/hero-banner.png: README editorial illustration
 - rule z-index-guess in scripts/spatial/spatial-falsify.mjs: synthetic fault injector used only in spatial self-tests
+- rule hype-copy in server.mjs: "seamless_v4" is the published name of the GloFAS river model, not a claim

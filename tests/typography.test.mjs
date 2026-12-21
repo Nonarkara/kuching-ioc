@@ -17,7 +17,20 @@ test('operational controls and primary summaries keep a readable minimum scale',
   // ~30px for the title row and the controls sit at a thumb-friendly 22-28px.
   // The PHONE block (≤720px) still grows to 44-48px so a phone tap lands.
   assert.match(readingScale, /html,\s*body\s*\{\s*font-size:\s*16px/);
-  assert.match(readingScale, /\.ctrl-btn,[\s\S]*?min-height:\s*22px;\s*font-size:\s*10px/);
-  assert.match(readingScale, /\.brief-item[^}]*font-size:\s*14px/);
-  assert.match(readingScale, /@media \(max-width: 720px\)[\s\S]*?\.ctrl-btn,[\s\S]*?min-height:\s*48px;\s*font-size:\s*15px/);
+  assert.match(readingScale, /\.ctrl-btn,[\s\S]*?min-height:\s*22px;\s*font-size:\s*var\(--t-micro\)/);
+  assert.match(readingScale, /\.brief-item[^}]*font-size:\s*var\(--t-body\)/);
+  assert.match(readingScale, /@media \(max-width: 720px\)[\s\S]*?\.ctrl-btn,[\s\S]*?min-height:\s*48px;\s*font-size:\s*var\(--t-body\)/);
+});
+
+test('one type scale: pixel sizes live in the tokens, and the global box model parses', async () => {
+  const read = (f) => readFile(new URL(`../public/${f}`, import.meta.url), 'utf8');
+  const [styles, reading] = [await read('styles.css'), await read('reading.css')];
+  for (const css of [styles, reading]) {
+    const loose = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, sel, body]) => !/html,\s*body\s*$/.test(sel) && /font-size:\s*[\d.]+px/.test(body));
+    assert.deepEqual(loose.map((m) => m[1].trim()), [], 'use --t-micro, --t-body or --t-display');
+    // A stray "}" once swallowed "* { box-sizing: border-box }" for weeks.
+    let depth = 0;
+    for (const c of css.replace(/\/\*[\s\S]*?\*\//g, '')) { depth += c === '{' ? 1 : c === '}' ? -1 : 0; assert.ok(depth >= 0, 'unbalanced }'); }
+    assert.equal(depth, 0);
+  }
 });

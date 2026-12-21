@@ -8,8 +8,9 @@
     "dev": "node server.mjs",
     "start": "node server.mjs",
     "archive:sheets": "node scripts/sheets-archive.mjs",
+    "test": "node --test tests/*.test.mjs",
     "check:slop": "node .non-slop/bin/non-slop.mjs scan . --baseline non-slop-baseline.json --fail-on=P1",
-    "check": "npm run check:slop"
+    "check": "npm run check:slop && npm test"
   },
   "engines": {
     "node": ">=20"

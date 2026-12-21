@@ -12,7 +12,7 @@ GitHub: Nonarkara/kuching-ioc
 ## Stack
 Node.js 20+ (server.mjs — used locally + in CI `build.mjs` to bake JSON)
 Pure HTML/CSS/JS frontend — no framework, no bundler
-Leaflet 1.9.4 (map), JetBrains Mono + Manrope (Google Fonts)
+Leaflet 1.9.4 (map), Helvetica stack from the system (no web fonts)
 No frontend bundler — `build.mjs` boots an ephemeral server and writes `public/api/*.json`
 
 ## Dev (live API mode — local only)
@@ -49,14 +49,14 @@ npm run archive:sheets   # node scripts/sheets-archive.mjs
 3. `buildFallbackDashboard()` → data.js constants (last resort)
 
 ## Key Files
-| File | Size | Purpose |
-|------|------|---------|
-| server.mjs | 134KB | HTTP server — all 15+ API integrations |
-| public/index.html | — | Dashboard shell (2-col layout, map-dominant) |
-| app.js | ~1400 lines | 3-tier loader, UI rendering, layer toggles |
-| data.js | — | Constants, fallbacks, i18n (EN/BM/ZH) |
-| styles.css | ~1000 lines | Dark/light HUD theme |
-| build.mjs | — | Static build orchestrator |
+| File | Purpose |
+|------|---------|
+| server.mjs | HTTP server and every upstream loader |
+| flood-action.mjs, hydro.mjs, relief-centres.mjs | Pure rules: flood headline, gauge parsing, relief centres |
+| public/index.template.html | Page shell. `index.html` is generated from it |
+| public/app.js, public/data.js | 3-tier loader and renderers; constants and EN/BM/ZH text |
+| public/styles.css, public/reading.css | Base styles; type tokens and final layout |
+| build.mjs, site-build.mjs | Static build |
 
 ## Map Config
 Leaflet 1.9.4, center [1.53, 110.35], default zoom 12
@@ -122,10 +122,23 @@ The board now predicts and detects change, not just reports the present.
 - `measurement.js` supplies a module-local frozen clock; critical DOM structures, not text length or finally completion, control readiness. Linux CI enforces `check-portable.mjs`; font-dependent geometry remains advisory pending a reviewed Linux baseline.
 - Verification and remaining limits: `tasks/COMMUNICATION-EVIDENCE-PLAN.md`. Maps, Helvetica, source content and previous-agent attribution remain intact.
 
-## Refresh cadence (1 Dec 2026)
-GitHub's cron (`13 */4 * * *`) actually fires ~twice a day (9–15 h gaps). The M5 runs
-`scripts/refresh-pages.sh` every 2 h via launchd `com.kuching.refresh`
-(`~/Library/LaunchAgents/com.kuching.refresh.plist`, log `~/Library/Logs/kuching-refresh.log`).
-It triggers the Pages workflow only when the live `/health.json` bake is >100 min old and no
-run is in flight. Uses the local `gh` login; no secret stored. Only runs while the Mac is awake.
-Stop: `launchctl bootout gui/$(id -u)/com.kuching.refresh`.
+## Refresh cadence
+GitHub's cron (`13 */4 * * *`) fires about twice a day, with 9-15 h gaps. A launchd timer,
+`com.kuching.refresh`, runs `scripts/refresh-pages.sh` every 2 h and starts the Pages workflow when the
+live `/health.json` bake is over 100 min old and no run is in flight. It uses the Mac's `gh` login and
+stores no secret. Log: `~/Library/Logs/kuching-refresh.log`.
+
+## Moving to the Mac Studio (21 Dec 2026)
+The public site is on Cloudflare Pages and does not depend on either Mac. What moves is the clone and the timer.
+Studio clone: `/Volumes/Data/Projects/Padawan Municipality Kuching Dashboard`. Run there, in order:
+```bash
+git checkout -- tests/flood-action.test.mjs tests/morning-trust.test.mjs   # both edits are already in main (38101b3)
+git pull --ff-only
+npm run check                                   # slop scan + all tests; there are no packages to install
+gh auth login                                   # the Studio's GitHub login had expired
+bash scripts/install-refresh-timer.sh           # start the 2-hourly refresh here
+```
+Then stop the MacBook's copy: `launchctl bootout gui/$(id -u)/com.kuching.refresh`.
+Live server, only if wanted: `PORT=3010 node server.mjs` (3000-3002 and 8787 are common on that machine). It binds to 127.0.0.1;
+set `HOST` on purpose to expose it. All keys are optional (see Deploy in CLAUDE.md).
+Not in git, so copy by hand if needed: `_private/` and the Python venvs under `scripts/forecast` and `scripts/alphaearth`.

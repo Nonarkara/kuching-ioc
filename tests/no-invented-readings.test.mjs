@@ -29,3 +29,14 @@ test("MPP's stored zones are complete, dated, and carry no personal phone number
   assert.deepEqual([...new Set((JSON.stringify([c, s]).match(/0\d{1,2}[-\s]?\d{6,8}/g) || []))], ["082-615566"]);
   assert.equal(s.tenders.status, "unavailable", "tenders expire");
 });
+test("nothing invented ships to the browser, even switched off", () => {
+  const shipped = read("public/data.js") + read("public/app.js");
+  for (const gone of ["WARD_PROJECTS", "WARD_TENSION", "CCTV_FEEDS", "ILLUSTRATIVE", "contractor: \""]) assert.ok(!shipped.includes(gone), gone);
+});
+test("an old reading is never counted as read in the last 2 hours", () => {
+  const app = read("public/app.js");
+  assert.ok(app.includes("${health.count - health.outdatedReadings} of ${health.total} gauges read in the last 2 hours"));
+  assert.match(app, /const recent = .*Number\.isFinite\(s\.waterLevelM\) && !observationHealth\(s\)\.uncertain\)\.length/);
+  assert.ok(app.includes('data-short="${recent < stations.length}"')); // short of a full set is amber, not green
+  assert.match(app, /m < 120\) return/); // past two hours an age is told in hours or days
+});

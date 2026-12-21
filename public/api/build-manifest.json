@@ -1,13 +1,13 @@
 {
-  "assetVersion": "b1f008a07961-095627",
-  "builtAt": "2026-12-13T09:57:49.300Z",
-  "buildDurationMs": 81837,
+  "assetVersion": "06ad21346f83-100608",
+  "builtAt": "2026-12-21T08:08:33.643Z",
+  "buildDurationMs": 145958,
   "deploymentMode": "pages-static",
   "boardLabel": "SNAPSHOT BOARD",
   "pagesUrl": "https://kuching.nonarkara.org/",
   "liveUrl": "https://kuching.nonarkara.org/",
-  "dashboardSizeKb": 398,
-  "snapshotHash": "640bbb731b7d8f095bd098c764c5dc9608c74793747551f7034a2249a753f30f",
+  "dashboardSizeKb": 390,
+  "snapshotHash": "78518da434d65fd13e4471ff0c7b8b223352a01862882815f525ba2571b47d4e",
   "layers": [
     {
       "id": "drainage",
@@ -23,30 +23,30 @@
       "id": "transit",
       "status": "fulfilled",
       "delivery": "current-bake",
-      "features": 2351,
-      "digest": "7a13683601c63a58c8c039491c632b69c1e6547b4f25c44f36d18dd02ac76065",
-      "sha256": "d8f4c332c9f806cbda71ddb0f2418c845ae9830a277a49ce84c6ffe9ffd899a8",
-      "fetchedAt": "2026-12-13T09:57:48.901Z",
+      "features": 2354,
+      "digest": "1c3cb5ee1e5382de5e58529dde1c3865a9bb10616011ee205b377201d9a97754",
+      "sha256": "4934bb1721026d6a75382c036b99714b012a0ec7effc3c14d532ef7b4f43ad91",
+      "fetchedAt": "2026-12-21T08:07:55.422Z",
       "sourceUpdatedAt": null
     },
     {
       "id": "land_use",
       "status": "fulfilled",
       "delivery": "current-bake",
-      "features": 1097,
-      "digest": "9c3084d5f54bbbb5c277ffaf54ccf91e3ea48d935ff89e44dbbb1cb868831d4c",
-      "sha256": "5137e7ff2c0424613e581c054909ad93d2a97c9b9af7f58888100dc276c367a7",
-      "fetchedAt": "2026-12-13T09:57:49.254Z",
+      "features": 1102,
+      "digest": "0027ccc3ffca4d3cb9332abd8d5cdad2241343d46e2cb323c69f7f15b24fc2df",
+      "sha256": "7dde00e757cc650ff1e1379dc2eec5ec6186545f3504d5c7fb94b46e42d4ada4",
+      "fetchedAt": "2026-12-21T08:08:33.610Z",
       "sourceUpdatedAt": null
     },
     {
       "id": "flood_risk",
       "status": "fulfilled",
       "delivery": "current-bake",
-      "features": 34,
-      "digest": "2a0734381c680304769d16343d0b519c66c6620c565a237ce837b1a046fbfe2c",
-      "sha256": "0ec8b93c598825af4ca604a3aa678f74851bf94d2f83fbd72889e6e97f945bde",
-      "fetchedAt": "2026-12-13T09:57:11.659Z",
+      "features": 35,
+      "digest": "05d29ea1183263bba5b5c7a56e4b3e2d681b7aba0c38bfb8d7a4b89e7a2d6b25",
+      "sha256": "ef202ac21f34dff1823a41db7a7057b7f81854b2af64093a2051bc0e839bc681",
+      "fetchedAt": "2026-12-21T08:07:51.183Z",
       "sourceUpdatedAt": null
     },
     {
@@ -64,8 +64,8 @@
       "status": "fulfilled",
       "delivery": "current-bake",
       "features": 10,
-      "digest": "c6b243f83ecefac574f43baf43aef99008bb0438e9a6feb2a8d7ace6532bcb65",
-      "sha256": "c6b243f83ecefac574f43baf43aef99008bb0438e9a6feb2a8d7ace6532bcb65",
+      "digest": "f8ad285e6d489eb5c4198329931372e30094ef9c375f87bb66fa9c9913d7af4d",
+      "sha256": "f8ad285e6d489eb5c4198329931372e30094ef9c375f87bb66fa9c9913d7af4d",
       "fetchedAt": null,
       "sourceUpdatedAt": null
     }

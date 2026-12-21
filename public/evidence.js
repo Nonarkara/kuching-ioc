@@ -12,7 +12,6 @@ export const EVIDENCE_COPY = {
   noPoint: L('No verified coordinates. Ward membership is directory context only; no locality marker is placed.', 'Tiada koordinat yang disahkan. Keahlian wad ialah konteks direktori sahaja; tiada penanda lokaliti diletakkan.', '没有经核实的坐标。所属辖区仅为目录背景，不放置聚落标记。'),
   regional: L('Wider-area context, not a local measurement', 'Konteks kawasan lebih luas, bukan ukuran setempat', '区域背景，并非本地测量'),
   observation: L('Observation', 'Pemerhatian', '观测'),
-  age: L('minutes old', 'minit lalu', '分钟前'),
   unknown: L('Unknown', 'Tidak diketahui', '未知'),
   recent: L('Within this board’s two-hour review window (not an agency standard)', 'Dalam tetingkap semakan dua jam papan ini (bukan piawaian agensi)', '在本看板的两小时核查窗口内（非机构标准）'),
   review: L('Over two hours old · verify', 'Lebih dua jam · sahkan', '超过两小时 · 请核实'),

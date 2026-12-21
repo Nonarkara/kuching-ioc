@@ -136,7 +136,7 @@ export const URBAN_LAYERS = [
   { id: "drainage", label: "Drainage (OSM)", type: "geojson", url: "/api/layers/drainage", color: "#60a5fa", active: false },
   { id: "transit", label: "Transit Network", type: "geojson", url: "/api/layers/transit", color: "#fbbf24", active: false },
   { id: "flood_zones", label: "Flood history", type: "geojson", url: "/api/layers/flood_zones", color: "#ef4444", active: false },
-  { id: "mpp_wards", label: "MPP Wards (Governance)", type: "geojson", url: "/api/layers/mpp_wards", color: "#a78bfa", active: false },
+  { id: "mpp_wards", label: "MPP Wards (Governance)", type: "geojson", url: "/api/layers/mpp_wards", color: "#9fb3c8", active: false },
   { id: "growth", label: "Growth 2017→24 (AlphaEarth)", type: "image", color: "#f59e0b", active: false },
   { id: "impervious", label: "Impervious Surface 2024 (AlphaEarth)", type: "image", color: "#f59e0b", active: false },
   // Live weather tiles, fetched by the browser (both are keyless and CORS-open).
@@ -146,7 +146,7 @@ export const URBAN_LAYERS = [
   // Regional haze: FIRMS VIIRS detections (24 h) and the browser back-trajectory.
   { id: "haze_now", label: "Haze now (NREB + air flow)", type: "haze", color: "#d4a900", active: false },
   { id: "fires_viirs", label: "Fire detections 24 h (VIIRS)", type: "fires", color: "#ef4444", active: false },
-  { id: "air_path", label: "Air path 48 h", type: "airpath", color: "#7c3aed", active: false },
+  { id: "air_path", label: "Air path 48 h", type: "airpath", color: "#c2557a", active: false },
 ];
 
 // --- MPP Ward Categorization (Operational Clustering for Secretary Goh) ---
@@ -241,7 +241,7 @@ export const MPP_WARD_CATEGORIES = {
       ms: "Kaki bukit Borneo, perkampungan eko-pelancongan, warisan budaya & perhutanan tani",
       zh: "婆罗洲高原丘陵、生态旅游村落、文化遗产与农林地带",
     },
-    color: "#8b5cf6",
+    color: "#a68a5b",
     wardCodes: ["A", "D"],
   },
 };
@@ -259,73 +259,6 @@ export const WARD_TO_CATEGORY = {
   D: "rural_foothills",
 };
 
-
-// ILLUSTRATIVE — NOT A COUNCIL RECORD. Audit 29 Sep 2026: none of these
-// entries traces to a published MPP tender, and several wards/places are
-// outside MPP (Tebedu → Serian, Siniawan → Bau). Real contractor names appear
-// against invented projects, so the ward brief does NOT render these rows
-// (see MPP_WARD_PROJECTS_ILLUSTRATIVE in app.js renderWardProjectsHTML).
-// Replace with MPP's published tender list before showing any project ledger.
-export const MPP_WARD_PROJECTS_ILLUSTRATIVE = true;
-// Original header (kept for history): "Per-ward operational projects —
-// hand-encoded from public Padawan council tender notices, GCAP plan items,
-// and Sarawak DID Sungai Maong / Sg. Batu Kawa mitigation programmes." Each entry has a category, RM cost, lead
-// contractor (where public), status, completion %, and a one-line note. The
-// status values map to glow tones used in the ward-brief renderer.
-//
-// Categories: drainage · road · pond · slope · streetlight · landscape ·
-//             public-toilet · refuse · field-ops
-//
-// To add or correct: append/edit per ward; the renderer is purely composition.
-export const MPP_WARD_PROJECTS = {
-  A: [ // Upper Padawan — Mambong, Bunan Gega, Pangkalan Empat
-  ],
-  B: [ // Padawan town core, Jln Puncak Borneo
-  ],
-  D: [ // Siburan, Tarat
-  ],
-  FG: [ // Tebedu, Tepoi, Daha (border area)
-  ],
-  H: [ // Stutong, Kota Padawan, Sungai Maong corridor
-  ],
-  I: [ // Batu Kawa, Matang Jaya
-  ],
-  JL: [ // Siniawan, Singai (Bau-adjacent ward)
-  ],
-  K: [ // Kuap, Beratok
-  ],
-  M: [ // Bengoh, Krokong (upper catchment)
-  ],
-  NPQ: [ // Lower Padawan / Sungai Moyan transition
-  ],
-};
-
-// ILLUSTRATIVE / hand-curated. These are plausible municipal-ward pressure points
-// used to seed the ward-brief "Tension Index" row, not real public-sentiment
-// telemetry. Rendered with an explicit ILLUSTRATIVE badge in renderWardBrief()
-// so the operator never mistakes the value for a measured signal. Replace with
-// a real feed (e.g. 311 calls + Google Trends locality) when one is wired in.
-export const WARD_TENSION_ILLUSTRATIVE = true;
-
-export const WARD_TENSION = {
-  A: { score: 42, topIssue: "Streetlight outages", trend: "stable", tone: "neutral" },
-  B: { score: 65, topIssue: "Drainage blockage", trend: "rising", tone: "watch" },
-  D: { score: 30, topIssue: "Stray dogs", trend: "falling", tone: "neutral" },
-  FG: { score: 20, topIssue: "Road shoulder wear", trend: "stable", tone: "good" },
-  H: { score: 88, topIssue: "Traffic congestion / Flash flood risk", trend: "rising", tone: "alert" },
-  I: { score: 92, topIssue: "Peatland fire risk / Water ponding", trend: "critical", tone: "alert" },
-  JL: { score: 15, topIssue: "Heritage maintenance", trend: "stable", tone: "good" },
-  K: { score: 45, topIssue: "Illegal dumping", trend: "rising", tone: "neutral" },
-  M: { score: 25, topIssue: "Slope stability", trend: "falling", tone: "good" },
-  NPQ: { score: 60, topIssue: "Tidal backflow", trend: "stable", tone: "watch" },
-};
-
-export const CCTV_FEEDS = [
-  { id: "cam-batu-kawa", label: "Batu Kawa Bridge", feedUrl: "https://cctv.sarawak.gov.my/feed/bk1", status: "live", condition: "Heavy traffic, no ponding" },
-  { id: "cam-satok", label: "Satok Market", feedUrl: "https://cctv.sarawak.gov.my/feed/stk", status: "live", condition: "Clear" },
-  { id: "cam-river", label: "Sarawak River (Barrage)", feedUrl: "https://cctv.sarawak.gov.my/feed/brg", status: "live", condition: "Water level rising, gates open" },
-  { id: "cam-airport", label: "KCH Airport Road", feedUrl: "https://cctv.sarawak.gov.my/feed/kch", status: "degraded", condition: "Intermittent feed" }
-];
 
 // Sourced 13 Oct 2026. Only what the cited reporting states — no year-by-year
 // phase split (none is published) and no route detail beyond the stated ends.

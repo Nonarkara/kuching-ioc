@@ -435,26 +435,6 @@ function slugify(text) {
     .replace(/^-+|-+$/g, "");
 }
 
-function formatTime(isoString, timezone = SITE.timezone) {
-  return new Intl.DateTimeFormat("en-MY", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-    timeZone: timezone,
-  }).format(new Date(isoString));
-}
-
-function formatDateLabel(isoString) {
-  return new Intl.DateTimeFormat("en-MY", {
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-    timeZone: SITE.timezone,
-  }).format(new Date(isoString));
-}
-
 function kmBetween(lat1, lon1, lat2, lon2) {
   const toRad = Math.PI / 180;
   const dLat = (lat2 - lat1) * toRad;
@@ -1722,7 +1702,6 @@ async function loadGovStats() {
 
 const IHYDRO_MAP_URL = "https://ihydro.sarawak.gov.my/iHydro/en/map/maps.jsp";
 const IHYDRO_WL_URL = "https://ihydro.sarawak.gov.my/iHydro/en/datatable/waterlevel/latest-waterlevel.jsp";
-const IHYDRO_RAIN_URL = "https://ihydro.sarawak.gov.my/iHydro/en/datatable/rainfall/latest-rainfall.jsp";
 
 // Greater Kuching bounding box — water ignores council lines; we still keep
 // the metro envelope so Mukah/Bintulu gauges never swamp Padawan's picture.
@@ -2617,7 +2596,7 @@ const LAND_USE_PALETTE = {
   residential: { kind: "Residential", color: "#22c55e" },
   commercial: { kind: "Commercial", color: "#fbbf24" },
   retail: { kind: "Retail", color: "#f97316" },
-  industrial: { kind: "Industrial", color: "#a855f7" },
+  industrial: { kind: "Industrial", color: "#8e5a7d" },
   forest: { kind: "Forest / Conservation", color: "#15803d" },
   meadow: { kind: "Meadow / Open", color: "#84cc16" },
   farmland: { kind: "Farmland", color: "#bef264" },
@@ -2625,7 +2604,7 @@ const LAND_USE_PALETTE = {
   recreation_ground: { kind: "Recreation", color: "#06b6d4" },
   military: { kind: "Military", color: "#dc2626" },
   education: { kind: "Education", color: "#3b82f6" },
-  religious: { kind: "Religious", color: "#a78bfa" },
+  religious: { kind: "Religious", color: "#c9a27e" },
   construction: { kind: "Construction", color: "#fde047" },
 };
 
@@ -4421,9 +4400,7 @@ async function serveStatic(requestPath, response) {
   }
 }
 
-async function loadMockAuthorityLayer(layerId) {
-  return { type: "FeatureCollection", features: [], _note: "Mock layer empty per Musk-style deletion rule" };
-}
+const emptyLayer = () => ({ type: "FeatureCollection", features: [] });
 
 const server = http.createServer(async (request, response) => {
   // The same baseline Cloudflare Pages adds from public/_headers, so a live
@@ -4484,8 +4461,7 @@ const server = http.createServer(async (request, response) => {
         if (live?.features?.length) {
           collection = live;
         } else {
-          const mock = await loadMockAuthorityLayer(layerId);
-          collection = { ...mock, meta: { ...(mock.meta || {}), fallback: "OSM landuse empty/offline; serving mock authority polygons.", upstreamError: live?.meta?.error || null } };
+          collection = { ...emptyLayer(), meta: { fallback: "OSM land use is empty or offline; no polygons served.", upstreamError: live?.meta?.error || null } };
         }
       } else if (layerId === "flood_risk") {
         const ib = await loadInfobanjir();
@@ -4493,7 +4469,7 @@ const server = http.createServer(async (request, response) => {
         if (derived?.features?.length) {
           collection = derived;
         } else {
-          collection = await loadMockAuthorityLayer(layerId);
+          collection = emptyLayer();
         }
       } else if (layerId === "flood_zones") {
         collection = buildFloodZones();

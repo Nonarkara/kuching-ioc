@@ -1,8 +1,8 @@
 {
   "service": "kuching-ioc",
-  "build_id": "b1f008a07961-095627",
-  "baked_at": "2026-12-13T09:57:49.300Z",
-  "snapshot_hash": "640bbb731b7d8f095bd098c764c5dc9608c74793747551f7034a2249a753f30f",
+  "build_id": "06ad21346f83-100608",
+  "baked_at": "2026-12-21T08:08:33.643Z",
+  "snapshot_hash": "78518da434d65fd13e4471ff0c7b8b223352a01862882815f525ba2571b47d4e",
   "sources": [
     {
       "key": "mpp-reference-map",
@@ -48,14 +48,14 @@
     },
     {
       "key": "open-meteo-weather",
-      "observed_at": "2026-12-13T17:45:00+08:00",
-      "fetched_at": "2026-12-13T09:56:29.801Z",
+      "observed_at": "2026-12-21T16:00:00+08:00",
+      "fetched_at": "2026-12-21T08:06:08.192Z",
       "status": "live"
     },
     {
       "key": "open-meteo-air",
-      "observed_at": "2026-12-13T17:00:00+08:00",
-      "fetched_at": "2026-12-13T09:56:30.041Z",
+      "observed_at": "2026-12-21T16:00:00+08:00",
+      "fetched_at": "2026-12-21T08:06:08.715Z",
       "status": "live"
     },
     {
@@ -80,7 +80,7 @@
       "key": "google-news-en",
       "observed_at": null,
       "fetched_at": null,
-      "status": "live"
+      "status": "offline"
     },
     {
       "key": "google-news-ms",
@@ -96,8 +96,8 @@
     },
     {
       "key": "nreb-api",
-      "observed_at": "2026-12-13T03:00:00.000Z",
-      "fetched_at": "2026-12-13T09:56:31.317Z",
+      "observed_at": "2026-12-21T03:00:00.000Z",
+      "fetched_at": "2026-12-21T08:06:13.766Z",
       "status": "live"
     },
     {
@@ -110,7 +110,7 @@
       "key": "tvs-english",
       "observed_at": null,
       "fetched_at": null,
-      "status": "offline"
+      "status": "live"
     },
     {
       "key": "mbks-news",
@@ -133,38 +133,38 @@
     {
       "key": "rain-regime",
       "observed_at": null,
-      "fetched_at": null,
-      "status": "live"
+      "fetched_at": "2026-12-21T08:07:51.013Z",
+      "status": "partial"
     },
     {
       "key": "mpp-coverage",
       "observed_at": null,
       "fetched_at": null,
-      "status": "reference"
+      "status": "retained"
     },
     {
       "key": "firms-borneo",
       "observed_at": null,
-      "fetched_at": "2026-12-13T09:56:54.096Z",
+      "fetched_at": "2026-12-21T08:06:30.572Z",
       "status": "live"
     },
     {
       "key": "tide",
       "observed_at": null,
-      "fetched_at": "2026-12-13T09:56:50.120Z",
+      "fetched_at": "2026-12-21T08:06:30.811Z",
       "status": "live"
     },
     {
       "key": "jkm-pps",
       "observed_at": null,
       "fetched_at": null,
-      "status": "offline"
+      "status": "unavailable"
     },
     {
       "key": "mpp-service-ledger",
       "observed_at": null,
       "fetched_at": null,
-      "status": "reference"
+      "status": "retained"
     },
     {
       "key": "dbku-news",
@@ -187,13 +187,13 @@
     {
       "key": "official-warnings",
       "observed_at": null,
-      "fetched_at": "2026-12-13T09:56:31.062Z",
+      "fetched_at": "2026-12-21T08:06:12.406Z",
       "status": "partial"
     },
     {
       "key": "did-ihydro",
-      "observed_at": "2026-12-13T17:55:00+08:00",
-      "fetched_at": "2026-12-13T09:56:35.502Z",
+      "observed_at": "2026-12-21T16:05:00+08:00",
+      "fetched_at": "2026-12-21T08:06:18.363Z",
       "status": "live"
     },
     {
@@ -201,6 +201,12 @@
       "observed_at": null,
       "fetched_at": null,
       "status": "live"
+    },
+    {
+      "key": "doe-apims",
+      "observed_at": null,
+      "fetched_at": null,
+      "status": "unconfigured"
     },
     {
       "key": "sarawak-ckan-deep",
@@ -223,8 +229,8 @@
     {
       "key": "infobanjir-catchment",
       "observed_at": null,
-      "fetched_at": null,
-      "status": "live"
+      "fetched_at": "2026-11-29T13:18:09.382Z",
+      "status": "reference"
     },
     {
       "key": "mpp-councillors",

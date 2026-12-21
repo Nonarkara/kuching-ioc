@@ -62,7 +62,7 @@ export function openResearchTools({ system = 'padawan', lang = 'en', context = n
       const li = node('li', null, list);
       node('h3', tool.name, li);
       node('p', tool.limit[language], li);
-      link(t('website') + ' · ' + tool.name + ' ↗', tool.url, li);
+      link(t('website') + ' · ' + tool.name + ' ↗︎', tool.url, li);
       const details = node('details', null, li);
       node('summary', t('details'), details);
       for (const [name, text] of [['provider', tool.provider], ['coverage', t('worldwide')], ['access', t('terms')], ['checked', t('unverified')]]) {

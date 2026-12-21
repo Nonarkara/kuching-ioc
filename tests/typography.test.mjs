@@ -34,3 +34,10 @@ test('one type scale: pixel sizes live in the tokens, and the global box model p
     assert.equal(depth, 0);
   }
 });
+
+test("arrows and signs carry the text selector, or iOS draws them as emoji buttons", async () => {
+  for (const file of ["app.js", "data.js", "research-tools.js"]) {
+    const source = await readFile(new URL(`../public/${file}`, import.meta.url), "utf8");
+    assert.doesNotMatch(source, /[\u2197\u26A0\u25B6\u2139\u2708](?!\uFE0E)/, file);
+  }
+});

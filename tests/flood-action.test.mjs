@@ -119,13 +119,13 @@ test("gauge rainfall is parsed, and a missing forecast stays missing", () => {
 
 // Run the real headline code: ageing data may add a chip, never soften the verb.
 const app = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
-function headline(fa, { uncertain = false, weatherUnknown = false, haze = null, bulletins = 0, lang = "en" } = {}) {
-  const src = ["function floodCardVerb(payload) {", "function floodActionVerb(payload) {", "function renderVerdict(payload) {"]
+function headline(fa, { uncertain = false, weatherUnknown = false, haze = null, bulletins = 0, lang = "en", high = [], items = [{ heading: "ROUGH SEAS", validTo: "2026-12-23T23:59:59+08:00" }] } = {}) {
+  const src = ["function floodCardVerb(payload) {", "function floodActionVerb(payload) {", "function observedText(value) {", "function humanDates(text) {", "function leadBulletin(items) {", "function metReason(item) {", "function renderVerdict(payload) {"]
     .map((head) => { const start = app.indexOf(head); return app.slice(start, app.indexOf("\n}\n", start) + 2); }).join("\n");
   const el = { dataset: {}, innerHTML: "", querySelector: () => null };
   const env = { $: () => el, state: { lang, scope: "padawan" }, dataHealth: () => ({ uncertain, count: 3, total: 4, highest: "normal" }),
-    warningHealth: () => ({ uncertain: weatherUnknown, activeCount: bulletins }), healthModule: { recentRiverReadings: () => [] }, hazeState: () => haze, hazeAdvice: () => ({ label: "Unhealthy", council: ["First step.", "Second step."] }),
-    boardText: (en) => en, floodActionText: (fa) => fa, escapeHtml: String, t: String, safeUrl: String, metSummary: () => "", metBulletinUrl: () => "", metBulletinLabel: () => "", riverOutlookText: () => "", humanDates: String, compactNrebObservation: String };
+    warningHealth: () => ({ uncertain: weatherUnknown, activeCount: bulletins, items }), healthModule: { recentRiverReadings: () => high, malaysiaTime: Date.parse }, hazeState: () => haze, hazeAdvice: () => ({ label: "Unhealthy", council: ["First step.", "Second step."] }),
+    boardText: (en) => en, floodActionText: (fa) => fa, escapeHtml: String, t: String, safeUrl: String, metSummary: () => "", metBulletinUrl: () => "https://met", metBulletinLabel: () => "", riverOutlookText: () => "", compactNrebObservation: String };
   new Function(...Object.keys(env), `${src}; return renderVerdict;`)(...Object.values(env))({ floodAction: fa, infobanjir: {} });
   headline.repeats = el.dataset.repeats; headline.html = el.innerHTML;
   return /class="verdict-verb"[^>]*>([^<]*)/.exec(el.innerHTML)[1];
@@ -136,6 +136,15 @@ test("the header steps aside only when the flood tile says the same thing", () =
   assert.match(headline.html, /verdict-reason" data-rank="2">Verify river conditions/); // the readings, not the season
   headline({ band: "watch", verb: "Keep watching" }, { haze: { tier: "official", api: 180, station: "Kuching", source: "NREB", band: { level: 3 } } }); assert.equal(headline.repeats, "false");
   assert.match(headline.html, /data-rank="3">▸ First step\.</); // one step, not the whole list
+  headline({ band: "normal", verb: "Rivers look fine" }, { bulletins: 1 });
+  assert.match(headline.html, /data-rank="2">Rough seas · until 23 Dec, 23:59</); // names the warning, not a count
+  headline({ band: "normal", verb: "Rivers look fine" }, { bulletins: 2, items: [{ heading: "TROPICAL CYCLONE ADVISORY" }, { heading: "CONTINUOUS RAIN WARNING (RED) FOR KUCHING, SARAWAK" }] });
+  assert.match(headline.html, /Continuous rain warning \(red\) for Kuching, Sarawak</); // the local red one leads
+  headline({ band: "watch", verb: "Keep watching", reason: "Seen (31/02) and 99-99-2026 10:00" }); assert.match(headline.html, /Seen \(31\/02\) and 99-99-2026 10:00/); // no invented dates
+  const river = [{ name: "Maong Tengah", band: "alert", waterLevelM: 3.1 }];
+  headline({ band: "normal", verb: "Rivers look fine" }, { bulletins: 1, high: river }); assert.match(headline.html, /data-tone="alert">Maong Tengah · gaugeAlert 3\.1 m</); // never lost behind a bulletin
+  headline({ band: "normal", verb: "Rivers look fine" }, { bulletins: 1 });
+  assert.match(headline.html, /<a class="verdict-first" data-rank="3" href="https:\/\/met"/);
 });
 test("Act now and Get ready survive ageing gauges and an unverified bulletin", () => {
   for (const [band, verb] of [["act", "Act now"], ["prepare", "Get ready"]])

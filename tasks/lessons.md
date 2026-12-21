@@ -282,3 +282,9 @@ Per §13: the same mistake never happens twice.
 - **What went wrong:** The first gate ignored zero-width text and never required ranks 2 and 3, so with large text at 1200-1279 px the headline was 0 px wide and the check stayed green.
 - **Correct behaviour:** The gate requires ranks 1, 2 and 3 on the first screen and fails a clipped headline. Test text size and language together, not one at a time.
 - **How to recognise:** A check that filters out hidden elements before asking whether the important one is there.
+
+## 2026-12-21 · Test the days that are not today
+
+- **What went wrong:** Every render used today's flood state. On a warning day the reason only repeated the headline ("1 regional MET bulletin") and the same link appeared three times.
+- **Correct behaviour:** Render each headline source (river, stale data, act, haze, MET warning), built from a real past record, before shipping.
+- **How to recognise:** A conditional headline whose other branches have only been read, never rendered.

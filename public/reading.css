@@ -1524,7 +1524,7 @@ body::before { display: none !important; }
   .dashboard-shell .board-grid.war-room > * { flex: none; }
   .dashboard-shell .situation-rail { order: -1 !important; }
   .dashboard-shell #verdictBar[data-repeats="true"] :is(.verdict-verb, .verdict-reason, .verdict-first) { display: none; }
-  .dashboard-shell .fa-verb { font-size: var(--t-display) !important; }
+  .dashboard-shell:has(#verdictBar[data-repeats="true"]) .fa-verb { font-size: var(--t-display) !important; }
   .dashboard-shell :is(.col-map .map-frame, .map-panel, .deep-tray, .news-rail, .view-tools, .metric-help, .fa-path-button) { display: none !important; }
 }
 
@@ -1539,6 +1539,8 @@ body::before { display: none !important; }
   /* Rain and warnings decide the day; aircraft do not. */
   .dashboard-shell #metricBand { grid-template-columns: 1.6fr 1.6fr 1.3fr 1fr 1.2fr 1fr !important; }
 }
+/* When the bulletin is the headline, its first step is the one link to it. */
+.dashboard-shell #verdictBar[data-lead="met"] :is(a.verdict-chip, .verdict-met-link) { display: none !important; }
 /* Wherever the header holds the answer it wraps. It is never squeezed. */
 @media screen and (min-width: 1041px) and (max-width: 1279px) {
   .dashboard-shell #verdictBar { flex-wrap: wrap; max-height: none; gap: 2px 10px; padding-block: 3px; }
@@ -1547,9 +1549,24 @@ body::before { display: none !important; }
   .dashboard-shell:has(#verdictBar[data-repeats="true"]) .fa-verb { display: none; }
 }
 @media screen and (min-width: 1280px) {
-  .dashboard-shell #verdictBar[data-repeats="false"] { flex-wrap: wrap; max-height: none; gap: 2px 10px; padding-block: 3px; }
+  .dashboard-shell #verdictBar[data-repeats="false"] { flex-wrap: wrap; max-height: none; gap: 1px 10px; padding-block: 1px; }
   .dashboard-shell #verdictBar[data-repeats="false"] .verdict-verb { flex: 0 1 auto; white-space: normal !important; overflow: visible; }
+  /* A wrapped answer left an empty box under the title. The ticker sits there,
+     and the answer takes the width the ticker had. */
+  .dashboard-shell #verdictBar[data-repeats="false"] { grid-column: 2 / -1; }
+  .dashboard-shell #verdictBar[data-repeats="false"] .verdict-chips { flex: 0 1 auto; }
+  /* Room for the title and the ticker under it, however short the answer is. */
+  @media (min-width: 1400px) { .dashboard-shell #verdictBar[data-repeats="false"] { min-height: 58px; align-content: center; } }
+  /* Calm chips that repeat a tile below step aside; an alert chip never does. */
+  .dashboard-shell #verdictBar[data-repeats="false"] span.verdict-chip:first-child:not([data-tone="alert"]),
+  .dashboard-shell #verdictBar[data-lead="air"] a.verdict-chip:not([data-tone="alert"]) { display: none; }
+  .dashboard-shell:has(#verdictBar[data-repeats="false"]) .masthead { align-self: start; }
+  .dashboard-shell:has(#verdictBar[data-repeats="false"]) .ticker-bar {
+    grid-column: 1; align-self: end; width: 0; min-width: 100%; min-height: 24px; max-height: 28px; border-left: 0 !important;
+  }
   /* The answer has its own tile, so the header does not say it again. */
   .dashboard-shell #verdictBar[data-repeats="true"] :is(.verdict-verb, .verdict-reason, .verdict-first) { display: none; }
   .dashboard-shell:has(#verdictBar[data-repeats="true"]) .fa-verb { font-size: var(--t-display) !important; line-height: 1.1 !important; }
 }
+/* An alert chip never looks like the calm ones beside it. */
+.dashboard-shell #verdictBar .verdict-chip[data-tone="alert"] { color: var(--red) !important; border-color: var(--red) !important; font-weight: 700; }

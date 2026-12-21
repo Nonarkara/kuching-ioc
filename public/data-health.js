@@ -1,5 +1,6 @@
 // UI coverage checks are not a flood model or an agency freshness standard.
 import { malaysiaTime } from './met-weather.js?v=20261212';
+export { malaysiaTime };
 import { nrebObservationTime } from './evidence.js';
 
 // Keep these operational sources visible in receipts even on older payloads.

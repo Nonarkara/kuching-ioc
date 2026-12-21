@@ -1288,7 +1288,7 @@ function renderMetrics(metrics) {
       ${m.id === 'nreb-api' ? `<p>${escapeHtml(evidenceText('observation', state.lang))}: ${escapeHtml(state.payload?.nrebApi?.takenAt || '—')} MYT</p><p>${escapeHtml(evidenceText('retrieved', state.lang))}: ${escapeHtml(state.payload?.nrebApi?.fetchedAt || '—')}</p>` : ''}
       <p>${escapeHtml(evidenceText('verify', state.lang))}</p>
       ${['heat','rain6h','aqi','pm25'].includes(m.id) ? `<p>${escapeHtml(evidenceText('modelLimit', state.lang))}</p>` : ''}
-      ${prov?.link ? `<a href="${m.id === "flood-watch" ? escapeHtml(metBulletinUrl(state.payload?.metWarnings)) : safeUrl(prov.link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(evidenceText('source', state.lang))} ↗</a>` : ''}`);
+      ${prov?.link ? `<a href="${m.id === "flood-watch" ? escapeHtml(metBulletinUrl(state.payload?.metWarnings)) : safeUrl(prov.link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(evidenceText('source', state.lang))} ↗︎</a>` : ''}`);
   }));
 }
 
@@ -2405,7 +2405,7 @@ function metBulletinLabel() {
 function metSummary(assessment) {
   if (assessment.uncertain) return t("weatherUnverified");
   if (assessment.activeCount > 0) {
-    return boardText(`${assessment.activeCount} regional MET bulletins`, `${assessment.activeCount} buletin wilayah MET`, `${assessment.activeCount} 则气象局区域公告`);
+    return boardText(`${assessment.activeCount} regional MET bulletin${assessment.activeCount === 1 ? "" : "s"}`, `${assessment.activeCount} buletin wilayah MET`, `${assessment.activeCount} 则气象局区域公告`);
   }
   return boardText("No active regional warnings at last check", "Tiada amaran wilayah aktif pada semakan terakhir", "上次核查未发现生效的区域警报");
 }
@@ -2593,7 +2593,7 @@ function renderDirectives(ops) {
   if (!root) return;
   if (!ops.length) {
     const label = boardText("No current task cards in this snapshot.", "Tiada kad tugas semasa dalam salinan data ini.", "此快照暂无当前任务卡。");
-    root.innerHTML = `<p>${escapeHtml(label)} <a href="${escapeHtml(metBulletinUrl(state.payload?.metWarnings))}" target="_blank" rel="noopener noreferrer">${escapeHtml(metBulletinLabel())} ↗</a></p>`;
+    root.innerHTML = `<p>${escapeHtml(label)} <a href="${escapeHtml(metBulletinUrl(state.payload?.metWarnings))}" target="_blank" rel="noopener noreferrer">${escapeHtml(metBulletinLabel())} ↗︎</a></p>`;
     return;
   }
   const table = loadDirectiveState();
@@ -2762,7 +2762,7 @@ function renderAirportStats(airport) {
   };
   const statusMeta = statusMap[airport.status] || { label: "Reference telemetry", tone: "reference" };
   if (airport.status !== "live") {
-    el.innerHTML = `<div class="airport-feed-status" data-status="offline">${escapeHtml(boardText("Aircraft feed unavailable. See OpenSky for live traffic.", "Suapan pesawat tidak tersedia. Lihat OpenSky untuk trafik langsung.", "航班数据暂缺。实时动态请查看 OpenSky。"))} <a href="https://opensky-network.org/network/explorer?lat=1.4847&lon=110.347&zoom=9" target="_blank" rel="noopener noreferrer">OpenSky ↗</a></div>`;
+    el.innerHTML = `<div class="airport-feed-status" data-status="offline">${escapeHtml(boardText("Aircraft feed unavailable. See OpenSky for live traffic.", "Suapan pesawat tidak tersedia. Lihat OpenSky untuk trafik langsung.", "航班数据暂缺。实时动态请查看 OpenSky。"))} <a href="https://opensky-network.org/network/explorer?lat=1.4847&lon=110.347&zoom=9" target="_blank" rel="noopener noreferrer">OpenSky ↗︎</a></div>`;
     return;
   }
   el.innerHTML = `
@@ -2891,13 +2891,13 @@ function renderResearch(payload) {
     "Historical press report, 22 February 2016. Utusan Borneo reported flooding in Kampung Batu Kitang after heavy rain and rising river levels. The article identifies the village. The reported extent has no verified boundary on this map.",
     "Laporan akhbar, 22 Februari 2016. Utusan Borneo melaporkan banjir di Kampung Batu Kitang selepas hujan lebat dan kenaikan paras sungai. Laporan menamakan kampung tersebut. Sempadan kawasan banjir belum disahkan pada peta ini.",
     "历史报道，2016 年 2 月 22 日。《Utusan Borneo》报道，暴雨和河水上涨后，Kampung Batu Kitang 发生洪灾。报道点名了该村。地图暂无经核实的淹水范围。"))}
-      <a href="https://www.utusanborneo.com.my/2016/02/22/sejarah-buruk-berulang-kampung-batu-kitang-dilanda-banjir-besar" target="_blank" rel="noopener noreferrer">Utusan Borneo (BM) ↗</a></li>`;
+      <a href="https://www.utusanborneo.com.my/2016/02/22/sejarah-buruk-berulang-kampung-batu-kitang-dilanda-banjir-besar" target="_blank" rel="noopener noreferrer">Utusan Borneo (BM) ↗︎</a></li>`;
   const caseStudy = `<details class="research-method"><summary>${escapeHtml(boardText("Follow the evidence at Batu Kitang", "Jejak bukti di Batu Kitang", "追溯 Batu Kitang 的证据"))}</summary>
     <ol>
       <li>${escapeHtml(boardText("DID iHYDRO supplies the station identity, water level, observation time and marks. The bake validates the reading and checks its age before the board can raise its posture.", "DID iHYDRO membekalkan identiti stesen, paras air, masa pemerhatian dan ambang. Semakan semasa penyediaan data mengesahkan bacaan dan umur data sebelum status dinaikkan.", "DID iHYDRO 提供测站身份、水位、观测时间和阈值。看板在提升警戒状态前会核验读数和时效。"))}
-      ${kitangHtml} · <a href="https://ihydro.sarawak.gov.my/iHydro/en/map/maps.jsp" target="_blank" rel="noopener noreferrer">DID iHYDRO ↗</a></li>
+      ${kitangHtml} · <a href="https://ihydro.sarawak.gov.my/iHydro/en/map/maps.jsp" target="_blank" rel="noopener noreferrer">DID iHYDRO ↗︎</a></li>
       <li>${escapeHtml(boardText("GloFAS models river discharge in m³/s. The board displays the main run and the ensemble maximum separately.", "GloFAS memodelkan aliran sungai dalam m³/s. Papan memaparkan larian utama dan maksimum ensembel secara berasingan.", "GloFAS 以 m³/s 模拟河流流量。看板分别显示主预报和集合模拟的最高值。"))}
-      ${escapeHtml(dischargeText)} · <a href="https://open-meteo.com/en/docs/flood-api" target="_blank" rel="noopener noreferrer">GloFAS / Open-Meteo ↗</a></li>
+      ${escapeHtml(dischargeText)} · <a href="https://open-meteo.com/en/docs/flood-api" target="_blank" rel="noopener noreferrer">GloFAS / Open-Meteo ↗︎</a></li>
       ${studyNewsHtml}
     </ol></details>`;
 
@@ -2971,7 +2971,7 @@ function waterEvidenceHtml(payload) {
   return `<section class="water-evidence"><h3>${copy('observation')} · ${escapeHtml(w.name)}</h3>
     <p><strong>${w.level == null ? '—' : num(w.level, 2) + ' m'}</strong> · ${escapeHtml(w.observedAt || '—')} MYT · ${copy(w.age.status)}${w.age.minutes == null ? '' : ' · ' + agoText(w.age.minutes)}</p>
     <p>${escapeHtml(w.source)} · ${copy('threshold')}: ${w.threshold == null ? '—' : num(w.threshold, 2) + ' m'} · ${copy('verify')}</p>
-    <p>${copy('gaugeLimit')}</p><a href="https://ihydro.sarawak.gov.my/" target="_blank" rel="noopener noreferrer">DID iHYDRO ↗</a></section>`;
+    <p>${copy('gaugeLimit')}</p><a href="https://ihydro.sarawak.gov.my/" target="_blank" rel="noopener noreferrer">DID iHYDRO ↗︎</a></section>`;
 }
 
 function openEvidenceDialog(title, html) {
@@ -3002,7 +3002,7 @@ function openLocalityEvidence(code) {
     ${e.news.length ? `<ul>${e.news.map(n => `<li><a href="${safeUrl(n.link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(n.title)}</a> · ${escapeHtml(n.source || '')} · ${escapeHtml(n.publishedAt || '—')}</li>`).join('')}</ul>` : `<p>${copy('noNews')}</p>`}
     <p>${copy(e.reportStatus !== 'live' ? 'noReports' : 'reports')}</p>
     <h3>${copy('next')}</h3><p>${copy('nextText')}</p>
-    <p><a href="https://mpp.sarawak.gov.my/" target="_blank" rel="noopener noreferrer">MPP ↗</a> · <a href="https://talikhidmat.sarawak.gov.my/" target="_blank" rel="noopener noreferrer">Talikhidmat ↗</a></p>`);
+    <p><a href="https://mpp.sarawak.gov.my/" target="_blank" rel="noopener noreferrer">MPP ↗︎</a> · <a href="https://talikhidmat.sarawak.gov.my/" target="_blank" rel="noopener noreferrer">Talikhidmat ↗︎</a></p>`);
   dialog.addEventListener("close", () => {
     // Ward selection replaces the locality rows. Restore focus to the new
     // button for this record, rather than the detached original opener.
@@ -3282,12 +3282,35 @@ function observedText(value) {
   const m = /^(\d\d)-(\d\d)-(\d{4}) (\d\d):(\d\d)$/.exec(value || "");
   if (!m) return value || "";
   const day = new Date(Date.UTC(+m[3], m[2] - 1, +m[1]));
+  if (day.getUTCDate() !== +m[1] || day.getUTCMonth() !== m[2] - 1) return value; // never invent a date
   const label = new Intl.DateTimeFormat({ ms: "ms-MY", zh: "zh-CN" }[state.lang] || "en-GB", { timeZone: "UTC", day: "numeric", month: "short" }).format(day);
-  return `${label}, ${m[4]}:${m[5]}`;
+  return `${label}${state.lang === "zh" ? "" : ","} ${m[4]}:${m[5]}`;
+}
+// Kuching first, then colour: an advisory never hides a red warning here.
+function leadBulletin(items) {
+  const score = (b) => { const x = `${b?.heading || ""} ${b?.text || ""}`;
+    return (/kuching/i.test(x) ? 6 : /sarawak/i.test(x) ? 3 : 0) + (/\bred\b/i.test(x) ? 3 : /\borange\b/i.test(x) ? 2 : /\byellow\b/i.test(x) ? 1 : 0) - (/advisory/i.test(b?.heading || "") ? 1 : 0); };
+  return [...(items || [])].sort((a, b) => score(b) - score(a))[0];
+}
+// The official title says what the warning is; a count does not.
+function metReason(item) {
+  const title = String((state.lang === "ms" && item?.headingBm) || item?.heading || "").trim();
+  if (!title) return "";
+  const plain = title !== title.toUpperCase() ? title : (title[0] + title.slice(1).toLowerCase())
+    .replace(/\b(malaysia|sarawak|sabah|kuching|serian|samarahan|betong|sri aman|sibu|mukah|bintulu|miri|limbang|kapit|sarikei|labuan)\b/g, (w) => w.replace(/\b\w/g, (c) => c.toUpperCase()))
+    .replace(/\b(met|mmd|td|ts|\d+w)\b/g, (w) => w.toUpperCase());
+  const end = healthModule.malaysiaTime(item.validTo);
+  if (!Number.isFinite(end)) return plain;
+  const [y, m, d, h, min] = new Date(end + 8 * 3600000).toISOString().split(/\D/);
+  const until = observedText(`${d}-${m}-${y} ${h}:${min}`);
+  return `${plain} · ${boardText(`until ${until}`, `hingga ${until}`, `有效至${until}`)}`;
 }
 function humanDates(text) {
   return String(text || "").replace(/\d\d-\d\d-\d{4} \d\d:\d\d/g, observedText)
-    .replace(/\((\d{1,2})\/(\d{1,2})\)/g, (whole, d, m) => +m > 12 ? whole : `(${observedText(`${d.padStart(2, "0")}-${m.padStart(2, "0")}-2028 00:00`).split(",")[0]})`);
+    .replace(/\((\d{1,2})\/(\d{1,2})\)/g, (whole, d, m) => {
+      const raw = `${d.padStart(2, "0")}-${m.padStart(2, "0")}-2028 00:00`, said = observedText(raw); // leap year; the year is not shown
+      return said === raw ? whole : `(${said.replace(/,? 00:00$/, "")})`;
+    });
 }
 
 function floodActionVerb(payload) {
@@ -3355,7 +3378,7 @@ function renderFloodAction(payload) {
   const snapped = pathStation?.catchment?.status === "snapped";
   const pathText = snapped ? boardText(`${pathStation.catchment.totalLengthKm} km of mapped drains and rivers`, `${pathStation.catchment.totalLengthKm} km parit dan sungai dipetakan`, `已绘制的排水道和河流共 ${pathStation.catchment.totalLengthKm} 公里`) : "";
   const traceButton = pathStation && snapped
-    ? `<button class="fa-path-button" type="button" data-station="${escapeHtml(pathStation.id)}">${escapeHtml(boardText("Show on map", "Tunjuk pada peta", "在地图上显示"))} <span>↗</span></button>`
+    ? `<button class="fa-path-button" type="button" data-station="${escapeHtml(pathStation.id)}">${escapeHtml(boardText("Show on map", "Tunjuk pada peta", "在地图上显示"))} <span>↗︎</span></button>`
     : "";
 
   el.innerHTML = `
@@ -3511,7 +3534,7 @@ function renderFloodMatrix(payload) {
   const bandCell = (r) => `<span class="fm-band" data-tone="${BAND_TONES[r?.band] || "muted"}">${BAND_LABELS[r?.band] || "—"}</span>`;
 
   const rowsHtml = rows.map((row) => {
-    const stressIcon = row.drainage_stress === "high"    ? '<span class="fm-stress" title="Hard surfaces dominate — drains may overflow">⚠</span>'
+    const stressIcon = row.drainage_stress === "high"    ? '<span class="fm-stress" title="Hard surfaces dominate — drains may overflow">⚠︎</span>'
                       : row.drainage_stress === "moderate" ? '<span class="fm-stress fm-stress-mod" title="Moderate drainage stress">△</span>'
                       : "";
     const impFrac = row.impervious_fraction != null
@@ -3553,7 +3576,7 @@ function renderCitizenReports(payload) {
   const STATUS_TONE  = { received: "warn", in_progress: "warn", completed: "good" };
 
   if (cr.status !== "live") {
-    el.innerHTML = `<div class="cr-empty">${escapeHtml(t("crNotConnected"))} <a href="https://talikhidmat.sarawak.gov.my/" target="_blank" rel="noopener noreferrer">Talikhidmat ↗</a></div>`;
+    el.innerHTML = `<div class="cr-empty">${escapeHtml(t("crNotConnected"))} <a href="https://talikhidmat.sarawak.gov.my/" target="_blank" rel="noopener noreferrer">Talikhidmat ↗︎</a></div>`;
     return;
   }
   const isDemo = false;
@@ -3681,7 +3704,7 @@ function renderBypassTracker() {
         </div>`).join("")}
     </div>
     <div class="bypass-benefit">${escapeHtml(p.benefit)}</div>
-    <div class="bypass-src">${(p.sources || []).map((src) => `<a href="${escapeHtml(src.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(src.name)} ↗</a>`).join(" · ")}</div>`;
+    <div class="bypass-src">${(p.sources || []).map((src) => `<a href="${escapeHtml(src.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(src.name)} ↗︎</a>`).join(" · ")}</div>`;
 }
 
 function renderPosture(payload) {
@@ -3740,7 +3763,7 @@ function renderOfficialPulse(payload) {
 function renderMppLedger(ledger) {
   const head = `<div class="pulse-header"><span class="pulse-label">${t("mppLedger")}</span></div>${ledger?.status === "retained" ? `<p class="pulse-note">${escapeHtml(capturedNote(ledger.updatedAt))}</p>` : ""}`;
   if (!ledger || !["live", "retained"].includes(ledger.status)) {
-    return `<div class="official-pulse-block">${head}<p class="pulse-note">${t("ledgerMissing")} <a href="https://mpp.sarawak.gov.my/" target="_blank" rel="noopener noreferrer">mpp.sarawak.gov.my ↗</a></p></div>`;
+    return `<div class="official-pulse-block">${head}<p class="pulse-note">${t("ledgerMissing")} <a href="https://mpp.sarawak.gov.my/" target="_blank" rel="noopener noreferrer">mpp.sarawak.gov.my ↗︎</a></p></div>`;
   }
   const stat = (part, value, label) => part && part.status !== "unavailable" && value != null
     ? `<a class="pulse-stat" href="${safeUrl(part.url)}" target="_blank" rel="noopener noreferrer"><strong>${escapeHtml(value)}</strong><span>${escapeHtml(label)}</span></a>` : "";
@@ -3816,7 +3839,7 @@ function renderMppServicesDirectory() {
       <a class="mpp-service-item" href="${safeUrl(s.url)}" target="_blank" rel="noopener">
         <div class="mpp-service-top">
           <span class="mpp-service-badge">${escapeHtml(category)}</span>
-          <span class="mpp-service-arrow">↗</span>
+          <span class="mpp-service-arrow">↗︎</span>
         </div>
         <strong class="mpp-service-title">${escapeHtml(title)}</strong>
         <p class="mpp-service-desc">${escapeHtml(desc)}</p>
@@ -4488,10 +4511,10 @@ function renderWardBrief(wardCode, payload) {
   const lblHydro = lang === "ms" ? "Hidro" : lang === "zh" ? "水文" : "Hydro";
   const lblFloods = lang === "ms" ? "Zon banjir" : lang === "zh" ? "水浸区域" : "Flood zones";
   const lblExplore = lang === "ms"
-    ? `Lihat ${totalLoc} lokaliti dalam Peneroka ↗`
+    ? `Lihat ${totalLoc} lokaliti dalam Peneroka ↗︎`
     : lang === "zh"
-    ? `在探索器中查看 ${totalLoc} 个地方 ↗`
-    : `View ${totalLoc} localities in Explorer ↗`;
+    ? `在探索器中查看 ${totalLoc} 个地方 ↗︎`
+    : `View ${totalLoc} localities in Explorer ↗︎`;
 
   const catId = WARD_TO_CATEGORY[wardCode];
   const cat = catId ? MPP_WARD_CATEGORIES[catId] : null;
@@ -4545,7 +4568,7 @@ function wardProjectsHTML() {
   return `<div class="ward-brief-section ward-projects">
       <span class="ward-brief-label">${boardText("Projects", "Projek", "项目")}</span>
       <span class="ward-projects-empty">${boardText("No verified project list for this ward yet.", "Belum ada senarai projek yang disahkan untuk wad ini.", "本选区暂无已核实的项目清单。")}
-        <a href="https://mpp.sarawak.gov.my/web/subpage/webpage_view/265" target="_blank" rel="noopener noreferrer">${boardText("MPP active tenders", "Tender aktif MPP", "MPP 现行招标")} ↗</a></span>
+        <a href="https://mpp.sarawak.gov.my/web/subpage/webpage_view/265" target="_blank" rel="noopener noreferrer">${boardText("MPP active tenders", "Tender aktif MPP", "MPP 现行招标")} ↗︎</a></span>
     </div>`;
 }
 
@@ -4658,24 +4681,30 @@ function renderVerdict(payload) {
   const readMet = boardText("Read the official MET bulletin before deciding.", "Baca buletin rasmi MET sebelum membuat keputusan.", "决定前，请先查看气象局官方公告。");
   const airWhy = haze ? `${haze.source} · ${haze.station} · ${compactNrebObservation(haze.takenAt, state.lang)}` : "";
   if (!floodAct && !floodPrep && hazeVerb) {
-    verb = hazeVerb; why = airWhy; first = [hazeAdvice(haze.band, state.lang).council].flat()[0] || "";
+    verb = hazeVerb; why = `${haze.source} · ${compactNrebObservation(haze.takenAt, state.lang)}`; /* station is in the headline */ first = [hazeAdvice(haze.band, state.lang).council].flat()[0] || "";
   } else if (!floodAct && !floodPrep && band === "watch") {
     verb = !weatherUnknown && warning.activeCount > 0
-      ? (state.lang === "ms" ? `Semak ${warning.activeCount} buletin wilayah MET` : state.lang === "zh" ? `核对 ${warning.activeCount} 则区域气象公告` : `Review ${warning.activeCount} regional MET bulletins`)
+      ? (state.lang === "ms" ? `Semak ${warning.activeCount} buletin wilayah MET` : state.lang === "zh" ? `核对 ${warning.activeCount} 则区域气象公告` : `Review ${metSummary(warning)}`)
       : airBad ? (state.lang === "ms" ? `Semak kualiti udara · ${haze.index} ${aqi}` : state.lang === "zh" ? `查看空气质量 · ${haze.index} ${aqi}` : `Check air quality · ${haze.index} ${aqi}`) : verb;
-    if (!weatherUnknown && warning.activeCount > 0) { why = metSummary(warning); first = readMet; }
-    else if (airBad) { why = airWhy; first = boardText("Check the official air reading before outdoor work.", "Semak bacaan udara rasmi sebelum kerja luar.", "安排户外工作前，请查看官方空气读数。"); }
+    if (!weatherUnknown && warning.activeCount > 0) { why = metReason(leadBulletin(warning.items)) || boardText("Active now, title not published", "Aktif sekarang, tajuk tidak diterbitkan", "现正生效，未公布标题"); first = readMet; }
+    else if (airBad) { why = airWhy; first = boardText("Check the official air reading before outdoor work.", "Semak bacaan udara rasmi sebelum membuat kerja di luar.", "安排户外工作前，请查看官方空气质量读数。"); }
   }
   const coverageWarning = state.lang === "ms" ? "Sahkan keadaan sungai — data tidak lengkap atau lama." : state.lang === "zh" ? "请核实河流情况：数据不完整或已过时。" : "Verify river conditions — data incomplete or outdated.";
   // Never soften "Get ready" or "Act now" because a reading aged; the chip says it did.
   if (health.uncertain && !floodAct && !floodPrep && !elevatedGauge && (weatherUnknown || !(warning.activeCount > 0)) && !airBad) { verb = boardText("Verify river readings", "Sahkan bacaan sungai", "核实河流水位"); why = coverageWarning; }
   if (weatherUnknown && !health.uncertain && !floodAct && !floodPrep && !airBad) { verb = t("weatherUnknown"); why = metSummary(warning); first = readMet; }
+  el.dataset.lead = !floodAct && !floodPrep && hazeVerb ? "air" : first === readMet ? "met" : "";
   const chips = [];
   chips.push(`<span class="verdict-chip" title="${escapeHtml(health.uncertain ? coverageWarning : "")}" data-tone="${health.uncertain ? "warn" : health.highest === "normal" ? "ok" : "alert"}">${health.uncertain ? t("verifyReading") : t("gauge" + health.highest[0].toUpperCase() + health.highest.slice(1))} · ${health.count}/${health.total}</span>`);
+  // A river at Alert is always on the bar, whoever holds the headline.
+  const order = ["alert", "warning", "danger"];
+  const high = healthModule.recentRiverReadings(payload.infobanjir, "greater_kuching", Date.now())
+    .filter((g) => g.band !== "normal").sort((a, b) => order.indexOf(b.band) - order.indexOf(a.band));
+  if (high.length && !String(why).includes(high[0].name)) chips.push(`<span class="verdict-chip" data-tone="alert">${escapeHtml(high[0].name)} · ${t("gauge" + high[0].band[0].toUpperCase() + high[0].band.slice(1))} ${high[0].waterLevelM} m${high.length > 1 ? ` +${high.length - 1}` : ""}</span>`);
   // The status is also the source action on wide screens.
   const warningLabel = weatherUnknown ? t("weatherUnverified") : warning.activeCount > 0 ? metSummary(warning) : boardText("MET check clear", "Semakan MET tiada amaran", "MET 核查无警报");
   const warningTone = weatherUnknown ? "warn" : warning.activeCount > 0 ? "alert" : "ok";
-  chips.push(`<a class="verdict-chip verdict-source" data-tone="${warningTone}" href="${escapeHtml(metBulletinUrl(met))}" title="${escapeHtml(metBulletinLabel())}" target="_blank" rel="noopener noreferrer">${escapeHtml(warningLabel)} ↗</a>`);
+  chips.push(`<a class="verdict-chip verdict-source" data-tone="${warningTone}" href="${escapeHtml(metBulletinUrl(met))}" title="${escapeHtml(metBulletinLabel())}" target="_blank" rel="noopener noreferrer">${escapeHtml(warningLabel)} ↗︎</a>`);
   if (aqi != null) chips.push(`<button type="button" class="verdict-chip verdict-source haze-evidence-open" data-tone="${aqi > 150 ? "alert" : aqi > 100 ? "warn" : "ok"}" title="${escapeHtml(`${haze.source} · ${haze.station} · ${haze.takenAt}`)}">${haze.index} · ${aqi}</button>`);
   const ff = payload.floodForecast;
   if (ff?.todayCms != null && ff?.peakCms != null) {
@@ -4691,7 +4720,7 @@ function renderVerdict(payload) {
   const metUrl = metBulletinUrl(met);
   const metLinkLabel = metBulletinLabel();
   const metLinkHtml = (weatherUnknown || warning.activeCount > 0) && metUrl
-    ? `<a class="verdict-met-link" href="${escapeHtml(metUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(metLinkLabel)} ↗</a>`
+    ? `<a class="verdict-met-link" href="${escapeHtml(metUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(metLinkLabel)} ↗︎</a>`
     : "";
   // Phone: alert chips are never folded away; the sheet only holds the rest,
   // and its toggle carries the worst tone it hides (no neutral lid on a warning).
@@ -4712,7 +4741,9 @@ function renderVerdict(payload) {
       <button type="button" class="verdict-sheet-toggle" data-tone="${foldedTone}"${folded.length ? "" : " hidden"} aria-expanded="${wasOpen ? "true" : "false"}" aria-controls="verdictChips">${escapeHtml(sheetLabel)} <span class="verdict-sheet-caret" aria-hidden="true">${wasOpen ? "▴" : "▾"}</span></button>
     </div>
     ${why && why !== verb ? `<span class="verdict-reason" data-rank="2">${escapeHtml(why)}</span>` : ""}
-    ${first ? `<span class="verdict-first" data-rank="3">▸ ${escapeHtml(String(first).match(/^.*?[.。](?=\s|$|\p{Script=Han})/u)?.[0] || first)}</span>` : ""}
+    ${!first ? "" : first === readMet
+      ? `<a class="verdict-first" data-rank="3" href="${escapeHtml(metBulletinUrl(met))}" target="_blank" rel="noopener noreferrer">▸ ${escapeHtml(first)} ↗︎</a>`
+      : `<span class="verdict-first" data-rank="3">▸ ${escapeHtml(String(first).match(/^.*?[.。](?=\s|$|\p{Script=Han})/u)?.[0] || first)}</span>`}
     <div id="verdictChips" class="verdict-chips">${chips.join("")}</div>`;
   el.querySelector(".haze-evidence-open")?.addEventListener("click", () => {
     const layer = URBAN_LAYERS.find(entry => entry.id === "haze_now");
@@ -5270,7 +5301,7 @@ function renderDashboard(payload) {
     <div class="signal-card" data-warning-state="${assessment.state}">
       <strong>MET Malaysia</strong>
       <div class="meta">${escapeHtml(metSummary(assessment))}</div>
-      <a href="${escapeHtml(metBulletinUrl(met))}" target="_blank" rel="noopener noreferrer">${escapeHtml(metBulletinLabel())} ↗</a>
+      <a href="${escapeHtml(metBulletinUrl(met))}" target="_blank" rel="noopener noreferrer">${escapeHtml(metBulletinLabel())} ↗︎</a>
     </div>` : "";
 
   $("signalCards").innerHTML = signalHtml + groundHtml + metHtml;
@@ -5305,7 +5336,7 @@ function renderDashboard(payload) {
         <div class="source-copy">
           <span class="source-name">${escapeHtml(s.name)}</span>
           <span class="source-detail">${escapeHtml(s.id === "jkm-pps" ? reliefStatusText(payload.reliefCentres) : s.detail || "")}
-            ${s.id === "jkm-pps" ? '<a href="https://infobencanajkmv2.jkm.gov.my/" target="_blank" rel="noopener noreferrer">JKM InfoBencana ↗</a>' : ""}
+            ${s.id === "jkm-pps" ? '<a href="https://infobencanajkmv2.jkm.gov.my/" target="_blank" rel="noopener noreferrer">JKM InfoBencana ↗︎</a>' : ""}
           </span>
         </div>
         <div class="source-meta">
@@ -6152,7 +6183,7 @@ function openSpotReport(lat, lon) {
     <label class="sr-field"><span>${escapeHtml(t("pinNote"))}</span><textarea class="sr-note" rows="2" maxlength="280" placeholder="${escapeHtml(t("pinNoteHint"))}"></textarea></label>
     <div class="sr-actions">
       <button type="button" class="sr-copy">${escapeHtml(t("pinCopy"))}</button>
-      <a class="sr-open" href="https://talikhidmat.sarawak.gov.my/" target="_blank" rel="noopener noreferrer">Talikhidmat ↗</a>
+      <a class="sr-open" href="https://talikhidmat.sarawak.gov.my/" target="_blank" rel="noopener noreferrer">Talikhidmat ↗︎</a>
       <button type="button" class="sr-save">${escapeHtml(t("pinSave"))}</button>
     </div>
     <p class="sr-privacy">${escapeHtml(t("pinPrivacy"))}</p>`;
@@ -6211,7 +6242,7 @@ function renderWaterSupply(payload) {
     const th = intake.thresholds || {};
     const band = th.danger != null && intake.latest.v >= th.danger ? "danger" : th.warning != null && intake.latest.v >= th.warning ? "warning" : th.alert != null && intake.latest.v >= th.alert ? "alert" : "normal";
     parts.push(`<div class="ws-block">
-      <div class="ws-head"><span>${escapeHtml(t("intakeReach"))}</span><a href="${escapeHtml(intake.url)}" target="_blank" rel="noopener noreferrer">DID iHYDRO ↗</a></div>
+      <div class="ws-head"><span>${escapeHtml(t("intakeReach"))}</span><a href="${escapeHtml(intake.url)}" target="_blank" rel="noopener noreferrer">DID iHYDRO ↗︎</a></div>
       <div class="ws-value" data-band="${band}"><strong>${intake.latest.v.toFixed(2)} m</strong> · ${escapeHtml(fmtT(intake.latest.t))}</div>
       ${intakeSpark(intake)}
       <div class="ws-meta">7d ${intake.min?.toFixed(2)}–${intake.max?.toFixed(2)} m · ${["normal","alert","warning","danger"].filter((k) => th[k] != null).map((k) => `${escapeHtml(t("band_" + k))} ${th[k]} m`).join(" · ")}</div>
@@ -6222,13 +6253,13 @@ function renderWaterSupply(payload) {
   }
   const gauges = ws?.gauges?.items || [];
   if (gauges.length) {
-    parts.push(`<div class="ws-block"><div class="ws-head"><span>${escapeHtml(t("igGauges"))}</span><a href="${escapeHtml(ws.gauges.url)}" target="_blank" rel="noopener noreferrer">DID ↗</a></div>
+    parts.push(`<div class="ws-block"><div class="ws-head"><span>${escapeHtml(t("igGauges"))}</span><a href="${escapeHtml(ws.gauges.url)}" target="_blank" rel="noopener noreferrer">DID ↗︎</a></div>
       ${gauges.map((g) => `<div class="ws-row"><span>${escapeHtml(g.name.replace(/^IG\s+/i, ""))}</span><strong>${g.levelM != null ? g.levelM.toFixed(2) + " m" : "—"}</strong></div>`).join("")}
       <div class="ws-note">${escapeHtml(t("igNote"))} · ${escapeHtml(gauges[0].updated || "")}</div></div>`);
   }
-  parts.push(`<div class="ws-block"><div class="ws-head"><span>${escapeHtml(t("waterUtility"))}</span><a href="https://sarawakwater.com/" target="_blank" rel="noopener noreferrer">Sarawak Water ↗</a></div><div class="ws-note">${escapeHtml(t("utilityNotPublic"))}</div></div>`);
+  parts.push(`<div class="ws-block"><div class="ws-head"><span>${escapeHtml(t("waterUtility"))}</span><a href="https://sarawakwater.com/" target="_blank" rel="noopener noreferrer">Sarawak Water ↗︎</a></div><div class="ws-note">${escapeHtml(t("utilityNotPublic"))}</div></div>`);
   const centres = pps?.items || [];
-  parts.push(`<div class="ws-block"><div class="ws-head"><span>${escapeHtml(t("reliefCentres"))}</span><a href="${escapeHtml(pps?.url || "https://infobencanajkmv2.jkm.gov.my/")}" target="_blank" rel="noopener noreferrer">JKM InfoBencana ↗</a></div>
+  parts.push(`<div class="ws-block"><div class="ws-head"><span>${escapeHtml(t("reliefCentres"))}</span><a href="${escapeHtml(pps?.url || "https://infobencanajkmv2.jkm.gov.my/")}" target="_blank" rel="noopener noreferrer">JKM InfoBencana ↗︎</a></div>
     ${pps?.status !== "live" ? `<div class="ws-note">${escapeHtml(boardText("Open centres could not be verified.", "Pusat yang dibuka belum dapat disahkan.", "暂无法核实开放的疏散中心。"))}</div>`
       : centres.length ? centres.map((c) => `<div class="ws-row"><span>${escapeHtml(c.name)} · ${escapeHtml(c.district)}</span><strong>${c.evacuees ?? "—"}${c.capacity ? "/" + c.capacity : ""}</strong></div>`).join("")
       : `<div class="ws-note">${escapeHtml(t("reliefNone"))}${pps.sarawakOpen ? ` (${pps.sarawakOpen} ${escapeHtml(t("reliefElsewhere"))})` : ""}</div>`}
@@ -6365,7 +6396,7 @@ function renderHazeCard(haze) {
     ? boardText("Model estimate", "Anggaran model", "模型估算")
     : boardText("WAQI station reading", "Bacaan stesen WAQI", "WAQI 测站读数");
   const when = haze.takenAt ? `<span class="hc-observation" title="${escapeHtml(haze.takenAt)}">${escapeHtml(compactNrebObservation(haze.takenAt, state.lang))}</span>` : "";
-  const source = haze.url ? `<a href="${safeUrl(haze.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(haze.source)} ↗</a>` : escapeHtml(haze.source);
+  const source = haze.url ? `<a href="${safeUrl(haze.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(haze.source)} ↗︎</a>` : escapeHtml(haze.source);
   const others = haze.local.filter((s) => s.name !== "KUCHING").map((s) => `${escapeHtml(s.name.replace(" (MCAQM)", ""))} <strong>${s.api}</strong>`).join(" · ");
   card.hidden = false;
   card.dataset.level = haze.band.level;
@@ -6379,7 +6410,7 @@ function renderHazeCard(haze) {
     <div class="hc-group"><span class="hc-label">${escapeHtml(a.publicHead)}</span><ul>${a.public.map((x) => `<li>${escapeHtml(x)}</li>`).join("")}</ul></div>
     ${a.council.length ? `<details class="hc-group"><summary class="hc-label">${escapeHtml(a.councilHead)}</summary><ul>${a.council.map((x) => `<li>${escapeHtml(x)}</li>`).join("")}</ul></details>` : ""}
     <div class="hc-scale" aria-label="${escapeHtml(ui.scale)}">${API_BANDS.map((b) => `<span style="--hz:${b.color}" data-on="${b.level === haze.band.level}">${b.max === Infinity ? "300+" : b.max}</span>`).join("")}</div>
-    </details>` : `<div class="hc-group"><a href="${safeUrl(a.scaleUrl)}" target="_blank" rel="noopener noreferrer">US AQI ↗</a> · <a href="${safeUrl(a.advisoryUrl)}" target="_blank" rel="noopener noreferrer">DOE APIMS ↗</a></div>`}`;
+    </details>` : `<div class="hc-group"><a href="${safeUrl(a.scaleUrl)}" target="_blank" rel="noopener noreferrer">US AQI ↗︎</a> · <a href="${safeUrl(a.advisoryUrl)}" target="_blank" rel="noopener noreferrer">DOE APIMS ↗︎</a></div>`}`;
   card.querySelector(".hc-close").addEventListener("click", () => {
     card.hidden = true;
     const opener = document.querySelector(".haze-evidence-open");
@@ -6406,11 +6437,11 @@ function renderHazeSource(payload) {
   const rf = payload.regionalFires;
   const aqi = payload.metrics?.find((m) => m.id === "aqi")?.value;
   const counts = rf?.status === "live"
-    ? `<div class="hz-counts"><span><strong>${num(rf.kalimantan, 0)}</strong> ${escapeHtml(t("hazeKal"))}</span><span><strong>${num(rf.sarawak, 0)}</strong> ${escapeHtml(t("hazeSar"))}</span><a href="${escapeHtml(rf.url)}" target="_blank" rel="noopener noreferrer">NASA FIRMS ↗</a></div>`
+    ? `<div class="hz-counts"><span><strong>${num(rf.kalimantan, 0)}</strong> ${escapeHtml(t("hazeKal"))}</span><span><strong>${num(rf.sarawak, 0)}</strong> ${escapeHtml(t("hazeSar"))}</span><a href="${escapeHtml(rf.url)}" target="_blank" rel="noopener noreferrer">NASA FIRMS ↗︎</a></div>`
     : `<div class="hz-note">${escapeHtml(t("feedUnavailable"))}</div>`;
   const paint = (inner) => {
     el.innerHTML = `<div class="rr-kicker">${escapeHtml(t("hazeSource"))}</div>${inner}${counts}
-      <details class="rr-method"><summary>${escapeHtml(t("regimeMethod"))}</summary><p>${escapeHtml(t("hazeMethod"))} <a href="https://www.ready.noaa.gov/HYSPLIT.php" target="_blank" rel="noopener noreferrer">HYSPLIT ↗</a></p></details>`;
+      <details class="rr-method"><summary>${escapeHtml(t("regimeMethod"))}</summary><p>${escapeHtml(t("hazeMethod"))} <a href="https://www.ready.noaa.gov/HYSPLIT.php" target="_blank" rel="noopener noreferrer">HYSPLIT ↗︎</a></p></details>`;
   };
   paint(`<div class="hz-note">${escapeHtml(t("hazeComputing"))}</div>`);
   computeAirPath().then(({ path, sector }) => {
@@ -6444,7 +6475,7 @@ function renderTide(payload) {
   el.innerHTML = `<div class="rr-kicker">${escapeHtml(t("tideTitle"))}</div>
     <svg class="ws-spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Sea level, 4 days">${nowX ? `<line class="ws-normal" x1="${nowX}" x2="${nowX}" y1="0" y2="${H}"/>` : ""}<polyline points="${poly}"/></svg>
     <div class="hz-line">${escapeHtml(t("tideNextHigh"))}: ${(tide.highs || []).slice(0, 3).map((h) => `<strong>${escapeHtml(fmt(h.t))}</strong> ${h.v.toFixed(2)} m`).join(" · ") || "—"}</div>
-    <div class="hz-note">${escapeHtml(t("tideNote"))} <a href="https://open-meteo.com/en/docs/marine-weather-api" target="_blank" rel="noopener noreferrer">Open-Meteo ↗</a></div>`;
+    <div class="hz-note">${escapeHtml(t("tideNote"))} <a href="https://open-meteo.com/en/docs/marine-weather-api" target="_blank" rel="noopener noreferrer">Open-Meteo ↗︎</a></div>`;
 }
 
 // --- Rain regime (Outlook tray) -------------------------------------------------
@@ -6481,11 +6512,11 @@ function renderRainRegime(payload) {
       <div class="rr-label">${escapeHtml(t("regime_" + label))}</div>
       <ul class="rr-evidence">${(rr?.evidence || []).slice(0, 4).map((e) => `<li>${escapeHtml(e)}</li>`).join("") || `<li>${escapeHtml(t("feedUnavailable"))}</li>`}</ul>
       <details class="rr-method"><summary>${escapeHtml(t("regimeMethod"))}</summary><p>${escapeHtml(rr?.method || "")}</p>
-        <p>${(rr?.sources || []).map((src) => `<a href="${escapeHtml(src.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(src.name)} ↗</a>`).join(" · ")}</p></details>
+        <p>${(rr?.sources || []).map((src) => `<a href="${escapeHtml(src.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(src.name)} ↗︎</a>`).join(" · ")}</p></details>
     </div>
     <a class="rr-radar" href="https://www.met.gov.my/pencerapan/radar-sabah-and-sarawak" target="_blank" rel="noopener noreferrer" title="MetMalaysia Sabah & Sarawak radar composite">
       <img src="${radarImg}?t=${Math.floor(Date.now() / 600000)}" alt="MetMalaysia radar composite, Sabah and Sarawak" loading="lazy" referrerpolicy="no-referrer">
-      <span>${escapeHtml(t("metRadar"))} ↗</span>
+      <span>${escapeHtml(t("metRadar"))} ↗︎</span>
     </a>`;
   // MetMalaysia's radar host is often unreachable outside Malaysia, and the
   // request can hang rather than fail. The card starts without its radar
@@ -6508,7 +6539,7 @@ function renderCoverage(payload) {
   if (!el || el.contains(document.activeElement)) return; // don't steal focus mid-search on the 60 s refresh
   const cov = payload.mppCoverage;
   if (!cov || !["live", "retained"].includes(cov.status)) {
-    el.innerHTML = `<div class="cov-note">${escapeHtml(t("feedUnavailable"))} <a href="https://mpp.sarawak.gov.my/web/subpage/webpage_view/258" target="_blank" rel="noopener noreferrer">MPP ↗</a></div>`;
+    el.innerHTML = `<div class="cov-note">${escapeHtml(t("feedUnavailable"))} <a href="https://mpp.sarawak.gov.my/web/subpage/webpage_view/258" target="_blank" rel="noopener noreferrer">MPP ↗︎</a></div>`;
     return;
   }
   const all = [...(cov.refuse?.items || []), ...(cov.drain?.items || []), ...(cov.trees?.items || [])];
@@ -6532,7 +6563,7 @@ function renderCoverage(payload) {
       const snippet = match.length > 160 ? (() => { const i = match.toLowerCase().indexOf(q); return "…" + match.slice(Math.max(0, i - 60), i + 90) + "…"; })() : match;
       return `<div class="cov-row" data-svc="${escapeHtml(z.service)}">
         <div class="cov-row-head"><span class="cov-svc">${escapeHtml(svcLabel[z.service] || z.service)}</span><strong>${escapeHtml(z.zone)}</strong>${z.days ? `<span class="cov-days">${escapeHtml(z.days)}</span>` : ""}</div>
-        <div class="cov-who">${escapeHtml(z.contractor || "—")} · <a href="${escapeHtml(svcUrl[z.service] || "#")}" target="_blank" rel="noopener noreferrer">MPP ↗</a></div>
+        <div class="cov-who">${escapeHtml(z.contractor || "—")} · <a href="${escapeHtml(svcUrl[z.service] || "#")}" target="_blank" rel="noopener noreferrer">MPP ↗︎</a></div>
         <div class="cov-areas">${escapeHtml(snippet)}</div></div>`;
     }).join("") : `<div class="cov-hint">${escapeHtml(t("covNone"))}</div>`;
   };

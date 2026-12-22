@@ -132,8 +132,7 @@ stores no secret. Log: `~/Library/Logs/kuching-refresh.log`.
 The public site is on Cloudflare Pages and does not depend on either Mac. What moves is the clone and the timer.
 Studio clone: `/Volumes/Data/Projects/Padawan Municipality Kuching Dashboard`. Run there, in order:
 ```bash
-git checkout -- tests/flood-action.test.mjs tests/morning-trust.test.mjs   # both edits are already in main (38101b3)
-git pull --ff-only
+git fetch origin && git reset --hard origin/main   # history was rewritten 22 Dec 2026, so pull fails; this also drops the two test edits, already in main
 npm run check                                   # slop scan + all tests; there are no packages to install
 gh auth login                                   # the Studio's GitHub login had expired
 bash scripts/install-refresh-timer.sh           # start the 2-hourly refresh here

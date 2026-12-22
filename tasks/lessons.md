@@ -288,3 +288,8 @@ Per §13: the same mistake never happens twice.
 - **What went wrong:** Every render used today's flood state. On a warning day the reason only repeated the headline ("1 regional MET bulletin") and the same link appeared three times.
 - **Correct behaviour:** Render each headline source (river, stale data, act, haze, MET warning), built from a real past record, before shipping.
 - **How to recognise:** A conditional headline whose other branches have only been read, never rendered.
+
+## 2026-12-22 · Rewriting public history: what it does not reach
+- **What went wrong:** invented ward projects beside real contractor names stayed in public git history after the code removed them.
+- **Correct behaviour:** back up (`git clone --mirror` + bundle in `~/Projects/_backups/`), rewrite a mirror copy with `git filter-repo --replace-text/--replace-message`, check branch tips keep identical trees, push with `--force-with-lease` per ref. Pull request refs (`refs/pull/*`) cannot be rewritten by anyone but GitHub Support; they still hold the old commits.
+- **How to recognise:** any fabricated record that ever reached a public repo. Fix it in code the same day, and decide about history before other clones multiply.

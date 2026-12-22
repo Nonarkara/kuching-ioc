@@ -59,7 +59,7 @@
 * { box-sizing: border-box; }
 
 /* Secretary's reading preference applies to legacy hard-coded HUD faces too. */
-.dashboard-shell, .dashboard-shell *, .help-overlay, .help-overlay * {
+.dashboard-shell, .dashboard-shell *, .help-overlay-card, .help-overlay-card * {
   font-family: var(--font-sans) !important;
   font-variant-numeric: tabular-nums;
 }
@@ -939,21 +939,7 @@ html, body {
 .signal-card strong { font-size: var(--t-micro); color: var(--cyan); text-shadow: none; }
 .signal-card .val { font-size: var(--t-display); font-weight: 800; color: var(--ink); margin: 4px 0; }
 .signal-card .meta { font-size: var(--t-micro); color: var(--soft); }
-.signal-cards, .trend-list, .operation-list { padding: 6px; display: flex; flex-direction: column; gap: 3px; }
-
-.trend-item { padding: 6px 8px; border-bottom: 1px dotted var(--line); }
-.trend-item strong { color: var(--ink); font-size: var(--t-micro); }
-.trend-item .meta { color: var(--cyan); font-size: var(--t-micro); opacity: 0.8; margin-top: 1px; }
-.trend-item.is-external { opacity: 0.68; }
-.trend-empty {
-  display: grid;
-  gap: 4px;
-  padding: 8px;
-  border: 1px solid var(--line);
-  background: var(--card-bg);
-}
-.trend-empty strong { color: var(--ink); font-size: var(--t-micro); }
-.trend-empty .meta { color: var(--soft); font-size: var(--t-micro); line-height: 1.4; }
+.signal-cards, .operation-list { padding: 6px; display: flex; flex-direction: column; gap: 3px; }
 
 .operation-card { padding: 8px; background: var(--card-bg); margin-bottom: 3px; }
 .operation-card[data-severity="high"] {
@@ -1383,8 +1369,6 @@ html, body {
   border: 1px solid currentColor;
   white-space: nowrap;
 }
-.gp-delta.is-up { color: var(--amber); }
-.gp-delta.is-down { color: var(--green); }
 .gp-delta.is-flat { color: var(--soft); }
 .gp-narrative {
   font-size: var(--t-micro);
@@ -2848,30 +2832,16 @@ button, .operation-card, .metric-card, .locality-row, .locality-ward-header, .si
 
 
 /* Keyboard help overlay — power-user key-map. Hit ? to summon. */
-.help-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 1200; /* above the map and its cards */
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(1, 2, 3, 0.78);
-  animation: help-fade-in 220ms ease-out;
-}
-.help-overlay[hidden] { display: none !important; }
-@keyframes help-fade-in {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
 .help-overlay-card {
-  width: min(720px, 90vw);
+  width: min(560px, 90vw);
   max-height: 86vh;
   overflow-y: auto;
-  background: var(--hud-bg);
+  background: var(--bg);
+  color: var(--ink);
   border: 1px solid var(--cyan);
-  padding: 18px 24px 20px;
-  position: relative;
+  padding: 14px 18px 18px;
 }
+.help-overlay-card::backdrop { background: rgba(1, 2, 3, 0.6); }
 .help-head {
   display: flex;
   align-items: center;
@@ -2898,21 +2868,11 @@ button, .operation-card, .metric-card, .locality-row, .locality-ward-header, .si
   line-height: 1;
 }
 .help-close:hover { color: var(--red); border-color: var(--red); }
-.help-section {
-  margin-top: 12px;
-}
-.help-section h3 {
-  font-family: var(--font-mono);
-  font-size: var(--t-micro);
-  color: var(--cyan);
-  margin: 0 0 8px;
-  font-weight: 700;
-}
 .help-keys, .help-glyphs {
   display: grid;
-  grid-template-columns: 175px 1fr;
-  gap: 4px 16px;
-  margin: 0;
+  grid-template-columns: 110px 1fr;
+  gap: 6px 16px;
+  margin: 0 0 12px;
   font-family: var(--font-mono);
   font-size: var(--t-micro);
 }
@@ -3386,7 +3346,6 @@ body {
 
 /* Secondary evidence remains available, but never falls below a meeting-safe
    reading size.  This intentionally covers legacy components added over time. */
-.news-item,
 .news-digest-item,
 .source-item,
 .source-detail,
@@ -3396,8 +3355,6 @@ body {
 .gp-meta,
 .signal-card strong,
 .signal-card .meta,
-.trend-item strong,
-.trend-item .meta,
 .operation-card strong,
 .operation-detail,
 .flight-type,
@@ -3473,8 +3430,7 @@ body {
   .posture-title { font-size: var(--t-display); }
   .posture-detail,
   .rail-disclosure-summary,
-  .news-item,
-  .news-digest-item,
+    .news-digest-item,
   .source-item,
   .source-detail,
   .source-name,
@@ -3694,7 +3650,7 @@ input[type="range"]#aeTimeSlider::-webkit-slider-thumb:hover {
 }
 .cascade-band[data-tone="normal"]  { color: var(--green); }
 .cascade-band[data-tone="alert"]   { color: var(--amber); }
-.cascade-band[data-tone="warning"] { color: #ff7a00; }
+.cascade-band[data-tone="warning"] { color: #ef6c00; }
 .cascade-band[data-tone="danger"]  { color: var(--red); }
 .cascade-band[data-tone="na"]      { color: var(--soft); border-color: var(--line); }
 
@@ -3720,8 +3676,8 @@ input[type="range"]#aeTimeSlider::-webkit-slider-thumb:hover {
 .ward-risk-row:hover { background: var(--card-hover); }
 .wr-dot { width: 8px; height: 8px; }
 .wr-dot[data-tone="normal"]  { background: var(--green); }
-.wr-dot[data-tone="alert"]   { background: #ffd000; }
-.wr-dot[data-tone="warning"] { background: #ff7a00; }
+.wr-dot[data-tone="alert"]   { background: #f2b705; }
+.wr-dot[data-tone="warning"] { background: #ef6c00; }
 .wr-dot[data-tone="danger"]  { background: var(--red); }
 .wr-dot[data-tone="na"]      { background: var(--line); }
 .wr-ward { font-size: var(--t-micro); font-weight: 700; color: var(--ink); }
@@ -3872,8 +3828,8 @@ input[type="range"]#aeTimeSlider::-webkit-slider-thumb:hover {
 .cs-kicker { display: flex; align-items: center; gap: 6px; font-size: var(--t-micro); font-weight: 700; color: var(--soft); text-transform: uppercase; }
 .cs-kicker .cs-dot { width: 7px; height: 7px; background: var(--soft); }
 .catchment-story[data-band="normal"]  .cs-dot { background: var(--green); }
-.catchment-story[data-band="alert"]   .cs-dot { background: #ffd000; }
-.catchment-story[data-band="warning"] .cs-dot { background: #ff7a00; }
+.catchment-story[data-band="alert"]   .cs-dot { background: #f2b705; }
+.catchment-story[data-band="warning"] .cs-dot { background: #ef6c00; }
 .catchment-story[data-band="danger"]  .cs-dot { background: var(--red); }
 .cs-name {
   font-family: var(--font-sans);
@@ -4299,7 +4255,7 @@ input[type="range"]#aeTimeSlider::-webkit-slider-thumb:hover {
   .dashboard-shell .fa-reason, .dashboard-shell .fa-checklist, .dashboard-shell .hg-brief {
     font-size: var(--t-micro); line-height: 1.45;
   }
-  .news-item, .news-digest-item, .source-item, .source-detail, .source-name, .ground-pulse, .gp-title, .gp-meta, .signal-card strong, .signal-card .meta, .trend-item strong, .trend-item .meta, .operation-detail, .flight-type, .source-updated, .source-status { font-size: var(--t-micro); line-height: 1.4; }
+  .news-digest-item, .source-item, .source-detail, .source-name, .ground-pulse, .gp-title, .gp-meta, .signal-card strong, .signal-card .meta, .operation-detail, .flight-type, .source-updated, .source-status { font-size: var(--t-micro); line-height: 1.4; }
   .signal-card .val, .airport-stat .stat-val { font-size: var(--t-display); }
 
   /* --- Bottom command bar: shortcuts + disclaimer · heartbeat · share --- */

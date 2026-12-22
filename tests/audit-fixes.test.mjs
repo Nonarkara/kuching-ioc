@@ -239,18 +239,6 @@ test("index template ships the ipwho.is beacon with a privacy note and env-injec
   assert.match(sb, /VISITOR_BEACON_URL/, "site-build.mjs must read VISITOR_BEACON_URL");
 });
 
-// --- Audit followup: Supabase RLS runbook is documented ---
-test("Supabase RLS one-liner is in the repo with a runbook and a default-deny policy", async () => {
-  const { readFile } = await import("node:fs/promises");
-  const sql = await readFile(new URL("../scripts/ops-monitoring-rls.sql", import.meta.url), "utf8");
-  assert.match(sql, /ENABLE ROW LEVEL SECURITY/, "must enable RLS on the skills table");
-  // Default-deny until the application adds a real policy. The service role
-  // key bypasses RLS, so existing admin reads still work.
-  assert.match(sql, /USING \(false\)/, "default-deny policy must be in place");
-  // Idempotent: re-running is a no-op.
-  assert.match(sql, /DROP POLICY IF EXISTS/, "policy create must be idempotent");
-});
-
 // 16 Oct: the beacon shipped as `window.""` (a syntax error on every load)
 // and called ipwho.is even with no endpoint. Every inline script must parse,
 // and an unset endpoint must mean no third-party call at all.

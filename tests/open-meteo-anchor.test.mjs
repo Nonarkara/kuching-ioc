@@ -49,7 +49,7 @@ test("an anchored :30 observation still yields real next-6h and past-24h windows
 
 test("the static tier can finish climate in the browser when the bake could not", async () => {
   const app = await fs.readFile(new URL("../public/app.js", import.meta.url), "utf8");
-  const body = app.slice(app.indexOf("async function completeClimateInBrowser"), app.indexOf("async function loadEarthquakes"));
+  const body = app.slice(app.indexOf("function installClimate"), app.indexOf("async function loadEarthquakes"));
 
   // Rain regime already had this; climate did not, so a refused CI runner left
   // the Pages board on buildWeatherFallback() constants for the whole window.
@@ -68,8 +68,8 @@ test("the static tier can finish climate in the browser when the bake could not"
   assert.match(body, /mode !== "static-snapshot"/);
   // A browser-computed reading must not keep the "degraded" chip, or the board
   // labels live numbers as fallback.
-  assert.match(body, /src\.id === "open-meteo-weather" && liveW/);
-  assert.match(body, /src\.id === "open-meteo-air" && liveA/);
+  assert.match(body, /src\.id === "open-meteo-weather" && weather/);
+  assert.match(body, /src\.id === "open-meteo-air" && air/);
 });
 
 test("browser recovery cannot leave the board showing two different readings", async () => {
@@ -79,8 +79,6 @@ test("browser recovery cannot leave the board showing two different readings", a
   // The audit's P1: the first version swapped payload.climate and stopped, so
   // metrics/summary/operations still held the bake's fallback numbers — the
   // panel read 24 °C beside a metric strip reading 30 °C.
-  assert.match(helper, /const nextSummary = buildSummary\(/);
-  assert.match(helper, /const nextOperations = buildOperations\(/);
   assert.match(helper, /applyClimateToPayload\(payload, nextWeather, nextAir\)/);
 
   // Recompute from the same builders the bake used, not a hand-rolled subset.
@@ -181,25 +179,43 @@ test("every Open-Meteo anchor site uses anchorHourIndex, not an exact indexOf ma
     );
   }
 });
-test("a partially-applied recovery is impossible", async () => {
+// Runs the real functions, cut out of app.js, against a stub board.
+async function recovery({ boom = false } = {}) {
   const app = await fs.readFile(new URL("../public/app.js", import.meta.url), "utf8");
-  const helper = app.slice(app.indexOf("function applyClimateToPayload"), app.indexOf("async function loadEarthquakes"));
-  const fn = app.slice(app.indexOf("async function completeClimateInBrowser"), app.indexOf("async function loadEarthquakes"));
-
-  // The builders can throw on an unexpected payload shape. If the payload is
-  // mutated before that, a failure leaves live climate beside stale metrics and
-  // nothing ever corrects it. Compute first, commit last.
-  const applyIdx = helper.indexOf("applyClimateToPayload");
-  assert.ok(applyIdx > -1);
-  const firstClimateAssign = helper.indexOf("payload.summary = nextSummary;");
-  assert.ok(firstClimateAssign > -1 && helper.indexOf("const nextSummary =") < firstClimateAssign,
-    "nextSummary must be computed before it is assigned");
-  assert.match(helper, /\/\/ --- commit ---/, "commit phase must be visually separated");
-  assert.match(fn, /try \{[\s\S]*applyClimateToPayload\(payload, nextWeather, nextAir\);[\s\S]*\} catch \{[\s\S]*return;/,
-    "a throwing recompute must abandon the update, not leave it half-applied");
-  // And the payload must not be touched before the try succeeds.
-  const climateAssign = fn.indexOf("climate.weather = nextWeather;");
-  const tryIdx = fn.indexOf("try {", fn.indexOf("const nextWeather"));
-  assert.ok(tryIdx > -1 && climateAssign > tryIdx,
-    "climate is swapped only after the recompute succeeded");
+  const cut = (from, to) => app.slice(app.indexOf(from), app.indexOf(to, app.indexOf(from)));
+  const source = cut("function applyClimateToPayload", "async function loadEarthquakes")
+    + app.match(/const climateRecovery = [^;]+;/)[0] + app.match(/const RECOVERY_REUSE_MS = [^;]+;/)[0];
+  const calls = { weather: 0, renders: 0 };
+  const state = {};
+  const api = new Function("state", "calls", "boom", `const __MEASURING__ = false;
+    const loadWeather = async () => { calls.weather += 1; return { status: "live", temp: 31 }; };
+    const loadAirQuality = async () => ({ status: "offline" });
+    const renderDashboard = () => { calls.renders += 1; };
+    const buildMetrics = (w) => { if (boom) throw new Error("shape"); return [{ id: "heat", value: w.temp }]; };
+    ${source}
+    return { completeClimateInBrowser };`)(state, calls, boom);
+  const board = () => ({ generatedAt: "2026-12-22T00:00:00Z", delivery: { mode: "static-snapshot" }, mapScene: {},
+    climate: { weather: { status: "degraded" }, air: { status: "live" } }, sources: [{ id: "open-meteo-weather", status: "degraded" }],
+    metrics: [{ id: "heat", label: "Heat", unit: "°C", value: null }],
+    summary: { headline: "server headline" }, operations: [{ title: "server task" }] });
+  return { state, calls, board, ...api };
+}
+test("recovered weather keeps the server's headline and tasks, and survives the next refresh", async () => {
+  const r = await recovery();
+  const first = r.state.payload = r.board();
+  await r.completeClimateInBrowser(first);
+  assert.equal(first.metrics[0].value, 31);
+  assert.equal(first.summary.headline, "server headline");
+  assert.equal(first.operations[0].title, "server task");
+  const second = r.state.payload = r.board(); // 60 s later: the same snapshot, gap and all
+  await r.completeClimateInBrowser(second);
+  assert.equal(second.metrics[0].value, 31);
+  assert.equal(second.climate.weather.status, "live");
+  assert.deepEqual(r.calls, { weather: 1, renders: 1 }, "reused, not fetched or redrawn again");
+});
+test("a recovery that throws changes nothing", async () => {
+  const r = await recovery({ boom: true });
+  const payload = r.state.payload = r.board();
+  await r.completeClimateInBrowser(payload);
+  assert.deepEqual(payload, r.board());
 });

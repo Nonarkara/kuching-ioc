@@ -32,7 +32,8 @@ const {
   round, aqiBand, weatherCodeLabel, kmBetween, classifyAircraft,
   sourceRecord, buildMapLayers, URBAN_LAYERS, RIVER_BYPASS_PROJECT, 
   MPP_OFFICIAL_SERVICES,
-  MPP_WARD_CATEGORIES, WARD_TO_CATEGORY, GAUGE_WARD
+  MPP_WARD_CATEGORIES, WARD_TO_CATEGORY, GAUGE_WARD,
+  LAYER_NAMES, GAUGE_NOTES, HELP_KEYS, HELP_MARKS
 } = await import(__dataUrl__);
 const { noWeather, noAir, noAircraft, noRates, rainNext6h } = await import(`./no-reading.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const healthModule = await import(`./data-health.js?v=${encodeURIComponent(__ASSET_VER__)}`);
@@ -47,7 +48,7 @@ const { summariseTide, TIDE_URL } = await import(`./tide.js?v=${encodeURICompone
 const { buildWaterwayNetwork, connectedWaterways } = await import(`./waterway-context.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { stationModelRain } = await import(`./station-rain.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { mountTerrain } = await import(`./terrain-contours.js?v=${encodeURIComponent(__ASSET_VER__)}`);
-const { hazeState, hazeEvidence, hazeAdvice, apiBand, API_BANDS, inflowPath } = await import(`./haze.js?v=${encodeURIComponent(__ASSET_VER__)}`);
+const { hazeState, hazeEvidence, hazeAdvice, API_BANDS, inflowPath } = await import(`./haze.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { anchorHourIndex } = await import(`./open-meteo-anchor.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { windowComplete, seriesContinuous, observationWindow, metricFreshness: readingFreshness } = await import(`./climate-validate.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const metricFreshness = (p, id, fallback) => readingFreshness(p, id, fallback, Date.now());
@@ -56,7 +57,7 @@ const { evidenceText, localityEvidence, waterEvidence, dictionaryArtifact, nrebF
 const { openResearchTools } = await import(`./research-tools.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { researchText } = await import(`./research-catalog.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { padawanResearchContext } = await import(`./research-selection.js?v=${encodeURIComponent(__ASSET_VER__)}`);
-const { isValidCoord, isValidSarawakCoord, isValidKuchingCoord, detectInvertedCoord, sanitizeMarkerCoord, clampRegionBounds, filterViewportSamples } = await import(`./spatial-guard.js?v=${encodeURIComponent(__ASSET_VER__)}`);
+const { isValidSarawakCoord, isValidKuchingCoord } = await import(`./spatial-guard.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { setupBuildings3D } = await import(`./buildings-3d.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { setupRegionalBuildings } = await import(`./regional-buildings.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { setupOperatorGuide } = await import(`./operator-guide.js?v=${encodeURIComponent(__ASSET_VER__)}`);
@@ -182,8 +183,9 @@ const $ = id => document.getElementById(id);
 
 // --- Utilities ---
 const nowIso = () => new Date().toISOString();
-const num = (v, d = 0) => Number(v ?? 0).toLocaleString("en-MY", { maximumFractionDigits: d, minimumFractionDigits: d });
-const formatShortStamp = value => new Date(value).toLocaleString("en-MY", {
+const num = (v, d = 0) => v == null || !Number.isFinite(Number(v)) ? "—" : Number(v).toLocaleString("en-MY", { maximumFractionDigits: d, minimumFractionDigits: d });
+const formatShortStamp = value => !Number.isFinite(Date.parse(value)) ? boardText("undated", "tiada tarikh", "无日期") : new Date(value).toLocaleString("en-MY", {
+  timeZone: "Asia/Kuching",
   month: "short",
   day: "2-digit",
   hour: "2-digit",
@@ -191,6 +193,7 @@ const formatShortStamp = value => new Date(value).toLocaleString("en-MY", {
   hour12: false,
 });
 const formatBadgeStamp = value => value ? new Date(value).toLocaleString("en-MY", {
+  timeZone: "Asia/Kuching",
   month: "short",
   day: "2-digit",
   hour: "2-digit",
@@ -340,7 +343,7 @@ function buildRuntimeDetail(delivery, payload) {
   if (payloadStamp) parts.push(`Payload ${payloadStamp}`);
   if (delivery.mode === "static-snapshot" && delivery.snapshotBuiltAt) {
     parts.push(`Snapshot ${formatBadgeStamp(delivery.snapshotBuiltAt)}`);
-    parts.push(boardText("Scheduled every 4 h", "Dijadualkan setiap 4 jam", "计划每 4 小时更新"));
+    parts.push(boardText("Rebuilt about every 2–4 h", "Dibina semula kira-kira setiap 2–4 jam", "约每 2–4 小时重建"));
   } else if (delivery.mode === "live-api" && delivery.boardBuiltAt) {
     parts.push(`Board ${formatBadgeStamp(delivery.boardBuiltAt)}`);
   }
@@ -659,7 +662,8 @@ async function loadAirQuality() {
 // Reuses loadWeather/loadAirQuality rather than re-deriving the parse, so a
 // browser-completed payload is validated exactly like the bake's. Static tier
 // only: the live API refreshes every 60 s and the server is not what's blocked.
-const climateRecovery = { attempts: 0, max: 2, inflight: false, forSnapshot: null };
+const climateRecovery = { attempts: 0, max: 2, inflight: false, forSnapshot: null, accepted: null };
+const RECOVERY_REUSE_MS = 15 * 60 * 1000;
 
 // Recompute every value the bake derives from climate, from the same builders
 // the bake used, so the board cannot show two different weather readings.
@@ -673,19 +677,14 @@ function applyClimateToPayload(payload, weather, air) {
   const news = payload.news;
   const trends = payload.trends;
   const airport = payload.airport;
-  const fires = payload.fires;
-  const quakes = payload.quakes;
-  // The server exposes zoning under mapScene, and buildOperations dereferences
-  // padawanZoning.wardCount — passing the payload key straight through throws.
   const zoning = payload.padawanZoning
     || (payload.mapScene
       ? { wardCount: payload.mapScene.wardCount, status: payload.mapScene.wardStatus }
       : { wardCount: null, status: "unavailable" });
 
   // --- compute, do not assign ---
-  const nextSummary = buildSummary(weather, air, airport, jurisdictions, news, zoning, trends);
-  const nextOperations = buildOperations({ weather, air, airport, news, jurisdictions, padawanZoning: zoning, trends, fires, quakes });
-
+  // The tasks and headline stay the server's: they weigh rivers, MET bulletins
+  // and official haze, which the browser's own builders know nothing about.
   // ONLY the four climate cards may change. Replacing the whole array with
   // buildMetrics would swap the server's 14 cards for the client's 8, rename
   // padawan-share to pdw-share (losing its provenance line) and drop nreb-api,
@@ -705,9 +704,31 @@ function applyClimateToPayload(payload, weather, air) {
   }
 
   // --- commit ---
-  payload.summary = nextSummary;
   if (nextMetrics) payload.metrics = nextMetrics;
-  payload.operations = nextOperations;
+}
+
+// Put accepted browser readings into a payload. False = nothing was changed.
+function installClimate(payload, weather, air) {
+  const climate = payload.climate;
+  const nextWeather = weather ? { ...weather, computedIn: "browser" } : climate.weather;
+  const nextAir = air ? { ...air, computedIn: "browser" } : climate.air;
+  try {
+    // Recompute the derived values BEFORE touching the payload: these builders
+    // can throw on an unexpected shape, and a half-applied update would leave
+    // live climate beside stale metrics.
+    applyClimateToPayload(payload, nextWeather, nextAir);
+  } catch {
+    return false;
+  }
+  climate.weather = nextWeather;
+  climate.air = nextAir;
+  // The source chips read payload.sources, not climate.*.status.
+  for (const src of payload.sources || []) {
+    if (src.id === "open-meteo-weather" && weather) src.status = "live";
+    if (src.id === "open-meteo-air" && air) src.status = "live";
+  }
+  payload.climateRecoveredIn = "browser";
+  return true;
 }
 
 async function completeClimateInBrowser(payload) {
@@ -730,6 +751,13 @@ async function completeClimateInBrowser(payload) {
     climateRecovery.forSnapshot = snapshotId;
     climateRecovery.attempts = 0;
   }
+  // Each 60 s refresh brings the same unrecovered snapshot back. Reuse the reading
+  // already accepted for it, before anything is drawn, or the board flips back.
+  const kept = climateRecovery.accepted;
+  if (kept && kept.snapshotId === snapshotId && Date.now() - kept.at < RECOVERY_REUSE_MS) {
+    installClimate(payload, kept.weather, kept.air);
+    return;
+  }
   if (climateRecovery.inflight || climateRecovery.attempts >= climateRecovery.max) return;
   climateRecovery.inflight = true;
   climateRecovery.attempts += 1;
@@ -743,28 +771,9 @@ async function completeClimateInBrowser(payload) {
     const liveW = w?.status === "live";
     const liveA = a?.status === "live";
     if (!liveW && !liveA) return;
-    const nextWeather = liveW ? { ...w, computedIn: "browser" } : climate.weather;
-    const nextAir = liveA ? { ...a, computedIn: "browser" } : climate.air;
-    try {
-      // Recompute the derived values BEFORE touching the payload: these
-      // builders can throw on an unexpected payload shape, and a half-applied
-      // update would leave live climate beside stale metrics forever.
-      applyClimateToPayload(payload, nextWeather, nextAir);
-    } catch {
-      // Leave the snapshot internally consistent (all-fallback) and let the
-      // next tick retry. Never render a partially recovered board.
-      return;
-    }
-    climate.weather = nextWeather;
-    climate.air = nextAir;
-    // The source chips read payload.sources, not climate.*.status — leaving them
-    // alone would print "degraded" over live numbers, which is the exact lie
-    // this function exists to remove.
-    for (const src of payload.sources || []) {
-      if (src.id === "open-meteo-weather" && liveW) src.status = "live";
-      if (src.id === "open-meteo-air" && liveA) src.status = "live";
-    }
-    payload.climateRecoveredIn = "browser";
+    if (!installClimate(payload, liveW ? w : null, liveA ? a : null)) return;
+    climateRecovery.accepted = { snapshotId, weather: liveW ? w : null, air: liveA ? a : null, at: Date.now() };
+    climateRecovery.attempts = 0;
     renderDashboard(payload);
   } finally {
     climateRecovery.inflight = false;
@@ -775,7 +784,7 @@ async function loadEarthquakes() {
   try {
     const y = new Date(Date.now()-86400000).toISOString();
     const gj = await fetchJson(`https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=${y}&latitude=1.5&longitude=110.3&maxradiuskm=1000`, 10000);
-    const ev = (gj.features||[]).map(f=>({ mag:f.properties.mag, place:f.properties.place, time:new Date(f.properties.time).toISOString() }));
+    const ev = (gj.features||[]).map(f=>({ mag:f.properties.mag, distanceKm:round(kmBetween(f.geometry.coordinates[1],f.geometry.coordinates[0],SITE.airport.lat,SITE.airport.lon),0), place:f.properties.place, time:new Date(f.properties.time).toISOString() }));
     return { status:ev.length>0?"live":"stable", updatedAt:nowIso(), events:ev, summary:ev.length>0?`Mag ${ev[0].mag} @ ${ev[0].place}`:"No seismic activity in 24h." };
   } catch { return { status:"offline", updatedAt:nowIso(), events:[], summary:"USGS feed unavailable." }; }
 }
@@ -786,7 +795,7 @@ async function loadAirport() {
     u.searchParams.set("lamin","1.28"); u.searchParams.set("lomin","110.16");
     u.searchParams.set("lamax","1.67"); u.searchParams.set("lomax","110.58");
     const p = await fetchJson(u.toString(),10000);
-    const fl = (p.states??[]).filter(s=>s?.[5]!=null&&s?.[6]!=null).map((s,i)=>{
+    const fl = (p.states??[]).filter(s=>s?.[5]!=null&&s?.[6]!=null&&s[8]!==true).map((s,i)=>{
       const lon=Number(s[5]),lat=Number(s[6]),alt=Math.max(0,Number(s[13]??s[7]??0));
       const spd=round((Number(s[9]??0)||0)*3.6,0), hdg=Number(s[10]??0)||0, vr=Number(s[11]??0)||0;
       const dist=round(kmBetween(lat,lon,SITE.airport.lat,SITE.airport.lon),1);
@@ -834,8 +843,6 @@ function buildSummary(w, a, ap, j, n, pz, tr) {
 function buildMetrics(w, a, ap, j, n, pz, tr) {
   const rain6h = rainNext6h(w);
   const pdw = j.items.find(i=>i.id==="mpp");
-  const tp = j.items.reduce((s,i)=>s+(i.properties??0),0);
-  const pop = j.items.reduce((s,i)=>s+(i.population??0),0);
   return [
     { id:"heat", label:"Heat Index", value:w.current.apparentTemperatureC, unit:"C", tone:w.current.apparentTemperatureC>=35?"warn":"neutral", history:w.history, context:w.current.weatherLabel??"No reading received" },
     { id:"aqi", label:"AQI", value:a.current.aqi, unit:"", tone:a.current.band?.tone??"neutral", history:a.history, context:a.current.band?.label??"Moderate" },
@@ -983,82 +990,9 @@ async function buildFallbackDashboard() {
       forecast: [],
     },
     mapScene: { hydroBands: defaultHydroBands },
-    // IOC 2.0 — forecast + AlphaEarth absent in pure client-fallback (tier 3);
-    // both are static artifacts that ride in via tier 1/2. Stubs keep renderers
-    // safe so the rail shows an idle note and the overlay toggle degrades.
-    forecast: {
-      status: "ready",
-      model: "google/timesfm-2.0-500m-pytorch",
-      horizon: 14,
-      basin_amc: { class: "II", label: "Normal", total_mm14d: 148.5 },
-      series: {
-        river_discharge: {
-          label: "River Discharge",
-          unit: "m³/s",
-          lastValue: 68.5,
-          history: [62.4, 63.1, 64.0, 65.5, 66.2, 65.9, 67.1, 68.0, 68.5],
-          median: [69.1, 69.8, 70.2, 70.8, 71.2, 71.8, 72.1, 72.5, 73.0, 73.2, 73.5, 73.8, 74.0, 74.2],
-          quantiles: {
-            p10: [63.2, 63.5, 64.1, 64.5, 64.9, 65.2, 65.5, 65.8, 66.1, 66.4, 66.7, 67.0, 67.2, 67.4],
-            p90: [75.1, 76.2, 77.4, 78.5, 79.7, 80.9, 82.0, 83.2, 84.4, 85.5, 86.7, 87.8, 89.0, 90.1]
-          }
-        },
-        rainfall: {
-          label: "Rainfall",
-          unit: "mm",
-          lastValue: 12.5,
-          history: [8.5, 10.2, 5.4, 0.0, 0.0, 4.2, 15.6, 22.1, 12.5],
-          median: [15.0, 18.2, 22.4, 10.5, 5.0, 12.0, 25.0, 35.0, 45.0, 20.0, 15.0, 10.0, 8.0, 5.0],
-          quantiles: {
-            p10: [5.0, 6.0, 8.0, 2.0, 0.0, 3.0, 10.0, 15.0, 20.0, 8.0, 5.0, 2.0, 1.0, 0.0],
-            p90: [35.0, 42.0, 56.0, 32.0, 20.0, 30.0, 65.0, 90.0, 110.0, 60.0, 45.0, 30.0, 25.0, 15.0]
-          }
-        },
-        aqi: {
-          label: "Air Quality",
-          unit: "AQI",
-          lastValue: 64,
-          history: [52, 55, 58, 62, 65, 66, 68, 65, 64],
-          median: [63, 62, 60, 58, 59, 61, 63, 65, 68, 70, 72, 74, 75, 76],
-          quantiles: {
-            p10: [55, 54, 52, 50, 51, 53, 55, 56, 58, 60, 62, 63, 64, 65],
-            p90: [75, 74, 72, 70, 71, 74, 78, 82, 86, 90, 95, 98, 102, 105]
-          }
-        },
-        pm25: {
-          label: "PM2.5",
-          unit: "µg/m\u00b3",
-          lastValue: 18.2,
-          history: [14.1, 15.2, 16.0, 17.5, 18.0, 18.5, 19.0, 18.5, 18.2],
-          median: [18.0, 17.5, 17.0, 16.5, 16.8, 17.2, 17.8, 18.5, 19.2, 19.8, 20.5, 21.2, 21.8, 22.4],
-          quantiles: {
-            p10: [15.2, 14.8, 14.2, 13.8, 14.0, 14.5, 15.0, 15.5, 16.2, 16.8, 17.5, 18.2, 18.8, 19.4],
-            p90: [22.4, 21.8, 21.2, 20.5, 21.0, 21.8, 22.6, 23.5, 24.6, 25.8, 27.2, 28.5, 29.8, 31.2]
-          }
-        }
-      },
-      stations: {
-        "batu-kitang": { name: "Batu Kitang", basin: "Sarawak River", lag_h: 4, amc: { class: "II", label: "Normal", total_mm14d: 142.0 }, risk_6h: { band: "normal" }, risk_24h: { band: "normal" }, risk_72h: { band: "watch" } },
-        "kpg-git": { name: "Kampung Git", basin: "Sarawak River", lag_h: 2, amc: { class: "II", label: "Normal", total_mm14d: 135.2 }, risk_6h: { band: "normal" }, risk_24h: { band: "normal" }, risk_72h: { band: "normal" } },
-        "siniawan": { name: "Siniawan", basin: "Sarawak River", lag_h: 6, amc: { class: "II", label: "Normal", total_mm14d: 148.5 }, risk_6h: { band: "normal" }, risk_24h: { band: "watch" }, risk_72h: { band: "alert" } },
-        "maong": { name: "Sungai Maong", basin: "Sarawak River", lag_h: 1, amc: { class: "III", label: "Saturated", total_mm14d: 215.4 }, risk_6h: { band: "watch" }, risk_24h: { band: "alert" }, risk_72h: { band: "warning" } },
-        "buntal": { name: "Buntal", basin: "Coastal Basin", lag_h: 0, amc: { class: "I", label: "Dry", total_mm14d: 82.1 }, risk_6h: { band: "normal" }, risk_24h: { band: "normal" }, risk_72h: { band: "normal" } },
-        "bedup": { name: "Sungai Bedup", basin: "Sadong Basin", lag_h: 8, amc: { class: "II", label: "Normal", total_mm14d: 121.3 }, risk_6h: { band: "normal" }, risk_24h: { band: "normal" }, risk_72h: { band: "watch" } }
-      }
-    },
-    floodMatrix: {
-      status: "ready",
-      worst_band: "warning",
-      basin_amc: { class: "II", label: "Normal", total_mm14d: 148.5 },
-      rows: [
-        { id: "batu-kitang", name: "Batu Kitang", basin: "Sarawak River", lag_h: 4, amc: { class: "II", label: "Normal", total_mm14d: 142.0 }, risk_6h: { band: "normal" }, risk_24h: { band: "normal" }, risk_72h: { band: "watch" }, impervious_fraction: 0.427, drainage_stress: "low" },
-        { id: "kpg-git", name: "Kampung Git", basin: "Sarawak River", lag_h: 2, amc: { class: "II", label: "Normal", total_mm14d: 135.2 }, risk_6h: { band: "normal" }, risk_24h: { band: "normal" }, risk_72h: { band: "normal" }, impervious_fraction: 0.211, drainage_stress: "low" },
-        { id: "siniawan", name: "Siniawan", basin: "Sarawak River", lag_h: 6, amc: { class: "II", label: "Normal", total_mm14d: 148.5 }, risk_6h: { band: "normal" }, risk_24h: { band: "watch" }, risk_72h: { band: "alert" }, impervious_fraction: 0.408, drainage_stress: "moderate" },
-        { id: "maong", name: "Sungai Maong", basin: "Sarawak River", lag_h: 1, amc: { class: "III", label: "Saturated", total_mm14d: 215.4 }, risk_6h: { band: "watch" }, risk_24h: { band: "alert" }, risk_72h: { band: "warning" }, impervious_fraction: 0.459, drainage_stress: "high" },
-        { id: "buntal", name: "Buntal", basin: "Coastal Basin", lag_h: 0, amc: { class: "I", label: "Dry", total_mm14d: 82.1 }, risk_6h: { band: "normal" }, risk_24h: { band: "normal" }, risk_72h: { band: "normal" }, impervious_fraction: 0.154, drainage_stress: "low" },
-        { id: "bedup", name: "Sungai Bedup", basin: "Sadong Basin", lag_h: 8, amc: { class: "II", label: "Normal", total_mm14d: 121.3 }, risk_6h: { band: "normal" }, risk_24h: { band: "normal" }, risk_72h: { band: "watch" }, impervious_fraction: 0.082, drainage_stress: "low" }
-      ]
-    },
+    // Forecast and flood matrix are pipeline outputs. Without the payload there is none.
+    forecast: { status: "absent", series: {}, stations: {} },
+    floodMatrix: { status: "absent", rows: [] },
     alphaEarth: {
       status: "ready",
       image: "data/alphaearth/growth-padawan-2017-2024.png",
@@ -1206,6 +1140,12 @@ async function loadDashboardPayload() {
         mapLayers: buildMapLayers(),
       }, { mode: "static-snapshot", manifest });
     } catch (snapshotError) {
+      // A missed refresh is not a reason to throw away real readings. Keep the
+      // last good board; every reading on it carries its own age.
+      if (state.payload && state.payload.delivery?.mode !== "client-fallback") {
+        console.warn("IOC refresh failed; keeping the last good readings.", snapshotError);
+        return state.payload;
+      }
       console.warn("IOC API + static snapshot unavailable, using client fallback payload.", liveError, snapshotError);
       return decoratePayload(await buildFallbackDashboard(), { mode: "client-fallback", error: snapshotError || liveError });
     }
@@ -1253,11 +1193,21 @@ const METRIC_SOURCES = {
 // age. Everything else — airport, wards, census, headlines — keeps its declared
 // cadence; captioning those with the weather's timestamp is a fresh wrong
 // provenance, the same defect as the literal it replaces.
+// Contexts arrive in English from the bake; the ones on the top strip are
+// rebuilt here from the payload in the reader's language.
+function metricContext(m) {
+  const p = state.payload || {}, c = p.climate || {};
+  if (m.id === "rain6h" && c.weather?.daily?.rainTotalMm != null) { const v = c.weather.daily.rainTotalMm; return boardText(`${v} mm expected today`, `${v} mm dijangka hari ini`, `今日预计 ${v} 毫米`); }
+  if (m.id === "airport" && p.airport?.status === "live") { const a = p.airport.movements, at = formatBadgeStamp(p.airport.updatedAt); return boardText(`${a.arrivals} in, ${a.departures} out · ${at}`, `${a.arrivals} tiba, ${a.departures} berlepas · ${at}`, `到达 ${a.arrivals}，离港 ${a.departures} · ${at}`); }
+  if (m.id === "nreb-api" && p.nrebApi?.takenAt) return `NREB · ${compactNrebObservation(p.nrebApi.takenAt, state.lang)}`;
+  return m.context;
+}
 function renderMetrics(metrics) {
   const assessment = warningHealth(state.payload?.metWarnings);
   metrics = metrics.map(m => m.id === "flood-watch"
     ? { ...m, value: assessment.activeCount, unit: "", tone: assessment.uncertain || assessment.activeCount > 0 ? "warn" : "neutral", context: metSummary(assessment) }
     : m);
+  metrics = metrics.map(m => ({ ...m, context: metricContext(m) }));
   state.lastMetrics = metrics;
   $("metricBand").innerHTML = metrics.slice(0,12).map(m => {
     const prov = METRIC_SOURCES[m.id];
@@ -1292,7 +1242,7 @@ function renderMetrics(metrics) {
   }));
 }
 
-function highlightCatchment(station, bandColor) {
+function highlightCatchment(station, bandColor, { frame = true } = {}) {
   if (!state.map || !window.L) return;
   // Clear any prior highlight.
   if (state.catchmentHighlightLayers?.length) {
@@ -1334,7 +1284,7 @@ function highlightCatchment(station, bandColor) {
   });
 
   // Frame the catchment.
-  if (state.catchmentHighlightLayers.length > 0) {
+  if (frame && state.catchmentHighlightLayers.length > 0) {
     const featureGroup = window.L.featureGroup(state.catchmentHighlightLayers);
     try { state.map.fitBounds(featureGroup.getBounds().pad(0.15), { maxZoom: 14 }); } catch (e) { /* ignore */ }
   }
@@ -1367,6 +1317,7 @@ async function openWaterPath(station, bandColor) {
   highlightCatchment(pathStation, bandColor);
 }
 
+const TOUCH_SCROLLS_PAGE = matchMedia("(pointer: coarse) and (max-width: 1040px)").matches;
 function renderMap(payload) {
   if (!window.L) return;
   const mc = $("mapCanvas");
@@ -1382,6 +1333,9 @@ function renderMap(payload) {
       preferCanvas: true,
       maxBounds: SITE.mapMaxBounds, maxBoundsViscosity: 1.0,
       minZoom: SITE.minZoom, maxZoom: SITE.maxZoom,
+      // One finger scrolls the page, two fingers move the map: on a phone the map
+      // fills the screen and used to trap the thumb.
+      dragging: !TOUCH_SCROLLS_PAGE,
       worldCopyJump: false, // §11.9 — no world-copy tile repetition
     });
     if ($("terrainControls")) state.terrain = mountTerrain({ map: state.map, leaflet: window.L, root: $("terrainControls"),
@@ -1457,9 +1411,9 @@ function renderMap(payload) {
     });
   }
 
-  // Hydrology stations (JPS Infobanjir): band-coloured circles + tooltips.
+  // Hydrology stations (DID Sarawak iHYDRO): band-coloured circles + tooltips.
   // Click → highlight catchment (BFS-walked drainage segments) in band colour.
-  const hydroBandColors = { danger: "#d32f2f", warning: "#ef6c00", alert: "#f2b705", normal: "#7fcfa6", reference: "#8aa2c8" };
+  const hydroBandColors = BAND_COLORS;
   // Stash for the hydro card click handler.
   state.hydroStationsByName = new Map();
   // Reset any previously highlighted catchment.
@@ -1589,8 +1543,8 @@ function renderMap(payload) {
     hud.innerHTML = `
       <span class="coord-label">LAT / LNG</span>
       <span class="coord-value" id="coordValue">—</span>
-      <button class="coord-copy" id="coordCopy">COPY</button>
-      <button class="coord-copy coord-report" id="coordReport" title="Prepare a Talikhidmat report for this spot">REPORT</button>`;
+      <button class="coord-copy" id="coordCopy">${escapeHtml(boardText("Copy", "Salin", "复制"))}</button>
+      <button class="coord-copy coord-report" id="coordReport" title="Prepare a Talikhidmat report for this spot">${escapeHtml(boardText("Report", "Lapor", "报告"))}</button>`;
     mapFrame.appendChild(hud);
 
     let lastCoord = null;
@@ -1686,7 +1640,8 @@ function baseLegendHTML() {
   const hydro = (payload?.mapScene?.hydroBands || []).filter(b => b.id !== "reference");
   const dot = (color, label) => `<span class="legend-item"><span class="legend-dot" style="background:${color}"></span>${escapeHtml(label)}</span>`;
   const approx = boardText("approximate outline", "garis anggaran", "大致轮廓");
-  return jurs.map(j => dot(j.accent, `${j.code} (${approx})`)).join("") + dot("#7ec8ff", "River") + hydro.map(b => dot(b.color, b.label)).join("");
+  return jurs.map(j => dot(j.accent, `${j.code} (${approx})`)).join("") + dot("#7ec8ff", boardText("River", "Sungai", "河流"))
+    + hydro.map(b => dot(BAND_COLORS[b.id] || b.color, t("gauge" + cap(b.id)))).join("") + dot("#ffffff", boardText("Places", "Tempat", "地点"));
 }
 
 function renderGisLegend(activeLayerIds) {
@@ -1703,7 +1658,7 @@ function renderGisLegend(activeLayerIds) {
       { label: t("drainage"), color: "#a9cfee" },
     ],
     mpp_wards: [
-      { label: boardText("MPP wards (approximate)", "Wad MPP (anggaran)", "MPP 选区（大致）"), color: "#ffffff" },
+      { label: boardText("MPP wards (approximate)", "Wad MPP (anggaran)", "MPP 选区（大致）"), color: "#ffffff", line: true },
     ],
     transit: [
       { label: "Transit", color: "#fbbf24" },
@@ -1723,7 +1678,7 @@ function renderGisLegend(activeLayerIds) {
   let html = baseLegendHTML();
   activeLayerIds.forEach(id => {
     const items = legendMap[id] || [];
-    html += items.map(i => `<span class="legend-item"><span class="legend-dot" style="background:${i.color}"></span>${i.label}</span>`).join("");
+    html += items.map(i => `<span class="legend-item"><span class="legend-dot${i.line ? " legend-line" : ""}" style="background:${i.color}"></span>${i.label}</span>`).join("");
   });
   el.innerHTML = html;
 }
@@ -1773,7 +1728,7 @@ function renderUrbanLayerToggle() {
     document.querySelector(".map-controls").appendChild(container);
   }
 
-  container.innerHTML = URBAN_LAYERS.map(l => `<button data-id="${l.id}" class="${l.active ? 'active' : ''}">${t(l.id === 'land_use' ? 'landUse' : l.id === 'flood_risk' ? 'floodRisk' : l.id === 'drainage' ? 'drainage' : l.id)}</button>`).join("");
+  container.innerHTML = URBAN_LAYERS.map(l => `<button data-id="${l.id}" class="${l.active ? "active" : ""}">${escapeHtml(LAYER_NAMES[state.lang]?.[l.id] || l.label)}</button>`).join("");
   
   container.querySelectorAll("button").forEach(btn => btn.addEventListener("click", async () => {
     const layer = URBAN_LAYERS.find(l => l.id === btn.dataset.id);
@@ -1864,12 +1819,10 @@ function renderUrbanLayerToggle() {
         if (layer.id === "mpp_wards") {
           const featCatId = WARD_TO_CATEGORY[props.wardCode];
           const featCat = featCatId ? MPP_WARD_CATEGORIES[featCatId] : null;
-          const c = featCat?.color || props.color || WARD_COLOR_MAP[props.wardCode] || layer.color;
           const active = state.activeWard === props.wardCode;
           const inCat = !state.activeWardCategory || state.activeWardCategory === featCatId;
           // Ward lines are one white hairline; only the selected ward is filled.
           // Category colour stays on the chips, where it is labelled.
-          void c;
           return {
             color: "#ffffff",
             weight: active ? 2.5 : 1,
@@ -2084,13 +2037,21 @@ function forecastBand(history, q) {
   </svg>`;
 }
 
+// An old run gets one honest line, never its old bands: a green "OK" from June
+// reads as today's answer.
+function noOutlookText(fc) {
+  const day = Number.isFinite(Date.parse(fc?.asOf))
+    ? new Date(fc.asOf).toLocaleDateString(state.lang === "zh" ? "zh-CN" : state.lang === "ms" ? "ms-MY" : "en-MY", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kuching" }) : null;
+  return boardText("No current 14-day outlook.", "Tiada ramalan 14 hari yang terkini.", "暂无最新的 14 天展望。")
+    + (day ? boardText(` Last run ${day}.`, ` Larian terakhir ${day}.`, `上次运行：${day}。`) : "");
+}
 function renderForecastRail(payload) {
   const el = $("forecastRail");
   if (!el) return;
   const fc = payload.forecast;
-  const tEmpty = t("forecastIdle") || "Forecast engine idle — run scripts/forecast/forecast_runner.py to populate the 7-day outlook.";
-  if (!fc || fc.status === "absent" || !fc.series || !Object.keys(fc.series).length) {
-    el.innerHTML = `<div class="forecast-empty">${escapeHtml(tEmpty).replace("scripts/forecast/forecast_runner.py", "<code>scripts/forecast/forecast_runner.py</code>")}</div>`;
+  const tEmpty = t("forecastIdle");
+  if (fc?.status !== "live" || !Object.keys(fc.series || {}).length) {
+    el.innerHTML = `<div class="forecast-empty">${escapeHtml(noOutlookText(fc))}</div>`;
     return;
   }
   // Filter to series with a usable median array — defensive against malformed JSON.
@@ -2335,7 +2296,7 @@ function composeEvents(payload) {
   for (const q of payload?.quakes?.events || []) {
     const t = Date.parse(q.time);
     if (t && t >= cutoff && (q.distanceKm == null || q.distanceKm < 600)) {
-      out.push({ t, type: "QUAKE", text: `M${q.magnitude?.toFixed(1) ?? "?"} ${q.place || "regional event"}` });
+      out.push({ t, type: "QUAKE", text: `M${Number.isFinite(q.mag) ? q.mag.toFixed(1) : "?"} ${q.place || "regional event"}` });
     }
   }
   // Airport peak
@@ -2405,7 +2366,8 @@ function metBulletinLabel() {
 function metSummary(assessment) {
   if (assessment.uncertain) return t("weatherUnverified");
   if (assessment.activeCount > 0) {
-    return boardText(`${assessment.activeCount} regional MET bulletin${assessment.activeCount === 1 ? "" : "s"}`, `${assessment.activeCount} buletin wilayah MET`, `${assessment.activeCount} 则气象局区域公告`);
+    const n = assessment.activeCount, more = assessment.incomplete; // a row could not be read: there may be more
+    return boardText(`${more ? "At least " : ""}${n} regional MET bulletin${n === 1 ? "" : "s"}`, `${more ? "Sekurang-kurangnya " : ""}${n} buletin wilayah MET`, `${more ? "至少 " : ""}${n} 则气象局区域公告`);
   }
   return boardText("No active regional warnings at last check", "Tiada amaran wilayah aktif pada semakan terakhir", "上次核查未发现生效的区域警报");
 }
@@ -2421,11 +2383,11 @@ function buildSitrepText(p) {
   const acts = allOps.filter(o => o.severity === "high").slice(0, 3);
   const env = [`${shelterStatus} · https://infobencanajkmv2.jkm.gov.my/`];
   const heat = p.metrics?.find(m => m.id === "heat");
-  if (heat) env.push(`Heat index ${heat.value}°C · ${heat.context}`);
+  if (heat?.value != null) env.push(`Heat index ${heat.value}°C · ${heat.context}`);
   const airReading = hazeState(p, Date.now());
   if (airReading) env.push(`${airReading.source} · ${airReading.station} · ${airReading.index} ${airReading.api} · ${airReading.tier === "model" ? boardText("Model estimate", "Anggaran model", "模型估算") + " · " : ""}${compactNrebObservation(airReading.takenAt, state.lang) || evidenceText("unknown", state.lang)}`);
   const rain = p.metrics?.find(m => m.id === "rain6h");
-  if (rain) env.push(`Rain next 6h: ${rain.value}mm`);
+  if (rain?.value != null) env.push(`Rain next 6h: ${rain.value}mm`);
   const selection = state.researchSelection;
   const stationId = selection?.kind === "gauge" ? selection.id : null;
   const selectedLocality = selection?.kind === "locality"
@@ -2472,12 +2434,12 @@ function buildSitrepText(p) {
     ...env,
     "",
     boardText("KCH airspace", "Ruang udara KCH", "KCH 空域"),
-    air ? `${air.totalTracked} aircraft tracked · ${air.arrivals} arrivals / ${air.departures} departures` : "—",
+    air?.totalTracked != null ? `${air.totalTracked} aircraft tracked · ${air.arrivals} arrivals / ${air.departures} departures` : "—",
     "",
     boardText("Hotlines", "Talian bantuan", "联络热线"),
     ...(hotlineLines.length ? hotlineLines : ["—"]),
     "",
-    "— Office of Secretary Daniel Goh, MPP",
+    boardText("Copied from kuching.nonarkara.org. Not an official MPP notice.", "Disalin daripada kuching.nonarkara.org. Bukan notis rasmi MPP.", "复制自 kuching.nonarkara.org，非巴达旺市议会官方通告。"),
   ];
   return lines.join("\n");
 }
@@ -2591,6 +2553,7 @@ function currentDirectives(payload) {
 function renderDirectives(ops) {
   const root = $("operationList");
   if (!root) return;
+  root.closest(".section-group").hidden = !ops.length; // a heading over nothing is not an instruction
   if (!ops.length) {
     const label = boardText("No current task cards in this snapshot.", "Tiada kad tugas semasa dalam salinan data ini.", "此快照暂无当前任务卡。");
     root.innerHTML = `<p>${escapeHtml(label)} <a href="${escapeHtml(metBulletinUrl(state.payload?.metWarnings))}" target="_blank" rel="noopener noreferrer">${escapeHtml(metBulletinLabel())} ↗︎</a></p>`;
@@ -3323,8 +3286,17 @@ function floodActionVerb(payload) {
 }
 
 // The rule ships its reason, drivers and checklist in all three languages.
+// One colour per gauge band, everywhere on the board.
+const BAND_COLORS = { danger: "#d32f2f", warning: "#ef6c00", alert: "#f2b705", normal: "#7fcfa6", reference: "#8aa2c8" };
 const cap = (band) => ({ normal: "Normal", alert: "Alert", warning: "Warning", danger: "Danger" })[band] || "Unknown";
 function floodActionText(fa) { return fa && fa.i18n?.[state.lang] ? { ...fa, ...fa.i18n[state.lang] } : fa; }
+
+const CONTACT_NAMES = {
+  999: { ms: "Kecemasan (Polis / Bomba / Ambulans)", zh: "紧急求助（警察／消防／救护车）" },
+  jpam: { ms: "Pertahanan Awam (JPAM Sarawak)", zh: "民防部队（JPAM 砂拉越）" },
+  did: { ms: "JPS Sarawak (operasi iHYDRO)", zh: "砂拉越水利灌溉局（iHYDRO）" },
+  mpp: { ms: "Majlis Perbandaran Padawan", zh: "巴达旺市议会" },
+};
 
 // FloodDash-style action card — verb first, then checklist / shelters / hotlines.
 function renderFloodAction(payload) {
@@ -3353,11 +3325,11 @@ function renderFloodAction(payload) {
   ).join(" · ");
   const hotlines = (fa.hotlines || []).slice(0, 4).map((h) => {
     const href = h.number ? `tel:${String(h.number).replace(/[^0-9+]/g, "")}` : safeUrl(h.url);
-    const right = h.number || "OPEN";
-    return `<a class="fa-hotline" href="${href}" ${h.url && !h.number ? 'target="_blank" rel="noopener"' : ""}><span><strong>${escapeHtml(h.label)}</strong></span><span>${escapeHtml(right)}</span></a>`;
+    const right = h.number || boardText("Open", "Buka", "打开");
+    return `<a class="fa-hotline" href="${href}" ${h.url && !h.number ? 'target="_blank" rel="noopener"' : ""}><span><strong>${escapeHtml(CONTACT_NAMES[h.id]?.[state.lang] || h.label)}</strong></span><span>${escapeHtml(right)}</span></a>`;
   }).join("");
   const shelters = (fa.shelters || []).slice(0, 3).map((s) =>
-    `<a class="fa-shelter" href="${safeUrl(s.maps || "#")}" target="_blank" rel="noopener"><span><strong>${escapeHtml(s.name)}</strong><br>${escapeHtml(s.area)} · ${escapeHtml(s.status)}</span><span>MAP</span></a>`,
+    `<a class="fa-shelter" href="${safeUrl(s.maps || "#")}" target="_blank" rel="noopener"><span><strong>${escapeHtml(s.name)}</strong><br>${escapeHtml(s.area)} · ${escapeHtml(s.status === "standby" ? boardText("opens only on order", "dibuka atas arahan sahaja", "接到指令后才开放") : boardText("planned; opening not confirmed", "dirancang; pembukaan belum disahkan", "规划中；尚未确认启用"))}</span><span>${escapeHtml(boardText("Map", "Peta", "地图"))}</span></a>`,
   ).join("");
   const stations = payload?.infobanjir?.stations || [];
   // The gauge shown under the reason is the one the reason names.
@@ -3393,15 +3365,15 @@ function renderFloodAction(payload) {
       ${snapped ? `<div class="fa-story-row fa-story-path"><span>${escapeHtml(boardText("Waterways", "Saluran air", "水道"))}</span><p>${escapeHtml(pathText)}</p>${traceButton}</div>` : ""}
     </div>
     <div class="fa-meta"><span>${escapeHtml(boardText(`${health.count - health.outdatedReadings} of ${health.total} gauges read in the last 2 hours. Attention score ${fa.score ?? "—"} of 100, set by this board. Follow DID, MET Malaysia and district orders.`, `${health.count - health.outdatedReadings} daripada ${health.total} tolok dibaca dalam 2 jam lalu. Skor perhatian ${fa.score ?? "—"} daripada 100, ditetapkan oleh papan ini. Ikut arahan JPS, MET Malaysia dan daerah.`, `过去2小时内有 ${health.count - health.outdatedReadings}/${health.total} 个监测站读数。关注分 ${fa.score ?? "—"}/100，由本看板设定。请遵照水利局、气象局和县署的指示。`))}</span></div>
-    <details class="fa-details">
+    <details class="fa-details"${el.querySelector(".fa-details")?.open ? " open" : ""}>
       <summary>${escapeHtml(boardText("Contacts and shelters", "Hubungan dan pusat pemindahan", "联络与疏散中心"))}</summary>
       <div class="fa-reality" data-verdict="${escapeHtml(reality.verdict || "CALM")}">
         ${escapeHtml(boardText(`Highest river reading: ${t("gauge" + cap(reality.measuredBand))}. Local flood headlines: ${reality.newsCount ?? 0}.`, `Bacaan sungai tertinggi: ${t("gauge" + cap(reality.measuredBand))}. Tajuk berita banjir tempatan: ${reality.newsCount ?? 0}.`, `最高河流读数：${t("gauge" + cap(reality.measuredBand))}。本地水灾新闻：${reality.newsCount ?? 0} 条。`))}
         ${headlines ? `<div>${headlines}</div>` : ""}
       </div>
-      <div class="fa-kicker">Call these numbers</div>
+      <div class="fa-kicker">${escapeHtml(boardText("Call these numbers", "Hubungi nombor ini", "请拨打以下电话"))}</div>
       <div class="fa-hotlines">${hotlines}</div>
-      <div class="fa-kicker fa-subsection">Shelters / PPS</div>
+      <div class="fa-kicker fa-subsection">${escapeHtml(boardText("Shelters / PPS", "Pusat pemindahan (PPS)", "疏散中心（PPS）"))}</div>
       <div class="fa-shelters">${shelters}</div>
     </details>
     <div class="fa-source">Source: <a href="${safeUrl(fa.sourceUrl || "https://ihydro.sarawak.gov.my/")}" target="_blank" rel="noopener">${escapeHtml(fa.source || "DID Sarawak iHYDRO")}</a></div>`;
@@ -3410,7 +3382,7 @@ function renderFloodAction(payload) {
     const station = stations.find((item) => item.id === pathStation?.id);
     if (!station) return;
     if (station.lat != null && station.lon != null && state.map) state.map.setView([station.lat, station.lon], 14);
-    const colors = { danger: "#d32f2f", warning: "#ef6c00", alert: "#f2b705", normal: "#7fcfa6", reference: "#8aa2c8" };
+    const colors = BAND_COLORS;
     openWaterPath(station, colors[station.band] || "#8aa2c8");
   });
 }
@@ -3445,7 +3417,7 @@ function renderHydroGauges(payload) {
     const thr = s.thresholds?.alert != null ? boardText(`Alert from ${s.thresholds.alert} m`, `Waspada dari ${s.thresholds.alert} m`, `${s.thresholds.alert} 米起警戒`) : (s.council || "");
     const level = s.waterLevelM != null ? `${s.waterLevelM} m` : "—";
     const brief = s.humanBrief
-      ? `<div class="hg-brief">${escapeHtml(s.humanBrief)}</div>`
+      ? `<div class="hg-brief">${gaugeNoteHtml(s)}</div>`
       : "";
     return `<div class="hg-row" data-station="${escapeHtml(s.id)}" data-band="${escapeHtml(s.band || "reference")}" role="button" tabindex="0">
       <div class="hg-main">
@@ -3483,7 +3455,7 @@ function renderHydroGauges(payload) {
         state.map.setView([station.lat, station.lon], 14);
       }
       if (station) {
-        const colors = { danger: "#d32f2f", warning: "#ef6c00", alert: "#f2b705", normal: "#7fcfa6", reference: "#8aa2c8" };
+        const colors = BAND_COLORS;
         openWaterPath(station, colors[station.band] || "#8aa2c8");
       }
       row.classList.toggle("hg-open");
@@ -3526,8 +3498,8 @@ function renderFloodMatrix(payload) {
     ? `<div class="fm-amc"><span class="fm-amc-label">Ground wetness</span><span class="fm-amc-val" data-tone="${AMC_TONE[basinAmc.class] || "muted"}">${escapeHtml(AMC_HUMAN[basinAmc.class] || basinAmc.label || ("Class " + basinAmc.class))}</span><span class="fm-amc-mm">${basinAmc.total_mm14d} mm rain / 14d</span></div>`
     : "";
 
-  if (status === "absent" || !rows.length) {
-    el.innerHTML = `${amcHtml}<div class="fm-empty">Station flood outlook not loaded yet — numbers return after the next data refresh.</div>`;
+  if (status !== "live" || !rows.length) {
+    el.innerHTML = `<div class="fm-empty">${escapeHtml(noOutlookText(fm))}</div>`;
     return;
   }
 
@@ -3541,7 +3513,7 @@ function renderFloodMatrix(payload) {
       ? `<span class="fm-imp" title="Share of hard surface (satellite 2024)">${Math.round(row.impervious_fraction * 100)}% hard</span>`
       : "";
     const amcBadge = row.amc
-      ? `<span class="fm-row-amc" data-tone="${AMC_TONE[row.amc.class] || "muted"}" title="${escapeHtml(row.amc.note || AMC_HUMAN[row.amc.class] || "")}">Wet ${escapeHtml(row.amc.class)}</span>`
+      ? `<span class="fm-row-amc" data-tone="${AMC_TONE[row.amc.class] || "muted"}" title="${escapeHtml(row.amc.note || AMC_HUMAN[row.amc.class] || "")}">Soil ${escapeHtml({ I: "dry", II: "damp", III: "wet" }[row.amc.class] || row.amc.class)}</span>`
       : "";
     return `<div class="fm-row" data-worst="${fm?.worst_band || "normal"}">
       <div class="fm-station">${stressIcon}${escapeHtml(row.name)}${amcBadge}${impFrac}</div>
@@ -3549,17 +3521,13 @@ function renderFloodMatrix(payload) {
     </div>`;
   }).join("");
 
-  const staleNote = status === "stale"
-    ? `<div class="fm-stale">↻ Outlook is stale — refresh after the next bake</div>` : "";
-
   el.innerHTML = `
     ${amcHtml}
     <div class="fm-header">
       <span class="fm-col-label">Station</span>
       <span class="fm-horizons"><span>6h</span><span>24h</span><span>72h</span></span>
     </div>
-    ${rowsHtml}
-    ${staleNote}`;
+    ${rowsHtml}`;
 }
 
 function renderCitizenReports(payload) {
@@ -4027,9 +3995,7 @@ function renderLocalityKpis(totals) {
     </article>`;
   target.innerHTML = [
     tile(t("totalLocalities"), totals.localities),
-    tile(t("residential"),     totals.residential),
-    tile(t("commercial"),      totals.commercial),
-    tile(t("industrial"),      totals.industrial),
+    ...["residential", "commercial", "industrial"].filter(k => totals[k] != null).map(k => tile(t(k), totals[k])),
     tile(t("stateSeats"),      totals.stateConstituencies),
     tile(t("parliamentSeats"), totals.parliamentConstituencies),
   ].join("");
@@ -4089,7 +4055,7 @@ function renderLocalityFilters(payload) {
     <select class="locality-filter" data-filter="parliamentCode">${parlOpts}</select>
     ${propOpts ? `<select class="locality-filter" data-filter="propertyType">${propOpts}</select>` : ""}
     <input type="search" class="locality-search" placeholder="${t("searchLocality")}" value="${escapeHtml(f.search || "")}" data-filter="search" />
-    <button type="button" class="locality-reset" data-action="reset-locality-filter">Reset</button>
+    <button type="button" class="locality-reset" data-action="reset-locality-filter">${escapeHtml(boardText("Reset", "Set semula", "重置"))}</button>
   `;
   target.querySelectorAll("[data-filter]").forEach(el => {
     const evt = el.tagName === "SELECT" ? "change" : "input";
@@ -4135,11 +4101,9 @@ function renderLocalityList(items) {
         <span class="locality-code">${escapeHtml(it.code)}</span>
         <span class="locality-name">${escapeHtml(it.name)}</span>
         <span class="locality-const">${escapeHtml(localityConstituencyBadge(it))}</span>
-        <button type="button" class="locality-evidence-open">${escapeHtml(evidenceText('open', state.lang))} · ${escapeHtml(it.code)}</button>
+        <button type="button" class="locality-evidence-open">${escapeHtml(evidenceText('open', state.lang))}</button>
         <span class="locality-counts">
-          ${propertyUsageWithheld()
-            ? `<span class="c-res" title="Property-usage counts withheld">withheld</span>`
-            : `<span class="c-res" title="Residential">${num(it.residential)}R</span>
+          ${propertyUsageWithheld() ? "" : `<span class="c-res" title="Residential">${num(it.residential)}R</span>
           <span class="c-com" title="Commercial">${num(it.commercial)}C</span>
           <span class="c-ind" title="Industrial">${num(it.industrial)}I</span>`}
         </span>
@@ -4341,13 +4305,11 @@ function applyWardCategoryFilter() {
       const code = p.wardCode;
       const featCatId = WARD_TO_CATEGORY[code];
       const featCat = featCatId ? MPP_WARD_CATEGORIES[featCatId] : null;
-      const baseColor = featCat?.color || p.color || WARD_COLOR_MAP[code] || "#9fb3c8";
 
       const inCategory = !catId || featCatId === catId;
       const isSelectedWard = state.activeWard === code;
 
       // Same rule as the base ward style: white hairline, only the selected ward filled.
-      void baseColor;
       layer.setStyle({
         color: "#ffffff",
         weight: isSelectedWard ? 2.5 : 1,
@@ -4706,10 +4668,12 @@ function renderVerdict(payload) {
   const warningTone = weatherUnknown ? "warn" : warning.activeCount > 0 ? "alert" : "ok";
   chips.push(`<a class="verdict-chip verdict-source" data-tone="${warningTone}" href="${escapeHtml(metBulletinUrl(met))}" title="${escapeHtml(metBulletinLabel())}" target="_blank" rel="noopener noreferrer">${escapeHtml(warningLabel)} ↗︎</a>`);
   if (aqi != null) chips.push(`<button type="button" class="verdict-chip verdict-source haze-evidence-open" data-tone="${aqi > 150 ? "alert" : aqi > 100 ? "warn" : "ok"}" title="${escapeHtml(`${haze.source} · ${haze.station} · ${haze.takenAt}`)}">${haze.index} · ${aqi}</button>`);
+  // Phone: when weather or air holds the headline, the flood answer still shows.
+  if (verb !== floodCardVerb(payload)) chips.push(`<span class="verdict-chip verdict-flood" data-tone="${floodWatch ? "warn" : "ok"}">${escapeHtml(boardText("Flood", "Banjir", "洪水"))}: ${escapeHtml(floodCardVerb(payload) || "—")}</span>`);
   const ff = payload.floodForecast;
   if (ff?.todayCms != null && ff?.peakCms != null) {
     const rising = ff.peakCms > ff.todayCms * 1.15;
-    chips.push(`<span class="verdict-chip" data-tone="${rising ? "warn" : "ok"}" title="${escapeHtml(riverOutlookText(ff))}">${escapeHtml(boardText("Flow", "Aliran", "流量"))} ${Math.round(ff.todayCms)}→${Math.round(ff.peakCms)} m³/s</span>`);
+    chips.push(`<span class="verdict-chip" data-tone="${rising ? "warn" : "ok"}" title="${escapeHtml(riverOutlookText(ff))}">${escapeHtml(boardText("Flow", "Aliran", "流量"))} ${Math.round(ff.todayCms)}→${Math.round(ff.peakCms)} m³/s ${escapeHtml(boardText("in 10 days", "dalam 10 hari", "（10天内）"))}</span>`);
   }
 
   // No reason line here any more. It was morningBrief().now[0] — the same
@@ -4724,7 +4688,7 @@ function renderVerdict(payload) {
     : "";
   // Phone: alert chips are never folded away; the sheet only holds the rest,
   // and its toggle carries the worst tone it hides (no neutral lid on a warning).
-  const folded = chips.filter((c) => !c.includes('data-tone="alert"'));
+  const folded = chips.filter((c) => !c.includes('data-tone="alert"') && !c.includes("verdict-flood"));
   const foldedTone = folded.some((c) => c.includes('data-tone="warn"')) ? "warn" : "ok";
   const sheetLabel = state.lang === "ms"
     ? `${folded.length} status`
@@ -4775,12 +4739,12 @@ function renderCascade(payload) {
   const el = $("cascadePanel");
   if (!el) return;
   const fc = payload.forecast;
-  if (!fc || fc.status === "offline" || !fc.series?.river_discharge) {
-    el.innerHTML = `<div class="cascade-head"><div class="cascade-title">Rain → River Cascade</div><div class="cascade-explain">Forecast pipeline offline — cascade unavailable this cycle.</div></div>`;
+  // The rail beside this panel says when there is no current run.
+  if (fc?.status !== "live" || !fc.series?.river_discharge) {
+    el.innerHTML = "";
     return;
   }
   const rd = fc.series.river_discharge;
-  const archived = fc.status !== "live";
   const median = rd.median || [];
   const p10 = rd.quantiles?.p10 || [];
   const p90 = rd.quantiles?.p90 || [];
@@ -4803,7 +4767,7 @@ function renderCascade(payload) {
         </svg>
       </div>
       <div class="cascade-fan-caption">
-        <span>${archived ? "ARCHIVE BASELINE" : "TODAY"} ${Math.round(median[0])} m³/s</span>
+        <span>TODAY ${Math.round(median[0])} m³/s</span>
         <span>worst case (p90) peaks ${Math.round(Math.max(...p90))} m³/s · day ${p90.indexOf(Math.max(...p90)) + 1}</span>
         <span>+${n} DAYS</span>
       </div>`;
@@ -4825,7 +4789,6 @@ function renderCascade(payload) {
 
   el.innerHTML = `
     <div class="cascade-head">
-      ${archived ? '<div class="cascade-stale">' + escapeHtml(morningBrief(payload, state.lang, state.scope).blind.at(-1)) + ' · ' + escapeHtml(fc.asOf || "Unknown date") + '</div>' : ''}
       <div class="cascade-title">Rain → River Cascade · TimesFM 14-day</div>
       <div class="cascade-explain">Rain that falls in each catchment reaches its gauge after the lag shown. Dry soil (class I) absorbs the first storms; saturated soil (class III) sends them straight to the river. Risk bands are worst-case (p90) rainfall load vs catchment capacity.</div>
     </div>
@@ -4901,7 +4864,7 @@ function renderWardRisk(payload) {
 //
 // Click a gauge and this card states the chain plainly:
 //   the gauge → the ground → who is exposed → what is coming → why → act.
-// It fuses JPS Infobanjir telemetry, AlphaEarth impervious surface, the
+// It fuses DID iHYDRO telemetry, AlphaEarth impervious surface, the
 // TimesFM catchment forecast, the 525-locality register and the ward roster
 // into one sentence the council can act on today.
 //
@@ -4909,6 +4872,9 @@ function renderWardRisk(payload) {
 // station with no catchment model says so rather than borrowing another
 // station's numbers. Only 3 of 35 gauges carry the full six-source join;
 // the card never pretends otherwise.
+
+const gaugeNoteHtml = (s) => { const said = GAUGE_NOTES[s.id]?.[state.lang];
+  return said ? escapeHtml(said) : `<span lang="en">${escapeHtml(s.humanBrief || "")}</span>`; };
 
 function closeCatchmentStory() {
   if (state.researchSelection?.kind === 'gauge') state.researchSelection = null;
@@ -4931,7 +4897,8 @@ function renderCatchmentStory(station) {
   el.dataset.band = band;
   el.hidden = false;
 
-  const fc = payload.forecast?.stations?.[station.id];
+  // An old model run says nothing about the next 72 hours, least of all "soil is dry".
+  const fc = payload.forecast?.status === "live" ? payload.forecast.stations?.[station.id] : null;
   // Impervious zones map to a gauge by `station`; when several drain to the
   // same gauge keep the hardest-sealed one — that's the one that sets the risk.
   const zone = (payload.impervious?.zones || [])
@@ -4989,7 +4956,7 @@ function renderCatchmentStory(station) {
     );
     why = escapeHtml(`${cover}${arrival} ${soilClause}`);
   } else if (station.humanBrief) {
-    why = escapeHtml(station.humanBrief);
+    why = gaugeNoteHtml(station);
     whyIsBrief = true;
   } else {
     why = lang === "ms" ? `<em>Tiada model tadahan untuk tolok ini — bacaan adalah telemetri sahaja.</em>`
@@ -5147,7 +5114,7 @@ function renderGrowthStory(payload) {
   }).join("");
 
   el.innerHTML = `
-    <div class="growth-lead">The satellite record (${years}) shows Padawan's built footprint spreading fastest along the Penrissen and Batu Kawa corridors. ${meanPct != null ? `By ${imp.year}, <strong>${meanPct}% of the monitored basin is sealed surface</strong> in the land-cover estimate.` : ""}</div>
+    <div class="growth-lead">Satellite estimates of built ground, ${years}. ${meanPct != null ? `By ${imp.year}, <strong>${meanPct}% of the monitored basin is sealed surface</strong> in the land-cover estimate.` : ""}</div>
     <div class="growth-stats">
       ${meanPct != null ? `<div class="growth-stat"><div class="g-val">${meanPct}%</div><div class="g-label">basin sealed (mean, ${imp.year})</div></div>` : ""}
       ${p90Pct != null ? `<div class="growth-stat"><div class="g-val">${p90Pct}%</div><div class="g-label">hardest-hit pixels (p90)</div></div>` : ""}
@@ -5228,7 +5195,7 @@ function renderDashboard(payload) {
   renderWardCategoryBar();
   if (state.activeStation && state.activeWaterPath) {
     const fresh = (payload.infobanjir?.stations || []).find((station) => station.id === state.activeStation);
-    if (fresh) highlightCatchment({ ...fresh, catchment: state.activeWaterPath }, { danger: "#d32f2f", warning: "#ef6c00", alert: "#f2b705", normal: "#7fcfa6", reference: "#8aa2c8" }[fresh.band] || "#8aa2c8");
+    if (fresh) highlightCatchment({ ...fresh, catchment: state.activeWaterPath }, BAND_COLORS[fresh.band] || "#8aa2c8", { frame: false }); // a refresh must not move the map
   }
   renderAirportStats(payload.airport);
   renderNewsIntake(payload.news);
@@ -5259,7 +5226,7 @@ function renderDashboard(payload) {
     <div class="val">${num(s.value,1)}<sup>${escapeHtml(s.unit || "")}</sup></div>
     <div class="meta">${escapeHtml(s.context || "")}</div></div>`).join("");
 
-  // Ground-truth additions: Flood Watch (JPS Infobanjir) + APIMS ground AQ.
+  // Ground-truth additions: Flood Watch (DID iHYDRO) + APIMS ground AQ.
   const ib = payload.infobanjir;
   const apims = payload.apims;
   let groundHtml = "";
@@ -5277,7 +5244,7 @@ function renderDashboard(payload) {
       : "";
     groundHtml += `
       <div class="signal-card" data-band="${ib.highestBand}">
-        <strong>FLOOD // JPS HYDRO</strong>
+        <strong>River gauges · DID iHYDRO</strong>
         <div class="val">${ib.liveCount}<sup>/${ib.stationCount}</sup></div>
         <div class="meta">${(ib.highestBandLabel || "Reference").toUpperCase()} · ${glyphHTML(ib.status === "live" ? "live" : "cached", ib.status === "live" ? "live feed" : "reference hold")}</div>
         ${top.map(s => `<div class="meta">${escapeHtml(s.name)} · ${s.waterLevelM != null ? s.waterLevelM + "m" : "—"} (${escapeHtml(s.bandLabel)})${s.catchment?.status === "snapped" ? ` · ${s.catchment.segmentCount}seg` : ""}</div>`).join("")}
@@ -5416,6 +5383,10 @@ function setLang(lang) {
     renderFloodForecast(state.payload.floodForecast);
     renderHydroGauges(state.payload);
     renderForecastRail(state.payload);
+    renderFloodMatrix(state.payload);
+    renderCascade(state.payload);
+    renderUrbanLayerToggle();
+    renderGisLegend(URBAN_LAYERS.filter(l => l.active).map(l => l.id));
     renderInsights(state.payload);
     renderPosture(state.payload);
     if (state.lastMetrics) renderMetrics(state.lastMetrics);
@@ -5457,23 +5428,19 @@ function isTypingTarget(el) {
   return false;
 }
 
-function showHelpOverlay() {
-  const el = $("helpOverlay");
-  if (!el) return;
-  el.hidden = false;
-  // Move keyboard focus into the overlay's close button so esc behavior is natural.
-  el.querySelector(".help-close")?.focus({ preventScroll: true });
+function renderHelpOverlay() {
+  const at = { en: 0, ms: 1, zh: 2 }[state.lang] || 0;
+  $("helpOverlay").innerHTML = `
+    <header class="help-head"><span id="helpTitle" class="help-title">${escapeHtml(boardText("Keys and marks", "Kekunci dan tanda", "按键与标记"))}</span>
+      <button type="button" class="help-close" aria-label="${escapeHtml(boardText("Close", "Tutup", "关闭"))}">✕</button></header>
+    <dl class="help-keys">${HELP_KEYS.map(([key, ...said]) => `<dt><kbd>${escapeHtml(key)}</kbd></dt><dd>${escapeHtml(said[at])}</dd>`).join("")}</dl>
+    <dl class="help-glyphs">${HELP_MARKS.map(([mark, tone, ...said]) => `<dt><span class="glyph" data-tone="${tone}">${mark}</span></dt><dd>${escapeHtml(said[at])}</dd>`).join("")}</dl>`;
+  $("helpOverlay").querySelector(".help-close").addEventListener("click", hideHelpOverlay);
 }
-function hideHelpOverlay() {
-  const el = $("helpOverlay");
-  if (!el) return;
-  el.hidden = true;
-}
-function toggleHelpOverlay() {
-  const el = $("helpOverlay");
-  if (!el) return;
-  el.hidden ? showHelpOverlay() : hideHelpOverlay();
-}
+// A native modal dialog keeps Tab inside, closes on Escape and returns focus.
+function showHelpOverlay() { renderHelpOverlay(); $("helpOverlay").showModal(); }
+function hideHelpOverlay() { $("helpOverlay").close(); }
+function toggleHelpOverlay() { $("helpOverlay").open ? hideHelpOverlay() : showHelpOverlay(); }
 
 function cycleWard(direction) {
   const order = SHORTCUT_WARD_MAP;
@@ -5866,7 +5833,7 @@ function renderCesiumEntities(payload) {
   // 3) Hydro stations as short pins — the only vertical marks on the twin.
   // Tall cylinders used to compete with the jelly molds; short pins keep
   // the satellite readable while still flagging Alert/Warning/Danger.
-  const hydroBandColors = { danger: "#d32f2f", warning: "#ef6c00", alert: "#f2b705", normal: "#7fcfa6", reference: "#8aa2c8" };
+  const hydroBandColors = BAND_COLORS;
   const hydroBandHeight = { danger: 450, warning: 320, alert: 220, normal: 120, reference: 60 };
   const allHydro = payload.mapScene?.hydroStations || payload.infobanjir?.stations || [];
   const hydroStations = isPadawan
@@ -6005,7 +5972,6 @@ function flyCesiumToScope(scopeId) {
 function setupKeyboardShortcuts() {
   // Help-hint click → opens overlay.
   $("helpHint")?.addEventListener("click", showHelpOverlay);
-  $("helpOverlay")?.querySelector(".help-close")?.addEventListener("click", hideHelpOverlay);
   // Backdrop click also closes.
   $("helpOverlay")?.addEventListener("click", (e) => {
     if (e.target.id === "helpOverlay") hideHelpOverlay();
@@ -6019,7 +5985,6 @@ function setupKeyboardShortcuts() {
 
     // ESC: close the topmost open surface — help, then catchment story, then ward
     if (k === "Escape") {
-      if (!$("helpOverlay")?.hidden) { hideHelpOverlay(); e.preventDefault(); return; }
       if (state.activeStation) { closeCatchmentStory(); e.preventDefault(); return; }
       if (state.activeWard) { setActiveWard(null); e.preventDefault(); return; }
       return;
@@ -6453,16 +6418,18 @@ function renderHazeSource(payload) {
   }).catch(() => paint(`<div class="hz-note">${escapeHtml(t("feedUnavailable"))}</div>`));
 }
 
-let tideClientTried = false;
+// Browser results are kept and reused: each 60 s refresh brings the bake's gap back.
+let tideClientTried = 0, tideKept = null;
 function renderTide(payload) {
   const el = $("tidePanel");
   if (!el) return;
   let tide = payload.tide;
-  if (!__MEASURING__ && (!tide || tide.status !== "live") && !tideClientTried) {
-    tideClientTried = true;
+  if ((!tide || tide.status !== "live") && tideKept) tide = payload.tide = tideKept;
+  if (!__MEASURING__ && (!tide || tide.status !== "live") && Date.now() - tideClientTried > RECOVERY_REUSE_MS) {
+    tideClientTried = Date.now();
     fetch(TIDE_URL).then((r) => r.json()).then((json) => {
       const s2 = summariseTide(json);
-      if (s2) { payload.tide = { status: "live", computedIn: "browser", ...s2 }; renderTide(payload); }
+      if (s2) { tideKept = { status: "live", computedIn: "browser", ...s2 }; renderTide(state.payload || payload); }
     }).catch(() => {});
   }
   if (!tide || tide.status !== "live") { el.innerHTML = `<div class="rr-kicker">${escapeHtml(t("tideTitle"))}</div><div class="hz-note">${escapeHtml(t("feedUnavailable"))}</div>`; return; }
@@ -6481,19 +6448,21 @@ function renderTide(payload) {
 // --- Rain regime (Outlook tray) -------------------------------------------------
 // If the server bake could not reach Open-Meteo, compute the wind half in the
 // browser with the same classifier, using the server's baked cyclone inputs.
-let rainRegimeClientTried = false;
+let rainRegimeClientTried = 0, rainRegimeKept = null;
 async function completeRainRegimeInBrowser(payload) {
   if (__MEASURING__) return;
   const rr = payload.rainRegime;
-  if (rainRegimeClientTried || !rr || rr.inputs?.kuching) return;
-  rainRegimeClientTried = true;
+  if (!rr || rr.inputs?.kuching) return;
+  if (rainRegimeKept && Date.now() - Date.parse(rainRegimeKept.updatedAt) < 6 * 3600000) { payload.rainRegime = rainRegimeKept; return; }
+  if (Date.now() - rainRegimeClientTried < RECOVERY_REUSE_MS) return;
+  rainRegimeClientTried = Date.now();
   try {
     const json = await fetch(RAIN_REGIME_OPEN_METEO_URL).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
     const [kuching, scs] = summariseOpenMeteo(json);
     if (!kuching || !scs) return;
     const month = Number(new Date(Date.now() + 8 * 3600000).toISOString().slice(5, 7));
     const res = classifyRainRegime({ month, cyclones: rr.inputs?.cyclones || [], mmdAdvisory: rr.inputs?.mmdAdvisory?.title || null, kuching, scs });
-    payload.rainRegime = { ...rr, ...res, status: "live", computedIn: "browser", updatedAt: new Date().toISOString(), inputs: { ...rr.inputs, kuching, scs } };
+    rainRegimeKept = payload.rainRegime = { ...rr, ...res, status: "live", computedIn: "browser", updatedAt: new Date().toISOString(), inputs: { ...rr.inputs, kuching, scs } };
     renderRainRegime(payload);
   } catch { /* keep the server's honest "unknown" */ }
 }
@@ -6582,7 +6551,18 @@ function setupDeepTray() {
     tray.querySelectorAll(".tray-pane").forEach((pane) => { pane.hidden = pane.dataset.pane !== name; });
     if (name === "sources") tray.querySelector(".source-panel")?.classList.add("operator-revealed");
   };
-  tray.querySelectorAll(".tray-tab").forEach((tab) => tab.addEventListener("click", () => show(tab.dataset.pane)));
+  const tabs = [...tray.querySelectorAll(".tray-tab")];
+  tabs.forEach((tab, i) => {
+    const pane = tray.querySelector(`.tray-pane[data-pane="${tab.dataset.pane}"]`);
+    if (pane) { pane.id ||= `pane-${tab.dataset.pane}`; tab.setAttribute("aria-controls", pane.id); }
+    tab.addEventListener("click", () => show(tab.dataset.pane));
+    tab.addEventListener("keydown", (e) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (!step) return;
+      const next = tabs[(i + step + tabs.length) % tabs.length];
+      next.focus(); show(next.dataset.pane); e.preventDefault();
+    });
+  });
   tray.addEventListener("tray:show", (event) => {
     const pane = event.target.closest(".tray-pane");
     if (pane) show(pane.dataset.pane);

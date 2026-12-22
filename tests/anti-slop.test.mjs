@@ -31,7 +31,7 @@ test("rule 3: prose is capped to a readable measure", () => {
     "prose must carry a max-width in ch so the measure survives a font change",
   );
   const capped = css.slice(css.indexOf("max-width: 68ch") - 600, css.indexOf("max-width: 68ch") + 40);
-  for (const el of [".brief-item", ".verdict-why", ".regional-status"]) {
+  for (const el of [".brief-item", ".regional-status"]) {
     assert.ok(capped.includes(el), `${el} must be inside the measure cap`);
   }
   // A narrow rail must not be letterboxed by the cap — but ONLY on the wide

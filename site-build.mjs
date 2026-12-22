@@ -118,8 +118,9 @@ export async function renderIndexHtml({
 // listed is refused by the browser, so an injected script or a swapped
 // third-party asset cannot run or phone home.
 const CSP_SOURCES = {
+  // Exact package paths: the whole CDN would let anyone's package run here.
   // Cesium compiles WebAssembly (draco/basis decoders): wasm only, not eval.
-  script: ["'self'", "'wasm-unsafe-eval'", "https://unpkg.com", "https://cdn.jsdelivr.net"],
+  script: ["'self'", "'wasm-unsafe-eval'", "https://cdn.jsdelivr.net/npm/cesium@1.121.0/"],
   connect: ["'self'", "https://api.open-meteo.com", "https://air-quality-api.open-meteo.com", "https://marine-api.open-meteo.com",
     "https://opensky-network.org", "https://open.er-api.com", "https://api.rainviewer.com", "https://tilecache.rainviewer.com",
     "https://cdn.jsdelivr.net", "https://server.arcgisonline.com", "https://services.arcgisonline.com",
@@ -143,9 +144,9 @@ export function contentSecurityPolicy(html) {
     "default-src 'self'",
     `script-src ${[...CSP_SOURCES.script, ...inlineScriptHashes(html)].join(" ")}`,
     // Cesium spawns its workers from blob: URLs built from the CDN build.
-    "worker-src 'self' blob: https://cdn.jsdelivr.net",
+    "worker-src 'self' blob: https://cdn.jsdelivr.net/npm/cesium@1.121.0/",
     // Leaflet, Cesium and our own renderers set element styles at runtime.
-    "style-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net",
+    "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
     "img-src 'self' data: blob: https:",
     "font-src 'self' data: https://cdn.jsdelivr.net",
     `connect-src ${CSP_SOURCES.connect.join(" ")}`,

@@ -99,10 +99,11 @@ class Sheets {
       }),
     });
   }
+  // RAW: a headline that starts with "=" must stay text, never run as a formula.
   async appendRows(tab, rows) {
     if (!rows.length) return;
     await this._req(
-      `/values/${encodeURIComponent(tab)}!A1:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,
+      `/values/${encodeURIComponent(tab)}!A1:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
       { method: "POST", body: JSON.stringify({ values: rows }) },
     );
   }
@@ -110,7 +111,7 @@ class Sheets {
     await this._req(`/values/${encodeURIComponent(tab)}!A1:ZZ:clear`, { method: "POST", body: "{}" });
     if (!rows.length) return;
     await this._req(
-      `/values/${encodeURIComponent(tab)}!A1?valueInputOption=USER_ENTERED`,
+      `/values/${encodeURIComponent(tab)}!A1?valueInputOption=RAW`,
       { method: "PUT", body: JSON.stringify({ values: rows }) },
     );
   }

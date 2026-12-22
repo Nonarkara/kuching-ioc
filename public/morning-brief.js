@@ -31,7 +31,7 @@ export function morningBrief(p, lang = 'en', scope = 'padawan', at = Date.now())
       : pick(`Modelled AQI: ${aqi}. Compare with DOE ground observations before issuing advice.`, `AQI model: ${aqi}. Bandingkan dengan pemerhatian darat JAS sebelum mengeluarkan nasihat.`, `模型AQI：${aqi}。发布建议前，请与环境局地面监测数据核对。`),
   ];
   const blind = [
-    pick(`River readings needing a time check: ${h.outdatedReadings}/${h.count}. Review window: 2 hours, not an agency standard.`, `Bacaan sungai yang perlu disemak masanya: ${h.outdatedReadings}/${h.count}. Tempoh semakan: 2 jam, bukan piawaian agensi.`, `需核对时间的河流水位读数：${h.outdatedReadings}/${h.count}。复核窗口为2小时，并非官方标准。`),
+    ...(h.outdatedReadings ? [pick(`River readings needing a time check: ${h.outdatedReadings}/${h.count}. Review window: 2 hours, not an agency standard.`, `Bacaan sungai yang perlu disemak masanya: ${h.outdatedReadings}/${h.count}. Tempoh semakan: 2 jam, bukan piawaian agensi.`, `需核对时间的河流水位读数：${h.outdatedReadings}/${h.count}。复核窗口为2小时，并非官方标准。`)] : []),
     pick('Snapshot refresh does not replace checking each observation time.', 'Kemas kini snapshot tidak menggantikan semakan masa setiap pemerhatian.', '刷新快照不能代替核对每条观测记录的时间。'),
   ];
   if (p.forecast?.status !== 'live') blind.push(pick('Experimental long-range forecast is not current; do not use it for today’s decisions.', 'Ramalan eksperimen jangka panjang tidak terkini; jangan gunakannya untuk keputusan hari ini.', '实验性长期预测未更新，请勿用于今天的决策。'));

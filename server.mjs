@@ -7,7 +7,7 @@ import { buildWaterwayNetwork, connectedWaterways } from "./public/waterway-cont
 import path from "node:path";
 import fs from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { renderIndexHtml, resolveAssetVersion } from "./site-build.mjs";
+import { contentSecurityPolicy, renderIndexHtml, resolveAssetVersion } from "./site-build.mjs";
 import { malaysiaTime, normalizeMetWeather } from "./public/met-weather.js";
 import { recentRiverReadings, warningHealth } from "./public/data-health.js";
 import { classifyRainRegime, summariseOpenMeteo, RAIN_REGIME_OPEN_METEO_URL } from "./public/rain-regime.js";
@@ -344,19 +344,6 @@ const GOOGLE_TRENDS_FEED = {
   url: "https://trends.google.com/trending/rss?geo=MY",
 };
 
-const MAP_WATCHPOINTS = [
-  "Waterfront",
-  "Petra Jaya",
-  "Satok",
-  "3rd Mile",
-  "Stutong",
-  "Batu Kawa",
-  "Penrissen",
-  "Kota Padawan",
-  "Siburan",
-  "KCH",
-];
-
 const LOCAL_NEWS_RE = /kuching|padawan|batu kawa|petra jaya|siburan|stutong|penrissen|sarawak|3rd mile|古晋|砂拉越|巴达旺|峇都加瓦|石角/i;
 const BAD_NEWS_RE =
   /ontario|newmarket|aurora|nipissing|fedeli|rural ontario|dawn gallagher|billy denault|toronto|scarborough/i;
@@ -495,12 +482,21 @@ function sourceRecord(id, name, status, detail, url, generatedAt) {
   return { id, name, status, detail, url, generatedAt };
 }
 
+const inflight = new Map();
 async function cached(key, ttlMs, loader) {
   const record = cache.get(key);
   if (record && record.expiresAt > Date.now()) {
     return record.value;
   }
+  // Callers that miss together share one fetch; otherwise twenty open boards
+  // send every agency twenty copies of the same request.
+  if (!inflight.has(key)) {
+    inflight.set(key, fillCache(key, ttlMs, loader).finally(() => inflight.delete(key)));
+  }
+  return inflight.get(key);
+}
 
+async function fillCache(key, ttlMs, loader) {
   const value = await loader();
   // A transient failure must not stick for the full TTL (e.g. GloFAS held a
   // fallback for 6 h). Degraded results get a short TTL so the next request
@@ -552,17 +548,17 @@ function toAbsoluteUrl(base, href) {
 }
 
 function parseSarawakTimestamp(value) {
-  if (!value) return nowIso();
+  if (!value) return null; // undated stays undated; "now" would rank old notices first
   const normalized = String(value).trim().replace(" ", "T");
   const iso = `${normalized}+08:00`;
   const parsed = Date.parse(iso);
-  return Number.isNaN(parsed) ? nowIso() : new Date(parsed).toISOString();
+  return Number.isNaN(parsed) ? null : new Date(parsed).toISOString();
 }
 
 function parseLooseLocalDate(value) {
-  if (!value) return nowIso();
+  if (!value) return null;
   const parsed = Date.parse(`${String(value).trim()} 12:00:00 GMT+0800`);
-  return Number.isNaN(parsed) ? nowIso() : new Date(parsed).toISOString();
+  return Number.isNaN(parsed) ? null : new Date(parsed).toISOString();
 }
 
 function detectNewsLanguage(text) {
@@ -583,7 +579,7 @@ function languageBadge(language, isOfficial = false) {
 
 function scoreNewsPriority(item) {
   const merged = `${item.title} ${item.source} ${item.lane}`;
-  const ageHours = Math.max(0, (Date.now() - Date.parse(item.publishedAt || nowIso())) / 36e5);
+  const ageHours = Math.max(0, (Date.now() - Date.parse(item.publishedAt || 0)) / 36e5);
   let score = 0;
   if (item.isOfficial) score += 40;
   if (LOCAL_NEWS_RE.test(merged)) score += 12;
@@ -698,7 +694,7 @@ function sortNewsItems(items) {
   return [...items].sort((left, right) => {
     const priorityDelta = (right.priorityScore ?? 0) - (left.priorityScore ?? 0);
     if (priorityDelta !== 0) return priorityDelta;
-    return Date.parse(right.publishedAt) - Date.parse(left.publishedAt);
+    return Date.parse(right.publishedAt || 0) - Date.parse(left.publishedAt || 0);
   });
 }
 
@@ -715,7 +711,7 @@ function parseRssItems(xml, lane, options = {}) {
     const link = pick("link");
     const title = pick("title").replace(/\s+-\s+[^-]+$/, "");
     const pubDate = pick("pubDate");
-    const publishedAt = Number.isNaN(Date.parse(pubDate)) ? nowIso() : new Date(pubDate).toISOString();
+    const publishedAt = Number.isNaN(Date.parse(pubDate)) ? null : new Date(pubDate).toISOString();
 
     return {
       title,
@@ -755,7 +751,7 @@ function parseGoogleTrendsItems(xml) {
     const title = pick("title");
     const trafficLabel = pick("ht:approx_traffic");
     const pubDate = pick("pubDate");
-    const publishedAt = Number.isNaN(Date.parse(pubDate)) ? nowIso() : new Date(pubDate).toISOString();
+    const publishedAt = Number.isNaN(Date.parse(pubDate)) ? null : new Date(pubDate).toISOString();
     const newsItems = Array.from(item.matchAll(/<ht:news_item>([\s\S]*?)<\/ht:news_item>/gi), (match) => {
       const block = match[1];
       const newsPick = (tag) => {
@@ -820,7 +816,7 @@ function sanitizeNewsItem(item) {
     title: stripTags(item.title),
     source: stripTags(item.source || "Unknown"),
     link: item.link,
-    publishedAt: item.publishedAt || nowIso(),
+    publishedAt: item.publishedAt || null,
     language,
     languageLabel: item.languageLabel || languageLabel(language),
     languageBadge: item.languageBadge || languageBadge(language),
@@ -1039,7 +1035,7 @@ async function loadGoogleTrends() {
         .sort((left, right) => {
           const trafficDelta = right.trafficValue - left.trafficValue;
           if (trafficDelta !== 0) return trafficDelta;
-          return Date.parse(right.publishedAt) - Date.parse(left.publishedAt);
+          return Date.parse(right.publishedAt || 0) - Date.parse(left.publishedAt || 0);
         })
         .slice(0, 12);
       const localMatches = items.filter((item) => item.locality.score >= 2);
@@ -1150,85 +1146,6 @@ async function loadNews() {
       items: effectiveItems,
     };
   });
-}
-
-function satelliteDate(offsetDays = 1) {
-  const date = new Date();
-  date.setUTCDate(date.getUTCDate() - offsetDays);
-  return date.toISOString().slice(0, 10);
-}
-
-function buildGibsSnapshotUrl(layer, options = {}) {
-  const url = new URL("https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi");
-  const bbox = options.bbox ?? SITE.mapBounds;
-  const format = options.format ?? "image/png";
-  url.searchParams.set("service", "WMS");
-  url.searchParams.set("request", "GetMap");
-  url.searchParams.set("version", "1.3.0");
-  url.searchParams.set("layers", layer);
-  url.searchParams.set("styles", "");
-  url.searchParams.set("format", format);
-  url.searchParams.set("transparent", format === "image/jpeg" ? "false" : "true");
-  url.searchParams.set("height", String(options.height ?? 640));
-  url.searchParams.set("width", String(options.width ?? 960));
-  url.searchParams.set("crs", "EPSG:4326");
-  url.searchParams.set(
-    "bbox",
-    [
-      round(bbox.minLat, 4),
-      round(bbox.minLon, 4),
-      round(bbox.maxLat, 4),
-      round(bbox.maxLon, 4),
-    ].join(","),
-  );
-  if (options.time) {
-    url.searchParams.set("time", options.time);
-  }
-  return url.toString();
-}
-
-function buildSatelliteCards() {
-  const yesterday = satelliteDate(1);
-  return [
-    {
-      id: "true-color",
-      title: "Kuching cloud deck",
-      source: "NASA GIBS / VIIRS",
-      updatedAt: yesterday,
-      description: "True-color pass over Greater Kuching for cloud structure and smoke visibility.",
-      imageUrl: buildGibsSnapshotUrl("VIIRS_SNPP_CorrectedReflectance_TrueColor", {
-        format: "image/jpeg",
-        time: yesterday,
-      }),
-    },
-    {
-      id: "terra-true-color",
-      title: "Terra surface view",
-      source: "NASA GIBS / MODIS Terra",
-      updatedAt: yesterday,
-      description: "Second true-color pass to compare cloud breaks and land-water contrast over Kuching.",
-      imageUrl: buildGibsSnapshotUrl("MODIS_Terra_CorrectedReflectance_TrueColor", {
-        format: "image/jpeg",
-        time: yesterday,
-      }),
-    },
-    {
-      id: "precipitation",
-      title: "Rainfall field",
-      source: "NASA GIBS / IMERG",
-      updatedAt: yesterday,
-      description: "Satellite precipitation context before drainage complaints start screaming.",
-      imageUrl: buildGibsSnapshotUrl("IMERG_Precipitation_Rate", { time: yesterday }),
-    },
-    {
-      id: "aerosol",
-      title: "Regional aerosol",
-      source: "NASA GIBS / MODIS",
-      updatedAt: yesterday,
-      description: "Useful when AQI drifts upward and the haze story becomes regional, not just local.",
-      imageUrl: buildGibsSnapshotUrl("MODIS_Combined_Value_Added_AOD", { time: yesterday }),
-    },
-  ];
 }
 
 function buildMapLayers() {
@@ -1556,6 +1473,7 @@ async function loadEarthquakes() {
         time: new Date(f.properties.time).toISOString(),
         lat: f.geometry.coordinates[1],
         lon: f.geometry.coordinates[0],
+        distanceKm: round(kmBetween(f.geometry.coordinates[1], f.geometry.coordinates[0], SITE.airport.lat, SITE.airport.lon), 0),
         url: f.properties.url
       }));
 
@@ -1592,7 +1510,7 @@ async function loadAirport() {
   try {
     const livePayload = await fetchJson(liveUrl.toString(), 10000);
     const liveFlights = (livePayload.states ?? [])
-      .filter((state) => state?.[5] != null && state?.[6] != null)
+      .filter((state) => state?.[5] != null && state?.[6] != null && state[8] !== true) // [8] = on the ground
       .map((state, index) => {
         const lon = Number(state[5]);
         const lat = Number(state[6]);
@@ -1720,8 +1638,8 @@ const SARAWAK_HYDRO_STATIONS = [
     thresholds: { normal: 1.85, alert: 3.0, warning: 4.5, danger: 5.0 },
     note: "Primary upstream gauge for Kuching urban flood pre-warning.",
     humanBrief: "Upstream canary for urban Kuching and the Padawan growth ring. When this gauge reads Alert, riverside kampungs along Batu Kitang are at doorstep risk and the TPPA landfill sits 800m downstream of contaminated-runoff concern.",
-    affectedEstimate: "~2,400 residents, 340 properties, 3 schools, 1 clinic",
-    lastEvent: "Sg. Sarawak exceeded Warning historically; Jalan Batu Kitang flooded for ~4 hours in prior monsoon events.",
+    affectedEstimate: null,
+    lastEvent: null,
   },
   {
     id: "batu-kawa",
@@ -1735,7 +1653,7 @@ const SARAWAK_HYDRO_STATIONS = [
     thresholds: { normal: 0.68, alert: 2.5, warning: 3.0, danger: 4.2 },
     note: "Bridge gauge for the Batu Kawa / Desa Wira flood corridor.",
     humanBrief: "The operational gauge for the RM 58.5M Batu Kawa retention programme. Rising here means Taman Desa Wira and Kampung Sinar Budi Baru are next — ~3,500 households in the inundation zone.",
-    affectedEstimate: "~3,500 households along Batu Kawa corridor",
+    affectedEstimate: "Batu Kawa corridor",
     lastEvent: "Recurrent inundation; DID Sarawak retention ponds targeted for 2027 completion.",
   },
   {
@@ -1764,9 +1682,9 @@ const SARAWAK_HYDRO_STATIONS = [
     matchKeys: ["siniawan"],
     thresholds: { normal: 0.0, alert: 5.5, warning: 6.2, danger: 7.2 },
     note: "Western Padawan riverine pressure point.",
-    humanBrief: "Heritage town + weekend night market (~2,000 visitors). A sudden rise during market hours is a crowd-safety incident, not just a flood event.",
-    affectedEstimate: "~800 residents, heritage shophouses, weekend market",
-    lastEvent: "Moderate flooding 2024-03; market evacuated, 12 shophouses affected.",
+    humanBrief: "Heritage town + weekend night market. A sudden rise during market hours is a crowd-safety incident, not just a flood event.",
+    affectedEstimate: "Heritage shophouses and weekend market",
+    lastEvent: null,
   },
   {
     id: "kpg-git",
@@ -1779,9 +1697,9 @@ const SARAWAK_HYDRO_STATIONS = [
     matchKeys: ["kampung git", "kpg git", "kpg. git"],
     thresholds: { normal: 5.0, alert: 12.29, warning: 12.79, danger: 13.29 },
     note: "Padawan upper-catchment indicator.",
-    humanBrief: "Earliest basin signal — a rise here arrives at Batu Kitang 4–6 hours later. Single-lane access roads cut first.",
-    affectedEstimate: "~600 residents in scattered kampungs",
-    lastEvent: "Road to Kpg. Git cut for 2 days during 2024-01 monsoon surge.",
+    humanBrief: "Earliest basin signal — a rise here reaches Batu Kitang later. Single-lane access roads cut first.",
+    affectedEstimate: "Scattered kampungs",
+    lastEvent: null,
   },
   {
     id: "eighth-mile",
@@ -1810,8 +1728,8 @@ const SARAWAK_HYDRO_STATIONS = [
     thresholds: { normal: 0.25, alert: 2.0, warning: 2.4, danger: 2.8 },
     note: "Urban drain mouth — backs up first when Sg. Sarawak is high.",
     humanBrief: "The urban canary. At Alert, Jalan Song / Stutong junctions flood and southern Kuching gridlocks — water does not stop at the MBKS/MPP line.",
-    affectedEstimate: "~12,000 residents, 200+ commercial properties",
-    lastEvent: "Flash flood 2024-09-03; Stutong junction submerged ~3 hours.",
+    affectedEstimate: "Homes and shops along Sungai Maong",
+    lastEvent: null,
   },
   {
     id: "maong-tengah",
@@ -1941,7 +1859,7 @@ const SARAWAK_HYDRO_STATIONS = [
 // No coordinates: two entries name no building, and the third had only a guess.
 // Each links to a map search by name. Capacity notes from press + state statements.
 const FLOOD_SHELTERS = [
-  { id: "sk-beradek", name: "SK Beradek Permanent Disaster Relocation Centre (PPKB)", area: "Padawan", council: "MPP", status: "under-construction", note: "RM8.5M permanent centre; targeted completion Mar 2026 (Borneo Post 2025-12).", maps: "https://www.google.com/maps/search/?api=1&query=SK+Beradek+Padawan" },
+  { id: "sk-beradek", name: "SK Beradek Permanent Disaster Relocation Centre (PPKB)", area: "Padawan", council: "MPP", status: "planned", note: "RM8.5M permanent centre; targeted completion Mar 2026 (Borneo Post 2025-12).", maps: "https://www.google.com/maps/search/?api=1&query=SK+Beradek+Padawan" },
   { id: "pps-kuching-1", name: "Kuching temporary PPS (school / community hall — activate on order)", area: "Kuching", council: "MBKS/DBKU", status: "standby", note: "Jan 2025: 2 PPS opened in Kuching for 162 evacuees incl. Bau households (Borneo Post).", maps: "https://www.google.com/maps/search/?api=1&query=Kuching+flood+relief+centre" },
   { id: "pps-bau", name: "Bau district PPS (activate on JPAM / district order)", area: "Bau / West Padawan", council: "MPP", status: "standby", note: "Used in Jan 2025 multi-district event; confirm open status via JPAM before directing public.", maps: "https://www.google.com/maps/search/?api=1&query=Bau+Sarawak+flood+relief" },
 ];
@@ -1953,10 +1871,6 @@ const FLOOD_HOTLINES = [
   { id: "mpp", label: "Majlis Perbandaran Padawan", number: "082-615566", url: "https://mpp.sarawak.gov.my/" },
   { id: "infobanjir", label: "JPS Public Infobanjir", number: null, url: "https://publicinfobanjir.water.gov.my/?lang=en" },
 ];
-
-function bandColor(bandId) {
-  return HYDRO_BANDS.find((b) => b.id === bandId)?.color || "#8aa2c8";
-}
 
 async function loadStationRainfall() {
   return cached("station-rainfall", 15 * 60 * 1000, async () => {
@@ -2531,6 +2445,7 @@ async function loadOsmDrainage() {
       };
       return {
         type: "FeatureCollection",
+        status: "offline", // short cache: retry in minutes, not tomorrow
         meta: { source: "OpenStreetMap via Overpass", error: error.message, fetchedAt: nowIso(), bbox: OVERPASS_BBOX },
         features: [],
       };
@@ -2581,6 +2496,7 @@ async function loadOsmRoads() {
       };
       return {
         type: "FeatureCollection",
+        status: "offline", // short cache: retry in minutes, not tomorrow
         meta: { source: "OpenStreetMap via Overpass", error: error.message, fetchedAt: nowIso(), bbox: OVERPASS_BBOX },
         features: [],
       };
@@ -2679,6 +2595,7 @@ async function loadOsmLandUse() {
       };
       return {
         type: "FeatureCollection",
+        status: "offline",
         meta: { source: "OpenStreetMap landuse via Overpass", error: error.message, fetchedAt: nowIso(), bbox: OVERPASS_BBOX },
         features: [],
       };
@@ -2693,7 +2610,7 @@ async function loadOsmLandUse() {
 function buildFloodRiskFromHydro(infobanjir) {
   if (!infobanjir?.stations) return { type: "FeatureCollection", features: [] };
   const bandRadiusKm = { danger: 3.0, warning: 2.2, alert: 1.6, normal: 0.9, reference: 0.7 };
-  const bandColor = { danger: "#ff003c", warning: "#ff7a00", alert: "#ffd000", normal: "#00ffaa", reference: "#8aa2c8" };
+  const bandColor = { danger: "#d32f2f", warning: "#ef6c00", alert: "#f2b705", normal: "#7fcfa6", reference: "#8aa2c8" };
   const features = [];
   for (const s of infobanjir.stations) {
     if (s.lat == null || s.lon == null) continue;
@@ -2727,7 +2644,7 @@ function buildFloodRiskFromHydro(infobanjir) {
   return {
     type: "FeatureCollection",
     meta: {
-      source: "Derived from JPS Infobanjir hydro stations + band-scaled buffers",
+      source: "Derived from DID Sarawak iHYDRO stations + band-scaled buffers",
       note: "Visual proxy only — radius scales with current alert band. Replace with GCAP flood extent or Sentinel-1 radar derivation when available.",
       fetchedAt: nowIso(),
       featureCount: features.length,
@@ -2969,8 +2886,6 @@ function withI18n(item, ms, zh) {
 function buildOperations({ weather, air, airport, news, jurisdictions, padawanZoning, trends, fires, quakes, govStats, infobanjir, apims, metWarnings, forecast, floodMatrix, mppService, tide, nrebApi, floodAction }) {
   const rain6h = rainNext6h(weather);
   const padawan = jurisdictions.items.find((item) => item.id === "mpp");
-  const sarawakStats = govStats.sarawak;
-  const openDosmStats = govStats.dosm;
 
   const items = [];
 
@@ -3063,16 +2978,16 @@ function buildOperations({ weather, air, airport, news, jurisdictions, padawanZo
       owner: "Hydrology Watch",
       sourceId: "did-ihydro",
       title: `${worst.name}: ${worst.bandLabel || worst.band}`,
-      detail: `JPS Infobanjir: ${triggerLine || "watch the upper Sarawak basin"}. Cross-reference rain forecast (${rain6h}mm/6h).`,
+      detail: `DID Sarawak iHYDRO: ${triggerLine}.${rain6h == null ? "" : ` Rain forecast next 6 h: ${rain6h} mm.`}`,
       humanContext: worst?.humanBrief || [worst?.affectedEstimate, worst?.lastEvent].filter(Boolean).join(". ") || null,
     }, {
       owner: "Pemantauan Hidrologi",
       title: `${worst.name}: ${bandMs}`,
-      detail: `JPS Infobanjir: ${triggerLine || "pantau lembangan hulu Sarawak"}. Semak bersama ramalan hujan (${rain6h}mm/6j).`,
+      detail: `DID Sarawak iHYDRO: ${triggerLine}.${rain6h == null ? "" : ` Ramalan hujan 6 jam akan datang: ${rain6h} mm.`}`,
     }, {
       owner: "水文监测",
       title: `${worst.name}：${bandZh}`,
-      detail: `JPS Infobanjir：${triggerLine || "留意砂拉越河上游流域"}。请对照降雨预报（${rain6h}mm/6小时）。`,
+      detail: `砂拉越水利灌溉局 iHYDRO：${triggerLine}。${rain6h == null ? "" : `未来 6 小时降雨预报：${rain6h} 毫米。`}`,
     }));
   }
 
@@ -3142,7 +3057,6 @@ function buildOperations({ weather, air, airport, news, jurisdictions, padawanZo
   // Only fires for "alert" or "warning" level to avoid alarm fatigue.
   if (floodMatrix?.rows?.length) {
     const amcClass  = floodMatrix.basin_amc?.class || "I";
-    const amcLabel  = floodMatrix.basin_amc?.label || "";
     const amcNote   = floodMatrix.basin_amc?.note || "";
     if (amcClass === "III") {
       const mm14 = floodMatrix.basin_amc?.total_mm14d ?? "—";
@@ -3372,7 +3286,7 @@ async function loadFloodForecast() {
         // All points failed twice — the outer try/catch returns the full
         // fallback. This branch is unreachable in practice but keeps the
         // type checker happy if the inner retry ever stops throwing.
-        return null;
+        throw new Error("no river model point answered"); // the catch below returns the short-lived fallback
       }
       // The flow marks belong to the Kuching reach. Another reach is an order of
       // magnitude smaller and would read as calm, so a missing Kuching stays missing.
@@ -3423,33 +3337,26 @@ async function loadFloodForecast() {
 }
 
 function buildFloodZones() {
-  const box = (lat, lon, halfDeg = 0.003) => [[
-    [lon - halfDeg, lat - halfDeg],
-    [lon + halfDeg, lat - halfDeg],
-    [lon + halfDeg, lat + halfDeg],
-    [lon - halfDeg, lat + halfDeg],
-    [lon - halfDeg, lat - halfDeg],
-  ]];
   const zones = [
-    { name: "Taman Desa Wira (Batu Kawa)", severity: "critical", lat: 1.4820, lon: 110.3080,
+    { name: "Taman Desa Wira (Batu Kawa)", severity: "critical",
       description: "Recurrent inundation from Sg. Batu Kawa overflow. Residential area of ~3,500 households targeted by RM 58.5M retention pond mitigation project (completion 2027).", sourceNote: "DID Sarawak; Borneo Post 2026-02" },
-    { name: "Kampung Sinar Budi Baru", severity: "critical", lat: 1.4750, lon: 110.3020,
+    { name: "Kampung Sinar Budi Baru", severity: "critical",
       description: "Adjacent to Taman Desa Wira. Part of 58-hectare mitigation zone. Kampung-level drainage regularly overwhelmed after >30mm/3h events.", sourceNote: "DID Sarawak; MPP drainage records" },
-    { name: "Matang Jaya", severity: "critical", lat: 1.5670, lon: 110.2850,
+    { name: "Matang Jaya", severity: "critical",
       description: "1–2 m flood depths recorded. Low-lying relative to Sarawak River main channel. High-density residential; evacuation-prone during northeast monsoon.", sourceNote: "Frontiers in Water (2022); Sarawak Tribune" },
-    { name: "Sungai Maong Basin", severity: "critical", lat: 1.5230, lon: 110.3550,
+    { name: "Sungai Maong Basin", severity: "critical",
       description: "Sg. Maong backs up rapidly when Sarawak River level rises. Connected drainage to Jalan Satok and Jalan Green downstream reaches.", sourceNote: "MPP drainage map; DayakDaily flood reports" },
-    { name: "Jalan Satok / Stapok Corridor", severity: "high", lat: 1.5380, lon: 110.3580,
+    { name: "Jalan Satok / Stapok Corridor", severity: "high",
       description: "Commercial and residential strip. Surface flooding from Sg. Maong backflow common during heavy rain coinciding with high tide.", sourceNote: "Sarawak Tribune; community reports" },
-    { name: "Pending Industrial Area", severity: "high", lat: 1.5400, lon: 110.3950,
+    { name: "Pending Industrial Area", severity: "high",
       description: "Low-lying industrial zone on Sarawak River estuary. Storm surge risk compounds rainfall events. Occasional road closure on Jalan Pending.", sourceNote: "Borneo Post; MBKS flood records" },
-    { name: "Jalan Astana / Waterfront", severity: "high", lat: 1.5450, lon: 110.3680,
+    { name: "Jalan Astana / Waterfront", severity: "high",
       description: "Heritage waterfront zone susceptible to Sarawak River high-water events. Tidal influence amplifies monsoon flood risk. Climate projections suggest 1–4 m by 2050.", sourceNote: "Frontiers in Water (2022) — SLR scenario modelling" },
-    { name: "Penrissen Road Corridor", severity: "seasonal", lat: 1.4510, lon: 110.3120,
+    { name: "Penrissen Road Corridor", severity: "seasonal",
       description: "Seasonal road ponding on the main southern artery. Affects MPP urban-rural transition zone. Drainage widening ongoing as of 2025.", sourceNote: "MPP Public Works; community reports" },
-    { name: "Jln Kuching-Serian / Kota Padawan", severity: "seasonal", lat: 1.4300, lon: 110.2950,
+    { name: "Jln Kuching-Serian / Kota Padawan", severity: "seasonal",
       description: "Seasonal flooding along the Kuching-Serian trunk road in Kota Padawan growth area. New developments accelerating impervious surface; drainage capacity lagging.", sourceNote: "DID Sarawak; DayakDaily" },
-    { name: "Siburan Lowlands", severity: "seasonal", lat: 1.3660, lon: 110.2600,
+    { name: "Siburan Lowlands", severity: "seasonal",
       description: "Siburan river flats flood seasonally. Remote from main urban core but relevant as a Padawan growth frontier. Affected in Jan 2025 multi-district event.", sourceNote: "DID Sarawak 2025 flood records; Borneo Post" },
   ];
   return {
@@ -3458,7 +3365,7 @@ function buildFloodZones() {
     features: zones.map((z) => ({
       type: "Feature",
       properties: { name: z.name, severity: z.severity, description: z.description, sourceNote: z.sourceNote },
-      geometry: { type: "Polygon", coordinates: box(z.lat, z.lon) },
+      geometry: null, // named places only: no published flood outline exists for these
     })),
   };
 }
@@ -3497,7 +3404,7 @@ async function loadMppCouncillors() {
     const raw = await fs.readFile(path.join(DATA_DIR, "councillors.json"), "utf-8");
     const doc = JSON.parse(raw);
     return {
-      status: "official",
+      status: "reference",
       updatedAt: doc.generatedAt || nowIso(),
       term: doc.term,
       source: doc.source,
@@ -3530,7 +3437,7 @@ async function loadMppLocalities() {
     totals.industrial = null;
     totals.exempted = null;
     return {
-      status: "official",
+      status: "reference",
       updatedAt: doc.generatedAt || nowIso(),
       source: doc.source,
       propertyUsage: "withheld",
@@ -3917,13 +3824,14 @@ async function loadRegionalFires() {
     const head = rows[0].split(",");
     const ix = (k) => head.indexOf(k);
     const [iLat, iLon, iConf, iFrp, iDate, iTime] = ["latitude", "longitude", "confidence", "frp", "acq_date", "acq_time"].map(ix);
+    if ([iLat, iLon, iConf, iFrp].includes(-1)) throw new Error("FIRMS file has no recognisable header"); // never "0 fires"
     let kalimantan = 0, sarawak = 0, kFrp = 0;
     const strong = [];
     const cells = {}; // 0.5° cell -> detection count, for trajectory checks in the browser
     for (let r = 1; r < rows.length; r += 1) {
       const c = rows[r].split(",");
       const lat = Number(c[iLat]), lon = Number(c[iLon]);
-      if (!(lat > -4.5 && lat < 5.2 && lon > 108.5 && lon < 119.5) || c[iConf] === "l") continue; // Borneo, drop low confidence
+      if (!(lat > -4.5 && lat < 5.2 && lon > 108.5 && lon < 119.5) || /^l/i.test(c[iConf])) continue; // Borneo, drop low confidence
       const frp = Number(c[iFrp]) || 0;
       if (northOfBorder(lon, lat)) sarawak += 1; else { kalimantan += 1; kFrp += frp; }
       const key = `${Math.floor(lat * 2) / 2},${Math.floor(lon * 2) / 2}`;
@@ -4118,8 +4026,6 @@ async function buildDashboard() {
     regionalFires,
     tide,
     govStats: { latestSarawakPop: govStats.dosm.latestSarawakPop, year: govStats.dosm.year, datasetCount: govStats.sarawak.datasetCount, updatedAt: govStats.updatedAt, districts: dosmDistricts },
-    sarawakStats: govStats.sarawak,
-    openDosmStats: govStats.dosm,
     metWarnings,
     infobanjir,
     floodAction,
@@ -4134,14 +4040,13 @@ async function buildDashboard() {
     cityReports,
     mppCouncillors,
     mppLocalities,
-    osm: getOsmStatusSnapshot(),
     operations: buildOperations({ weather, air, airport, news, jurisdictions, padawanZoning, trends, fires, quakes, govStats, infobanjir, apims, metWarnings, forecast, floodMatrix: buildFloodRiskMatrix(forecast, imperviousData), mppService, tide, nrebApi, floodAction }),
     sources: [
       sourceRecord(
         "mpp-reference-map",
-        "Greater Kuching municipal reference map",
-        "official",
-        "Municipal boundaries and reference geometry for Greater Kuching.",
+        "Greater Kuching reference map (Wikimedia Commons)",
+        "reference",
+        "Drawn outline for orientation. Not an official council boundary.",
         "https://commons.wikimedia.org/wiki/File:Greater_Kuching_map_blank.svg",
         generatedAt,
       ),
@@ -4220,8 +4125,8 @@ async function buildDashboard() {
       sourceRecord(
         "nasa-gibs",
         "NASA GIBS",
-        "live",
-        "Free satellite imagery for true color, rainfall, and aerosol context.",
+        "reference",
+        "Himawari-9 cloud image, loaded by the browser when the map layer is opened.",
         "https://www.earthdata.nasa.gov/eosdis/science-system-description/eosdis-components/gibs",
         generatedAt,
       ),
@@ -4370,6 +4275,8 @@ async function serveStatic(requestPath, response) {
     response.writeHead(200, {
       "content-type": "text/html; charset=utf-8",
       "cache-control": "no-cache",
+      // Plain http here, so nothing may be upgraded to https.
+      "content-security-policy": contentSecurityPolicy(html).replace(/; upgrade-insecure-requests$/, ""),
     });
     response.end(html);
     return;
@@ -4482,7 +4389,7 @@ const server = http.createServer(async (request, response) => {
       }
       response.writeHead(200, {
         "content-type": "application/geo+json; charset=utf-8",
-        "cache-control": "public, max-age=3600",
+        "cache-control": collection?.features?.length ? "public, max-age=3600" : "no-store",
       });
       response.end(JSON.stringify(collection));
     } catch (error) {
@@ -4511,7 +4418,15 @@ const server = http.createServer(async (request, response) => {
     return;
   }
 
-  await serveStatic(url.pathname, response);
+  try {
+    await serveStatic(url.pathname, response);
+  } catch (error) {
+    // The template is read per request: a missing drive or a git reset in
+    // progress must cost one page load, not the whole server.
+    console.error("page failed", error);
+    if (!response.headersSent) response.writeHead(500, { "content-type": "text/plain; charset=utf-8" });
+    response.end("Server error; see the server log.");
+  }
 });
 
 server.listen(port, host, () => {

@@ -289,7 +289,7 @@ export const TRANSLATIONS = {
     directives: "What to do", orbitalView: "Orbital View", satelliteOptic: "Satellite Optic",
     groundTruth: "Ground Truth", sourceStack: "Where this data comes from", assetMap: "Asset Map",
     jurisdictions: "Jurisdictions", allSectors: "All Sectors", padawan: "Padawan",
-    commandExport: "SHARE BRIEF", sysOperational: "BOARD READY",
+    commandExport: "SHARE BRIEF", keysLabel: "KEYS", sysOperational: "BOARD READY",
     bottomDisclaimer: "Decision support, not dispatch · task marks stay in this browser",
     exchange: "Exchange // MYR", cityPulse: "City Pulse", demographics: "Demographics",
     airport: "Airport // KCH", flightTracker: "Flights near KCH",
@@ -416,7 +416,7 @@ export const TRANSLATIONS = {
     directives: "Apa perlu dibuat", orbitalView: "Pandangan Orbital", satelliteOptic: "Optik Satelit",
     groundTruth: "Kebenaran Lapangan", sourceStack: "Sumber data", assetMap: "Peta Aset",
     jurisdictions: "Bidang Kuasa", allSectors: "Semua Sektor", padawan: "Padawan",
-    commandExport: "KONGSI RINGKASAN", sysOperational: "PAPAN SEDIA",
+    commandExport: "KONGSI RINGKASAN", keysLabel: "KEKUNCI", sysOperational: "PAPAN SEDIA",
     bottomDisclaimer: "Sokongan keputusan, bukan penghantaran · tanda tugas kekal dalam pelayar",
     exchange: "Tukaran // MYR", cityPulse: "Denyut Bandar", demographics: "Demografi",
     airport: "Lapangan Terbang // KCH", flightTracker: "Penerbangan berhampiran KCH",
@@ -543,7 +543,7 @@ export const TRANSLATIONS = {
     directives: "该做什么", orbitalView: "轨道视图", satelliteOptic: "卫星光学",
     groundTruth: "地面实况", sourceStack: "数据来源", assetMap: "资产地图",
     jurisdictions: "管辖区", allSectors: "全部区域", padawan: "巴达旺",
-    commandExport: "分享简报", sysOperational: "看板就绪",
+    commandExport: "分享简报", keysLabel: "按键", sysOperational: "看板就绪",
     bottomDisclaimer: "决策支持，非调度系统 · 任务标记仅存于本浏览器",
     exchange: "汇率 // MYR", cityPulse: "城市脉搏", demographics: "人口统计",
     airport: "机场 // KCH", flightTracker: "古晋机场附近航班",
@@ -815,4 +815,44 @@ export const MPP_OFFICIAL_SERVICES = [
     ms: { title: "InfoBencana JKM (Pusat Pemindahan)", desc: "Portal rasmi pusat pemindahan sementara (PPS) dan statistik mangsa." },
     zh: { title: "福利局 InfoBencana (灾害疏散)", desc: "官方临时疏散中心 (PPS) 启用状态与灾民统计平台。" },
   },
+];
+
+// Names shown on the map-layer buttons outside English.
+export const LAYER_NAMES = {
+  ms: { land_use: "Guna tanah (CKAN)", flood_risk: "Bukti tolok banjir", drainage: "Saliran (OSM)", transit: "Rangkaian jalan", flood_zones: "Sejarah banjir",
+    mpp_wards: "Wad MPP", growth: "Pertumbuhan 2017→24 (AlphaEarth)", impervious: "Permukaan kedap 2024 (AlphaEarth)", rain_radar: "Radar hujan (RainViewer)",
+    himawari_ir: "Inframerah Himawari-9", haze_now: "Jerebu kini (NREB + aliran udara)", fires_viirs: "Pengesanan api 24 jam (VIIRS)", air_path: "Laluan udara 48 jam" },
+  zh: { land_use: "土地利用（CKAN）", flood_risk: "水位观测依据", drainage: "排水系统（OSM）", transit: "道路网络", flood_zones: "历史洪水记录",
+    mpp_wards: "MPP 选区", growth: "城市扩张 2017→24（AlphaEarth）", impervious: "不透水地表 2024（AlphaEarth）", rain_radar: "降雨雷达（RainViewer）",
+    himawari_ir: "向日葵9号红外云图", haze_now: "当前烟霾（NREB 与气流）", fires_viirs: "24 小时火点（VIIRS）", air_path: "48 小时气流路径" },
+};
+
+// What a high reading at this gauge means. English lives with the gauge in server.mjs.
+export const GAUGE_NOTES = {
+  "batu-kitang": { ms: "Petunjuk awal di hulu untuk bandar Kuching dan Padawan. Apabila mencapai Waspada, kampung di tepi sungai Batu Kitang terdedah kepada air naik.", zh: "古晋市区与巴达旺的上游预警站。达到警戒时，Batu Kitang 沿河村庄面临水浸风险。" },
+  "batu-kawa": { ms: "Tolok utama bagi projek kolam takungan Batu Kawa. Kenaikan di sini bermakna Taman Desa Wira dan Kampung Sinar Budi Baru mungkin seterusnya.", zh: "Batu Kawa 蓄洪项目的主要水位站。此处上涨时，Taman Desa Wira 与 Kampung Sinar Budi Baru 可能随后受影响。" },
+  "desa-wira": { ms: "Terletak di kawasan perumahan Padawan yang kerap terjejas. Bacaan Amaran di sini ialah kejadian di jalan, bukan ramalan.", zh: "位于巴达旺常受水浸的住宅区。此处达到警告，意味着街道已受影响，而非预测。" },
+  siniawan: { ms: "Pekan warisan dengan pasar malam hujung minggu. Kenaikan mendadak semasa pasar dibuka ialah isu keselamatan orang ramai.", zh: "设有周末夜市的历史老街。夜市期间水位骤升，属于人群安全事件。" },
+  "kpg-git": { ms: "Isyarat terawal di lembangan; kenaikan di sini sampai ke Batu Kitang kemudian. Jalan masuk satu lorong terputus dahulu.", zh: "流域最早的信号，此处上涨随后传至 Batu Kitang。单车道进出道路最先中断。" },
+  "eighth-mile": { ms: "Sempadan bandar dan luar bandar, tempat perumahan baharu mendahului kapasiti longkang. Pantau bersama laporan air bertakung di Jalan Penrissen.", zh: "城乡交界处，新住宅增长快于排水能力。请与 Penrissen 路积水报告一并查看。" },
+  "kuala-maong": { ms: "Petunjuk awal bandar. Pada paras Waspada, simpang Jalan Song dan Stutong boleh dinaiki air. Air tidak berhenti di sempadan MBKS dan MPP.", zh: "市区预警站。达到警戒时，Jalan Song 与 Stutong 路口可能淹水。水不会停在 MBKS 与 MPP 的边界。" },
+};
+
+// Keyboard map: [keys, en, ms, zh].
+export const HELP_KEYS = [
+  ["?", "Show or hide this list", "Tunjuk atau sembunyikan senarai ini", "显示或隐藏此列表"],
+  ["Esc", "Close what is open", "Tutup paparan yang terbuka", "关闭当前面板"],
+  ["1 – 9, 0", "Go to ward A, B, D, FG, H, I, JL, K, M, NPQ", "Pergi ke wad A, B, D, FG, H, I, JL, K, M, NPQ", "前往选区 A、B、D、FG、H、I、JL、K、M、NPQ"],
+  ["W / Shift W", "Next or previous ward", "Wad seterusnya atau sebelumnya", "下一个或上一个选区"],
+  ["E / Shift E", "Copy the brief, or print it", "Salin ringkasan, atau cetak", "复制简报，或打印"],
+  ["G", "Padawan only, or all of Kuching", "Padawan sahaja, atau seluruh Kuching", "仅巴达旺，或整个古晋"],
+  ["T", "Light or dark", "Cerah atau gelap", "浅色或深色"],
+  ["R", "Fetch the data again", "Muat semula data", "重新获取数据"],
+];
+export const HELP_MARKS = [
+  ["▰", "ok", "Live", "Langsung", "实时"],
+  ["▱", "muted", "Stored in this snapshot", "Disimpan dalam salinan ini", "来自此快照"],
+  ["◐", "warn", "Model or partial reading", "Model atau bacaan separa", "模型或部分读数"],
+  ["✕", "alert", "Source did not answer", "Sumber tidak menjawab", "来源无响应"],
+  ["◇ ◆ ●", "muted", "Task: waiting, started, done. Click to change", "Tugas: menunggu, dimulakan, selesai. Klik untuk ubah", "任务：待办、进行中、完成。点击切换"],
 ];

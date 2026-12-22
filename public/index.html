@@ -16,13 +16,14 @@
     <meta name="description" content="Greater Kuching Intelligent Operation Center — a municipal command surface for Secretary Daniel Goh, MPP." />
     <!-- Typography per 25 Sep 2026 decision: Helvetica + Georgia system stacks.
          No Google Fonts request — no third-party font leak, tokens in styles.css. -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="" />
+    <!-- Leaflet 1.9.4, served from here: a slow CDN must not hold back the whole board. -->
+    <link rel="stylesheet" href="./vendor/leaflet/leaflet.css" />
     <link rel="stylesheet" href="./styles.css?v=848bb3b3542b-101543" />
     <link rel="stylesheet" href="./brand.css?v=848bb3b3542b-101543" />
     <link rel="stylesheet" href="./reading.css?v=848bb3b3542b-101543" />
     <link rel="stylesheet" href="./research-tools.css?v=848bb3b3542b-101543" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin=""></script>
-    <script>window.__IOC_BOOT__ = {"version":"0.2.0","assetVersion":"848bb3b3542b-101543","builtAt":"2026-12-21T08:08:33.643Z","deploymentMode":"pages-static","boardLabel":"SNAPSHOT BOARD","pagesUrl":"https://kuching.nonarkara.org/","liveUrl":"https://kuching.nonarkara.org/"};</script>
+    <script src="./vendor/leaflet/leaflet.js"></script>
+    <script>window.__IOC_BOOT__ = {"version":"0.2.0","assetVersion":"848bb3b3542b-101543","builtAt":null,"deploymentMode":"live-service","boardLabel":"LIVE BOARD","pagesUrl":"https://kuching.nonarkara.org/","liveUrl":"https://kuching.nonarkara.org/"};</script>
   </head>
   <body>
     <div class="dashboard-shell">
@@ -439,53 +440,12 @@
 <footer class="bottom-bar">
         <div id="telemetryStrip" class="telemetry-strip" aria-hidden="true"></div>
         <span class="bottom-disclaimer" data-i18n="bottomDisclaimer" title="This dashboard shows what the data knows. It does not send crews, acknowledge assignments, or replace the council and agency channels that do.">Decision support, not dispatch · task marks stay in this browser</span>
-        <button type="button" id="helpHint" class="help-hint" title="Keyboard shortcuts &amp; legend"><kbd>?</kbd> KEYS</button>
+        <button type="button" id="helpHint" class="help-hint" title="Keyboard shortcuts"><kbd>?</kbd> <span data-i18n="keysLabel">KEYS</span></button>
         <button id="exportSitrep" class="action-btn" data-i18n="commandExport">SHARE BRIEF</button>
       </footer>
     </div>
     <div id="exportToast" class="export-toast" hidden></div>
-    <div id="helpOverlay" class="help-overlay" hidden>
-      <div class="help-overlay-card" role="dialog" aria-labelledby="helpTitle" aria-modal="true">
-        <header class="help-head">
-          <span id="helpTitle" class="help-title">KCH-IOC // KEY MAP</span>
-          <button type="button" class="help-close" aria-label="Close help">✕</button>
-        </header>
-        <section class="help-section">
-          <h3>NAVIGATION</h3>
-          <dl class="help-keys">
-            <dt><kbd>?</kbd></dt>           <dd>show / hide this key map</dd>
-            <dt><kbd>esc</kbd></dt>         <dd>close ward brief or this overlay</dd>
-            <dt><kbd>1</kbd> – <kbd>9</kbd>, <kbd>0</kbd></dt> <dd>jump to ward A, B, D, FG, H, I, JL, K, M, NPQ</dd>
-            <dt><kbd>w</kbd></dt>           <dd>cycle through wards (next)</dd>
-            <dt><kbd>shift</kbd>+<kbd>w</kbd></dt> <dd>cycle through wards (previous)</dd>
-          </dl>
-        </section>
-        <section class="help-section">
-          <h3>EXPORT &amp; ACTIONS</h3>
-          <dl class="help-keys">
-            <dt><kbd>e</kbd></dt>           <dd>copy WhatsApp sitrep to clipboard</dd>
-            <dt><kbd>shift</kbd>+<kbd>e</kbd></dt> <dd>print sitrep (browser → save as PDF)</dd>
-            <dt><kbd>t</kbd></dt>           <dd>toggle dark / light theme</dd>
-            <dt><kbd>r</kbd></dt>           <dd>force refresh (re-fetch payload)</dd>
-            <dt><kbd>g</kbd></dt>           <dd>toggle full mode (show all hidden panels)</dd>
-          </dl>
-        </section>
-        <section class="help-section">
-          <h3>READING THE BOARD</h3>
-          <dl class="help-glyphs">
-            <dt><span class="glyph" data-tone="ok">▰</span></dt><dd>live · last fetch within cache TTL</dd>
-            <dt><span class="glyph" data-tone="muted">▱</span></dt><dd>cached · referenced from baked snapshot</dd>
-            <dt><span class="glyph" data-tone="warn">◐</span></dt><dd>degraded · feed fell back to model / heuristic</dd>
-            <dt><span class="glyph" data-tone="alert">✕</span></dt><dd>offline · upstream feed unreachable</dd>
-            <dt><span class="glyph" data-tone="muted">◇ ◆ ●</span></dt><dd>directive: queued / in-progress / done (click to cycle)</dd>
-            <dt><span class="glyph" data-tone="warn">↻ STALE</span></dt><dd>directive first seen &gt; 8 hours ago</dd>
-          </dl>
-        </section>
-        <footer class="help-foot">
-          Built for the Office of Secretary Daniel Goh, MPP · in collaboration with depa, PMUA, Axiom, ReTL, Thailand Smart City Office &amp; ASCN.
-        </footer>
-      </div>
-    </div>
+    <dialog id="helpOverlay" class="help-overlay-card" aria-labelledby="helpTitle"></dialog>
     <script src="./app.js?v=848bb3b3542b-101543" type="module"></script>
     <script src="./web-app.js?v=848bb3b3542b-101543" type="module"></script>
 

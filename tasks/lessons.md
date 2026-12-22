@@ -293,3 +293,9 @@ Per §13: the same mistake never happens twice.
 - **What went wrong:** invented ward projects beside real contractor names stayed in public git history after the code removed them.
 - **Correct behaviour:** back up (`git clone --mirror` + bundle in `~/Projects/_backups/`), rewrite a mirror copy with `git filter-repo --replace-text/--replace-message`, check branch tips keep identical trees, push with `--force-with-lease` per ref. Pull request refs (`refs/pull/*`) cannot be rewritten by anyone but GitHub Support; they still hold the old commits.
 - **How to recognise:** any fabricated record that ever reached a public repo. Fix it in code the same day, and decide about history before other clones multiply.
+
+## 2026-12-22 · Whole-system audit: what was wrong and what is left
+- **What went wrong:** MET's undated "No Advisory" row marked every warning "unverified"; a missed refresh replaced real readings with invented forecast numbers; recovered weather replaced the server's flood tasks; a June forecast showed green "OK" in December.
+- **Correct behaviour:** show a dated warning that is in force even if another row is unreadable; keep the last good board on a failed refresh; an old model run gets one line with its date, never its bands.
+- **How to recognise:** ask of every value "what does this show when its feed is six months old?"
+- **Not done yet (branch codex/kuching-contours, not deployed):** spatial gate and browser matrix on these changes; 3D view after the narrower script policy; Safari on an iPhone simulator; independent recheck; stale lines in CLAUDE.md/context.md (map tiles are Esri, TimesFM last ran 13 June); BM/ZH for ward, growth and sources panels.

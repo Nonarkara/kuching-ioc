@@ -124,7 +124,8 @@ async function waitForServer(server, signal, maxMs = 30_000) {
 function inspectLayer(id, body, delivery) {
   const layer = JSON.parse(body);
   if (layer?.type !== "FeatureCollection" || !Array.isArray(layer.features) || !layer.features.length
-      || layer.features.some(feature => feature?.type !== "Feature" || !feature.geometry)) {
+      // Flood history is a list of named places; it has no mapped outline to give.
+      || layer.features.some(feature => feature?.type !== "Feature" || (id !== "flood_zones" && !feature.geometry))) {
     throw new Error(`${id}: response is not a non-empty mapped FeatureCollection`);
   }
   return {

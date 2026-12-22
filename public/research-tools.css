@@ -1,6 +1,5 @@
 /* An operator's source notebook: context, question, two useful sources.
    Content-sized controls; the map is untouched until this is requested. */
-.research-context-open { align-self: flex-start; margin: 4px 8px; padding: 4px 8px; min-height: 32px; font: inherit; color: inherit; background: transparent; border: 1px solid var(--line, #888); border-radius: 0; cursor: pointer; }
 dialog.research-tools {
   --research-ground: var(--panel, var(--bg, #faf9f7));
   --research-ink: var(--ink, var(--text, #191712));

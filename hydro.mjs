@@ -7,10 +7,10 @@ const round = (value, digits = 0) => Number(value.toFixed(digits));
 const GK_HYDRO_BOUNDS = { minLat: 1.15, maxLat: 1.85, minLon: 109.9, maxLon: 110.7 };
 
 export const HYDRO_BANDS = [
-  { id: "danger", label: "Danger", tone: "critical", color: "#ff003c" },
-  { id: "warning", label: "Warning", tone: "alert", color: "#ff7a00" },
-  { id: "alert", label: "Alert", tone: "warn", color: "#ffd000" },
-  { id: "normal", label: "Normal", tone: "good", color: "#00ffaa" },
+  { id: "danger", label: "Danger", tone: "critical", color: "#d32f2f" },
+  { id: "warning", label: "Warning", tone: "alert", color: "#ef6c00" },
+  { id: "alert", label: "Alert", tone: "warn", color: "#f2b705" },
+  { id: "normal", label: "Normal", tone: "good", color: "#7fcfa6" },
   { id: "reference", label: "Reference", tone: "muted", color: "#8aa2c8" },
 ];
 

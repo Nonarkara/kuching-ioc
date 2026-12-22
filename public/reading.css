@@ -268,7 +268,7 @@ html[data-text-scale="large"] { --t-display: 32px; --t-body: 17px; --t-micro: 13
    status line ran 95–117ch. Cap the measure instead of adding a column, so
    the map keeps its width. 65ch at 14px body ≈ 100 characters, which is the
    top of the band; tighter would fight the three-column grid. */
-.dashboard-shell :where(.brief-item, .verdict-why, .regional-status, .operation-card p,
+.dashboard-shell :where(.brief-item, .regional-status, .operation-card p,
   .flood-action-card p, .posture-block p, .signal-card p, .gp-item p, .news-intake-item p,
   .insights-bar-label, .ward-risk-note, .brief-kicker, .metric-context, .metric-label) {
   max-width: 68ch !important;
@@ -279,7 +279,7 @@ html[data-text-scale="large"] { --t-display: 32px; --t-body: 17px; --t-micro: 13
    case the cap exists for. An unscoped `.col-now` opt-out silently disabled
    the measure on tablet — measured 137ch before this was scoped. */
 @media screen and (min-width: 1041px) {
-  .dashboard-shell :where(.situation-rail, .col-now) :where(.brief-item, .verdict-why, .regional-status) {
+  .dashboard-shell :where(.situation-rail, .col-now) :where(.brief-item, .regional-status) {
     max-width: none !important;
   }
 }
@@ -1397,7 +1397,7 @@ body::before { display: none !important; }
 .dashboard-shell .view-tools-body {
   overflow-wrap: anywhere;
 }
-.dashboard-shell .view-tools-body :where(.status-block, .control-pack, .partner-row, .operator-tools, .runtime-meta) {
+.dashboard-shell .view-tools-body :where(.status-block, .partner-row, .operator-tools, .runtime-meta) {
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
@@ -1525,7 +1525,7 @@ body::before { display: none !important; }
   .dashboard-shell .situation-rail { order: -1 !important; }
   .dashboard-shell #verdictBar[data-repeats="true"] :is(.verdict-verb, .verdict-reason, .verdict-first) { display: none; }
   .dashboard-shell:has(#verdictBar[data-repeats="true"]) .fa-verb { font-size: var(--t-display) !important; }
-  .dashboard-shell :is(.col-map .map-frame, .map-panel, .deep-tray, .news-rail, .view-tools, .metric-help, .fa-path-button) { display: none !important; }
+  .dashboard-shell :is(.col-map .map-frame, .map-panel, .deep-tray, .news-rail, .view-tools, .fa-path-button) { display: none !important; }
 }
 
 /* Bento: space follows rank. The boarding-pass law (21 Dec 2026): one answer,
@@ -1570,3 +1570,25 @@ body::before { display: none !important; }
 }
 /* An alert chip never looks like the calm ones beside it. */
 .dashboard-shell #verdictBar .verdict-chip[data-tone="alert"] { color: var(--red) !important; border-color: var(--red) !important; font-weight: 700; }
+
+/* Design audit, 22 Dec 2026. */
+.dashboard-shell .legend-line { width: 14px; height: 0; border-radius: 0; background: none !important; border-top: 2px dashed currentColor; }
+.dashboard-shell .metric-unit { opacity: 1; }
+.dashboard-shell .ward-cat-chip.active .ward-cat-count { color: var(--ink); opacity: 1; }
+.map-coord-hud:not(.is-active) .coord-copy { visibility: hidden; } /* no point chosen, nothing to focus */
+.dashboard-shell .flood-matrix { padding-inline: 12px; }
+.dashboard-shell .outlook-panel:has(> #cascadePanel:empty) { display: none; }
+.dashboard-shell .outlook-grid:has(#cascadePanel:empty) { grid-template-columns: minmax(0, 1fr) !important; }
+@media screen and (min-width: 1041px) {
+  /* The pane scrolls; its grid was crushed to 34px and hid the outlook. */
+  .dashboard-shell .tray-pane .outlook-grid, .dashboard-shell .tray-pane .outlook-panel { flex: none !important; height: max-content !important; min-height: 0; max-height: none !important; overflow: visible !important; }
+  .dashboard-shell .verdict-flood { display: none; }
+}
+@media screen and (max-width: 1040px) {
+  .dashboard-shell .situation-rail { order: 0; } /* the answer comes straight after the map */
+  .dashboard-shell .news-rail .panel-inner { height: auto; max-height: none; overflow: visible; }
+}
+@media screen and (max-width: 720px) {
+  .dashboard-shell .verdict-strip .verdict-chips:has(.verdict-flood) { display: flex !important; }
+  .dashboard-shell .verdict-strip .verdict-flood { display: inline-flex !important; }
+}

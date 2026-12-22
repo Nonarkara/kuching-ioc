@@ -38,10 +38,13 @@ export function warningHealth(met, now = Date.now()) {
   if (!['live', 'clear', 'partial'].includes(status)) state = 'offline';
   else if (!Number.isFinite(age) || age < -5 || age > 120) state = 'stale';
   else if (status === 'partial' || records.length !== windows.length
-    || (!hasFullWindows && (status === 'live' && !records.length || met.activeCount !== records.length))) state = 'partial';
+    || (!hasFullWindows && (status === 'live' && !records.length || met.activeCount !== records.length))) state = items.length ? 'active' : 'partial';
   else state = items.length ? 'active' : 'clear';
   const uncertain = state !== 'active' && state !== 'clear';
-  return { uncertain, state, activeCount: uncertain ? null : items.length, items, scope: 'regional-text' };
+  // A dated warning in force is shown even when another row could not be read;
+  // `incomplete` says there may be more. Hiding it would be the worse error.
+  const incomplete = state === 'active' && (status === 'partial' || records.length !== windows.length || (!hasFullWindows && met.activeCount !== records.length));
+  return { uncertain, incomplete, state, activeCount: uncertain ? null : items.length, items, scope: 'regional-text' };
 }
 
 export function dataHealth(payload = {}, scope = 'padawan', now = Date.now()) {

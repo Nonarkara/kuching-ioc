@@ -19,7 +19,11 @@ export function normalizeMetWeather(warnings, forecasts, now = Date.now()) {
     const start = malaysiaTime(w?.valid_from), end = malaysiaTime(w?.valid_to);
     return Number.isFinite(start) && Number.isFinite(end) && start <= end && !!searchableText(w);
   };
-  const records = Array.isArray(warnings) ? warnings : [];
+  // MET keeps an undated "No Advisory" row in the feed when there is no cyclone.
+  // It says nothing is wrong; it must not make the real warnings look unverified.
+  const allClear = w => /^\s*(no advisory|tiada (nasihat|amaran))\s*$/i.test(w?.heading_en || w?.heading_bm || "")
+    && /\b(no tropical cyclone|tiada (sistem )?siklon tropika)\b/i.test(searchableText(w));
+  const records = (Array.isArray(warnings) ? warnings : []).filter(w => !allClear(w));
   const dated = records.filter(validWarning);
   const warningsKnown = Array.isArray(warnings) && dated.length === records.length;
   const active = dated.filter(w =>

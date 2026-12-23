@@ -756,7 +756,8 @@ async function completeClimateInBrowser(payload) {
   const kept = climateRecovery.accepted;
   if (kept && kept.snapshotId === snapshotId && Date.now() - kept.at < RECOVERY_REUSE_MS) {
     installClimate(payload, kept.weather, kept.air);
-    return;
+    // Only one half may have arrived; keep asking for the other.
+    if ((!wantWeather || kept.weather) && (!wantAir || kept.air)) return;
   }
   if (climateRecovery.inflight || climateRecovery.attempts >= climateRecovery.max) return;
   climateRecovery.inflight = true;
@@ -772,8 +773,9 @@ async function completeClimateInBrowser(payload) {
     const liveA = a?.status === "live";
     if (!liveW && !liveA) return;
     if (!installClimate(payload, liveW ? w : null, liveA ? a : null)) return;
-    climateRecovery.accepted = { snapshotId, weather: liveW ? w : null, air: liveA ? a : null, at: Date.now() };
-    climateRecovery.attempts = 0;
+    const prior = kept?.snapshotId === snapshotId && Date.now() - kept.at < RECOVERY_REUSE_MS ? kept : null;
+    climateRecovery.accepted = { snapshotId, weather: liveW ? w : prior?.weather || null, air: liveA ? a : prior?.air || null, at: Date.now() };
+    if ((!wantWeather || liveW) && (!wantAir || liveA)) climateRecovery.attempts = 0;
     renderDashboard(payload);
   } finally {
     climateRecovery.inflight = false;
@@ -1144,7 +1146,9 @@ async function loadDashboardPayload() {
       // last good board; every reading on it carries its own age.
       if (state.payload && state.payload.delivery?.mode !== "client-fallback") {
         console.warn("IOC refresh failed; keeping the last good readings.", snapshotError);
-        return state.payload;
+        return { ...state.payload, delivery: { ...state.payload.delivery, tone: "fallback",
+          modeLabel: boardText("LAST READING KEPT", "BACAAN TERAKHIR DIKEKALKAN", "保留上次读数"),
+          modeDetail: boardText("The latest refresh failed", "Kemas kini terakhir gagal", "最近一次刷新失败") } };
       }
       console.warn("IOC API + static snapshot unavailable, using client fallback payload.", liveError, snapshotError);
       return decoratePayload(await buildFallbackDashboard(), { mode: "client-fallback", error: snapshotError || liveError });
@@ -2314,13 +2318,13 @@ function composeEvents(payload) {
   // News headlines (official-tier preferred). Last 24h.
   const news = (payload?.news?.items || [])
     .filter(i => {
-      const t = Date.parse(i.publishedAt || payload.news.updatedAt);
+      const t = Date.parse(i.publishedAt);
       return t && t >= cutoff;
     })
     .sort((a, b) => (b.isOfficial ? 1 : 0) - (a.isOfficial ? 1 : 0))
     .slice(0, 5);
   for (const n of news) {
-    out.push({ t: Date.parse(n.publishedAt) || Date.now(), type: "NEWS", text: `${n.source || ""}${n.source ? " · " : ""}${(n.title || "").slice(0, 80)}` });
+    out.push({ t: Date.parse(n.publishedAt), type: "NEWS", text: `${n.source || ""}${n.source ? " · " : ""}${(n.title || "").slice(0, 80)}` });
   }
   out.sort((a, b) => b.t - a.t);
   return out.slice(0, 10);
@@ -5609,8 +5613,9 @@ async function setDimension(dim, { silent = false } = {}) {
     if (!state.cesiumInitialised) {
       try {
         await loadCesium();
-        initCesium();
-        state.cesiumInitialised = true;
+        // The user may have gone back, or clicked 3D again, while it loaded.
+        if (!state.cesiumInitialised) { initCesium(); state.cesiumInitialised = true; }
+        if (state.dimension !== "3d") return;
       } catch (err) {
         console.error("Cesium load failed:", err);
         // Best-effort fallback: stay in 2D, surface the error.
@@ -6424,12 +6429,13 @@ function renderTide(payload) {
   const el = $("tidePanel");
   if (!el) return;
   let tide = payload.tide;
+  if (tideKept && Date.now() - tideKept.at > 3600000) tideKept = null; // refetch hourly
   if ((!tide || tide.status !== "live") && tideKept) tide = payload.tide = tideKept;
   if (!__MEASURING__ && (!tide || tide.status !== "live") && Date.now() - tideClientTried > RECOVERY_REUSE_MS) {
     tideClientTried = Date.now();
     fetch(TIDE_URL).then((r) => r.json()).then((json) => {
       const s2 = summariseTide(json);
-      if (s2) { tideKept = { status: "live", computedIn: "browser", ...s2 }; renderTide(state.payload || payload); }
+      if (s2) { tideKept = { status: "live", computedIn: "browser", at: Date.now(), ...s2 }; renderTide(state.payload || payload); }
     }).catch(() => {});
   }
   if (!tide || tide.status !== "live") { el.innerHTML = `<div class="rr-kicker">${escapeHtml(t("tideTitle"))}</div><div class="hz-note">${escapeHtml(t("feedUnavailable"))}</div>`; return; }
@@ -6441,7 +6447,7 @@ function renderTide(payload) {
   const fmt = (iso) => new Date(iso).toLocaleString(state.lang === "zh" ? "zh-CN" : state.lang === "ms" ? "ms-MY" : "en-MY", { timeZone: "Asia/Kuching", weekday: "short", hour: "2-digit", minute: "2-digit" });
   el.innerHTML = `<div class="rr-kicker">${escapeHtml(t("tideTitle"))}</div>
     <svg class="ws-spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Sea level, 4 days">${nowX ? `<line class="ws-normal" x1="${nowX}" x2="${nowX}" y1="0" y2="${H}"/>` : ""}<polyline points="${poly}"/></svg>
-    <div class="hz-line">${escapeHtml(t("tideNextHigh"))}: ${(tide.highs || []).slice(0, 3).map((h) => `<strong>${escapeHtml(fmt(h.t))}</strong> ${h.v.toFixed(2)} m`).join(" · ") || "—"}</div>
+    <div class="hz-line">${escapeHtml(t("tideNextHigh"))}: ${(tide.highs || []).filter((h) => Date.parse(h.t) > Date.now()).slice(0, 3).map((h) => `<strong>${escapeHtml(fmt(h.t))}</strong> ${h.v.toFixed(2)} m`).join(" · ") || "—"}</div>
     <div class="hz-note">${escapeHtml(t("tideNote"))} <a href="https://open-meteo.com/en/docs/marine-weather-api" target="_blank" rel="noopener noreferrer">Open-Meteo ↗︎</a></div>`;
 }
 
@@ -6673,9 +6679,9 @@ function buildInsights(payload) {
     insights.push({
       key: "warn",
       tag: { en: "MET", ms: "MET", zh: "气象" },
-      en: `${warnings.activeCount} MET bulletins mention the region. Check the affected places and validity in the bulletin.`,
-      ms: `${warnings.activeCount} buletin MET menyebut wilayah ini. Semak lokasi terjejas dan tempoh sah dalam buletin.`,
-      zh: `${warnings.activeCount} 则气象局公告提及此区域。请核对公告中的受影响地点和有效期。`
+      en: `${warnings.incomplete ? "At least " : ""}${warnings.activeCount} MET bulletins mention the region. Check the affected places and validity in the bulletin.`,
+      ms: `${warnings.incomplete ? "Sekurang-kurangnya " : ""}${warnings.activeCount} buletin MET menyebut wilayah ini. Semak lokasi terjejas dan tempoh sah dalam buletin.`,
+      zh: `${warnings.incomplete ? "至少 " : ""}${warnings.activeCount} 则气象局公告提及此区域。请核对公告中的受影响地点和有效期。`
     });
   }
 

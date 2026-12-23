@@ -35,7 +35,7 @@ export function setupRegionalBuildings({getViewer,getDimension,setDimension,getL
   const $=id=>document.getElementById(id),button=$('regionalBuildings'),assembly=$('assemblyFocus');
   if(!button||!assembly)return null;
   const cache=new TileCache(),primitives=new Map(),metaById=new Map();
-  let enabled=false,manifest=null,active=null,generation=0,state='idle',count=0,destination=false,handler=null,activation=null;
+  let enabled=false,manifest=null,active=null,generation=0,state='idle',count=0,destination=false,handler=null,activation=null,activatedAt=0;
   const c=()=>COPY[getLang()]||COPY.en;
   const base='./data/buildings/greater-kuching/';
   const checkAbort=signal=>{if(signal?.aborted)throw signal.reason||new DOMException('Canceled','AbortError');};
@@ -78,10 +78,10 @@ export function setupRegionalBuildings({getViewer,getDimension,setDimension,getL
       checkAbort(signal);return fc;
   };
   function render(){const text=c(),visible=enabled&&getDimension()==='3d';
-    button.textContent=visible?text.back:text.open;
-    // Deduplicate initial activation, not viewport fetches: Return to 2D must
-    // remain available while tiles are pending. A stale refresh owns no lock.
-    button.disabled=!!activation;assembly.disabled=!!activation;
+    button.textContent=visible||activation?text.back:text.open;
+    // Return to 2D stays available from the first moment: on a slow line the 3D
+    // engine alone can take most of a minute.
+    button.disabled=false;assembly.disabled=!!activation;
     button.setAttribute('aria-pressed',String(visible));
     $('viewToolsLabel').textContent=text.tools;$('mapOptionsLabel').textContent=text.layers;assembly.textContent=text.assembly;
     $('regionalEvidenceTitle').textContent=text.about;$('regionalEvidenceText').textContent=text.evidence;
@@ -225,9 +225,13 @@ export function setupRegionalBuildings({getViewer,getDimension,setDimension,getL
     link.textContent=text.source;link.href=p.sourceUrl;link.target='_blank';link.rel='noopener';node.append(description,link);
   }
   async function activate(isAssembly=false){
-    // Guard rapid double-clicks that would each cancel the previous one
-    // and waste the Overture round-trip.
-    if(activation)return;
+    // A second click while loading means "take me back", unless it is the tail
+    // of a double-click.
+    if(activation){
+      if(isAssembly||Date.now()-activatedAt<800)return;
+      cancelActivation();enabled=false;state='idle';cancel();clear();await setDimension('2d');render();return;
+    }
+    activatedAt=Date.now();
     if(enabled&&getDimension()==='3d'&&!isAssembly){enabled=false;cancel();clear();await setDimension('2d');render();return;}
     const operation=new AbortController();activation=operation;state='busy';render();
     try{await setDimension('3d');checkAbort(operation.signal);const v=getViewer(),C=window.Cesium;if(!v||getDimension()!=='3d')throw Error('3D unavailable');

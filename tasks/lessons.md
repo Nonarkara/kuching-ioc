@@ -298,4 +298,6 @@ Per §13: the same mistake never happens twice.
 - **What went wrong:** MET's undated "No Advisory" row marked every warning "unverified"; a missed refresh replaced real readings with invented forecast numbers; recovered weather replaced the server's flood tasks; a June forecast showed green "OK" in December.
 - **Correct behaviour:** show a dated warning that is in force even if another row is unreadable; keep the last good board on a failed refresh; an old model run gets one line with its date, never its bands.
 - **How to recognise:** ask of every value "what does this show when its feed is six months old?"
-- **Not done yet (branch codex/kuching-contours, not deployed):** spatial gate and browser matrix on these changes; 3D view after the narrower script policy; Safari on an iPhone simulator; independent recheck; stale lines in CLAUDE.md/context.md (map tiles are Esri, TimesFM last ran 13 June); BM/ZH for ward, growth and sources panels.
+- **Kept values need an expiry too:** a reading held over from a failed refresh must age out (tide 1 h, climate 15 min), and an undated item is never "now".
+- **Checked 23 Dec 2026:** Safari on an iPhone 18 Pro simulator (one finger scrolls past the map), all tabs in EN/BM/ZH at 390 and 1440, layout gate, 3D under the narrower script policy, independent code review.
+- **Still open:** BM/ZH in the ward, growth and sources panels; councillors' phone numbers in the public git history (needs the owner's yes).

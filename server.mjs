@@ -3055,7 +3055,7 @@ function buildOperations({ weather, air, airport, news, jurisdictions, padawanZo
 
   // IOC 2.1 — flood risk matrix directives (AMC + per-station p90 forecast).
   // Only fires for "alert" or "warning" level to avoid alarm fatigue.
-  if (floodMatrix?.rows?.length) {
+  if (floodMatrix?.status === "live" && floodMatrix.rows?.length) { // an old run must not write today's tasks
     const amcClass  = floodMatrix.basin_amc?.class || "I";
     const amcNote   = floodMatrix.basin_amc?.note || "";
     if (amcClass === "III") {
@@ -3866,9 +3866,10 @@ async function loadCityReports() {
     if (!supabaseUrl || !supabaseKey) return cityReportsNotConnected();
 
     const qUrl = `${supabaseUrl}/rest/v1/reports?latitude=gte.1.15&latitude=lte.1.85&longitude=gte.109.9&longitude=lte.110.7&select=id,ticket_number,timestamp,problem_type,description,ai_summary,latitude,longitude,urgency,status,location_text&order=timestamp.desc&limit=50`;
-    const resp = await fetchWithTimeout(qUrl, {
+    const resp = await fetch(qUrl, {
       headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}` },
-    }, 8000);
+      signal: AbortSignal.timeout(8000),
+    });
     if (!resp.ok) throw new Error(`City Reporter Supabase ${resp.status}`);
     const rows = await resp.json();
     if (!Array.isArray(rows) || rows.length === 0) return { ...cityReportsNotConnected("live"), note: "Feed connected; no reports in the Kuching area." };

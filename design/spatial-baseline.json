@@ -55,7 +55,7 @@
   },
   "exempt": [],
   "provenance": {
-    "measuredAt": "2026-12-16T23:44:53.156Z",
+    "measuredAt": "2026-12-23T08:15:11.267Z",
     "measurements": 26,
     "routes": 1,
     "widths": 26,
@@ -65,14 +65,7 @@
   "routes": {
     "/": {
       "390": {
-        "findings": [
-          {
-            "kind": "clip",
-            "sel": "div.metric-context",
-            "metric": 133,
-            "detail": "div.metric-context hides 133px of its own content"
-          }
-        ],
+        "findings": [],
         "firstAction": {
           "y": null,
           "sel": null
@@ -89,21 +82,14 @@
         },
         "hierarchy": {
           "h1": 0,
-          "largest": 22,
+          "largest": 14,
           "ratio": null,
           "peers": 0,
           "share": 0
         }
       },
       "479": {
-        "findings": [
-          {
-            "kind": "clip",
-            "sel": "div.metric-context",
-            "metric": 88,
-            "detail": "div.metric-context hides 88px of its own content"
-          }
-        ],
+        "findings": [],
         "firstAction": {
           "y": null,
           "sel": null
@@ -120,21 +106,14 @@
         },
         "hierarchy": {
           "h1": 0,
-          "largest": 22,
+          "largest": 14,
           "ratio": null,
           "peers": 0,
           "share": 0
         }
       },
       "480": {
-        "findings": [
-          {
-            "kind": "clip",
-            "sel": "div.metric-context",
-            "metric": 88,
-            "detail": "div.metric-context hides 88px of its own content"
-          }
-        ],
+        "findings": [],
         "firstAction": {
           "y": null,
           "sel": null
@@ -151,21 +130,14 @@
         },
         "hierarchy": {
           "h1": 0,
-          "largest": 22,
+          "largest": 14,
           "ratio": null,
           "peers": 0,
           "share": 0
         }
       },
       "481": {
-        "findings": [
-          {
-            "kind": "clip",
-            "sel": "div.metric-context",
-            "metric": 87,
-            "detail": "div.metric-context hides 87px of its own content"
-          }
-        ],
+        "findings": [],
         "firstAction": {
           "y": null,
           "sel": null
@@ -182,7 +154,7 @@
         },
         "hierarchy": {
           "h1": 0,
-          "largest": 22,
+          "largest": 14,
           "ratio": null,
           "peers": 0,
           "share": 0
@@ -206,7 +178,7 @@
         },
         "hierarchy": {
           "h1": 0,
-          "largest": 22,
+          "largest": 14,
           "ratio": null,
           "peers": 0,
           "share": 0
@@ -230,21 +202,14 @@
         },
         "hierarchy": {
           "h1": 0,
-          "largest": 22,
+          "largest": 14,
           "ratio": null,
           "peers": 0,
           "share": 0
         }
       },
       "721": {
-        "findings": [
-          {
-            "kind": "clip",
-            "sel": "div.metric-context",
-            "metric": 88,
-            "detail": "div.metric-context hides 88px of its own content"
-          }
-        ],
+        "findings": [],
         "firstAction": {
           "y": null,
           "sel": null
@@ -261,21 +226,14 @@
         },
         "hierarchy": {
           "h1": 0,
-          "largest": 22,
+          "largest": 14,
           "ratio": null,
           "peers": 0,
           "share": 0
         }
       },
       "722": {
-        "findings": [
-          {
-            "kind": "clip",
-            "sel": "div.metric-context",
-            "metric": 88,
-            "detail": "div.metric-context hides 88px of its own content"
-          }
-        ],
+        "findings": [],
         "firstAction": {
           "y": null,
           "sel": null
@@ -292,21 +250,14 @@
         },
         "hierarchy": {
           "h1": 0,
-          "largest": 22,
+          "largest": 14,
           "ratio": null,
           "peers": 0,
           "share": 0
         }
       },
       "959": {
-        "findings": [
-          {
-            "kind": "clip",
-            "sel": "div.metric-context",
-            "metric": 9,
-            "detail": "div.metric-context hides 9px of its own content"
-          }
-        ],
+        "findings": [],
         "firstAction": {
           "y": null,
           "sel": null
@@ -323,21 +274,14 @@
         },
         "hierarchy": {
           "h1": 0,
-          "largest": 22,
+          "largest": 14,
           "ratio": null,
           "peers": 0,
           "share": 0
         }
       },
       "960": {
-        "findings": [
-          {
-            "kind": "clip",
-            "sel": "div.metric-context",
-            "metric": 8,
-            "detail": "div.metric-context hides 8px of its own content"
-          }
-        ],
+        "findings": [],
         "firstAction": {
           "y": null,
           "sel": null
@@ -354,21 +298,14 @@
         },
         "hierarchy": {
           "h1": 0,
-          "largest": 22,
+          "largest": 14,
           "ratio": null,
           "peers": 0,
           "share": 0
         }
       },
       "961": {
-        "findings": [
-          {
-            "kind": "clip",
-            "sel": "div.metric-context",
-            "metric": 8,
-            "detail": "div.metric-context hides 8px of its own content"
-          }
-        ],
+        "findings": [],
         "firstAction": {
           "y": null,
           "sel": null
@@ -385,7 +322,7 @@
         },
         "hierarchy": {
           "h1": 0,
-          "largest": 22,
+          "largest": 14,
           "ratio": null,
           "peers": 0,
           "share": 0
@@ -409,7 +346,7 @@
         },
         "hierarchy": {
           "h1": 0,
-          "largest": 22,
+          "largest": 14,
           "ratio": null,
           "peers": 0,
           "share": 0
@@ -433,7 +370,7 @@
         },
         "hierarchy": {
           "h1": 0,
-          "largest": 22,
+          "largest": 14,
           "ratio": null,
           "peers": 0,
           "share": 0
@@ -457,7 +394,7 @@
         },
         "hierarchy": {
           "h1": 0,
-          "largest": 22,
+          "largest": 14,
           "ratio": null,
           "peers": 0,
           "share": 0
@@ -468,8 +405,8 @@
           {
             "kind": "clip",
             "sel": "div.metric-context",
-            "metric": 146,
-            "detail": "div.metric-context hides 146px of its own content"
+            "metric": 10,
+            "detail": "div.metric-context hides 10px of its own content"
           }
         ],
         "firstAction": {
@@ -488,7 +425,7 @@
         },
         "hierarchy": {
           "h1": 0,
-          "largest": 22,
+          "largest": 14,
           "ratio": null,
           "peers": 0,
           "share": 0
@@ -499,8 +436,8 @@
           {
             "kind": "clip",
             "sel": "div.metric-context",
-            "metric": 146,
-            "detail": "div.metric-context hides 146px of its own content"
+            "metric": 10,
+            "detail": "div.metric-context hides 10px of its own content"
           }
         ],
         "firstAction": {
@@ -519,21 +456,14 @@
         },
         "hierarchy": {
           "h1": 0,
-          "largest": 22,
+          "largest": 14,
           "ratio": null,
           "peers": 0,
           "share": 0
         }
       },
       "1239": {
-        "findings": [
-          {
-            "kind": "clip",
-            "sel": "div.metric-context",
-            "metric": 113,
-            "detail": "div.metric-context hides 113px of its own content"
-          }
-        ],
+        "findings": [],
         "firstAction": {
           "y": null,
           "sel": null
@@ -550,21 +480,14 @@
         },
         "hierarchy": {
           "h1": 0,
-          "largest": 22,
+          "largest": 14,
           "ratio": null,
           "peers": 0,
           "share": 0
         }
       },
       "1240": {
-        "findings": [
-          {
-            "kind": "clip",
-            "sel": "div.metric-context",
-            "metric": 113,
-            "detail": "div.metric-context hides 113px of its own content"
-          }
-        ],
+        "findings": [],
         "firstAction": {
           "y": null,
           "sel": null
@@ -581,21 +504,14 @@
         },
         "hierarchy": {
           "h1": 0,
-          "largest": 22,
+          "largest": 14,
           "ratio": null,
           "peers": 0,
           "share": 0
         }
       },
       "1241": {
-        "findings": [
-          {
-            "kind": "clip",
-            "sel": "div.metric-context",
-            "metric": 113,
-            "detail": "div.metric-context hides 113px of its own content"
-          }
-        ],
+        "findings": [],
         "firstAction": {
           "y": null,
           "sel": null
@@ -612,21 +528,14 @@
         },
         "hierarchy": {
           "h1": 0,
-          "largest": 22,
+          "largest": 14,
           "ratio": null,
           "peers": 0,
           "share": 0
         }
       },
       "1399": {
-        "findings": [
-          {
-            "kind": "clip",
-            "sel": "div.metric-context",
-            "metric": 134,
-            "detail": "div.metric-context hides 134px of its own content"
-          }
-        ],
+        "findings": [],
         "firstAction": {
           "y": null,
           "sel": null
@@ -643,21 +552,14 @@
         },
         "hierarchy": {
           "h1": 0,
-          "largest": 22,
+          "largest": 14,
           "ratio": null,
           "peers": 0,
           "share": 0
         }
       },
       "1400": {
-        "findings": [
-          {
-            "kind": "clip",
-            "sel": "div.metric-context",
-            "metric": 134,
-            "detail": "div.metric-context hides 134px of its own content"
-          }
-        ],
+        "findings": [],
         "firstAction": {
           "y": null,
           "sel": null
@@ -674,21 +576,14 @@
         },
         "hierarchy": {
           "h1": 0,
-          "largest": 22,
+          "largest": 14,
           "ratio": null,
           "peers": 0,
           "share": 0
         }
       },
       "1401": {
-        "findings": [
-          {
-            "kind": "clip",
-            "sel": "div.metric-context",
-            "metric": 134,
-            "detail": "div.metric-context hides 134px of its own content"
-          }
-        ],
+        "findings": [],
         "firstAction": {
           "y": null,
           "sel": null
@@ -705,21 +600,14 @@
         },
         "hierarchy": {
           "h1": 0,
-          "largest": 22,
+          "largest": 14,
           "ratio": null,
           "peers": 0,
           "share": 0
         }
       },
       "1440": {
-        "findings": [
-          {
-            "kind": "clip",
-            "sel": "div.metric-context",
-            "metric": 129,
-            "detail": "div.metric-context hides 129px of its own content"
-          }
-        ],
+        "findings": [],
         "firstAction": {
           "y": null,
           "sel": null
@@ -736,21 +624,14 @@
         },
         "hierarchy": {
           "h1": 0,
-          "largest": 22,
+          "largest": 14,
           "ratio": null,
           "peers": 0,
           "share": 0
         }
       },
       "1499": {
-        "findings": [
-          {
-            "kind": "clip",
-            "sel": "div.metric-context",
-            "metric": 121,
-            "detail": "div.metric-context hides 121px of its own content"
-          }
-        ],
+        "findings": [],
         "firstAction": {
           "y": null,
           "sel": null
@@ -767,21 +648,14 @@
         },
         "hierarchy": {
           "h1": 0,
-          "largest": 22,
+          "largest": 14,
           "ratio": null,
           "peers": 0,
           "share": 0
         }
       },
       "1500": {
-        "findings": [
-          {
-            "kind": "clip",
-            "sel": "div.metric-context",
-            "metric": 121,
-            "detail": "div.metric-context hides 121px of its own content"
-          }
-        ],
+        "findings": [],
         "firstAction": {
           "y": null,
           "sel": null
@@ -798,21 +672,14 @@
         },
         "hierarchy": {
           "h1": 0,
-          "largest": 22,
+          "largest": 14,
           "ratio": null,
           "peers": 0,
           "share": 0
         }
       },
       "1501": {
-        "findings": [
-          {
-            "kind": "clip",
-            "sel": "div.metric-context",
-            "metric": 121,
-            "detail": "div.metric-context hides 121px of its own content"
-          }
-        ],
+        "findings": [],
         "firstAction": {
           "y": null,
           "sel": null
@@ -829,7 +696,7 @@
         },
         "hierarchy": {
           "h1": 0,
-          "largest": 22,
+          "largest": 14,
           "ratio": null,
           "peers": 0,
           "share": 0

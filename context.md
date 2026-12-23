@@ -61,7 +61,7 @@ npm run archive:sheets   # node scripts/sheets-archive.mjs
 ## Map Config
 Leaflet 1.9.4, center [1.53, 110.35], default zoom 12
 Bounds locked: [[1.15, 109.9], [1.85, 110.7]], zoom 10–18
-Layers: CartoDB dark/light/satellite, Esri satellite, Land Use, Flood Risk, Drainage, Transit
+Layers: Esri satellite (default), Esri dark/light grey, OSM street, Land Use, Flood Risk, Drainage, Transit
 
 ## Notes
 - **15 October 2026 map-first design:** Civic register; variance 3, motion 2,
@@ -83,7 +83,7 @@ Layers: CartoDB dark/light/satellite, Esri satellite, Land Use, Flood Risk, Drai
 The board now predicts and detects change, not just reports the present.
 
 ### TimesFM Forecast Engine (LIVE)
-- **What:** Google TimesFM-2.0-500m zero-shot probabilistic forecasts (p10/p50/p90, 7-day) for river discharge, rainfall, AQI, PM2.5. p90 = worst case, always shown.
+- **What:** Google TimesFM-2.0-500m zero-shot probabilistic forecasts (p10/p50/p90, 14-day) for river discharge, rainfall, AQI, PM2.5. p90 = worst case, always shown.
 - **Pipeline:** `scripts/forecast/forecast_runner.py` (py3.11 venv at `scripts/forecast/.venv`, gitignored). Pulls ~90d history from Open-Meteo (keyless: flood/archive/air-quality APIs), runs TimesFM locally on the M5 Max (CPU, model cached ~2GB after first run), writes `public/api/forecast.json` (committed).
 - **Served via:** server `loadForecast()` → `payload.forecast` → baked into `dashboard.json` by `build.mjs` → client `renderForecastRail()` (situation rail, above DIRECTIVES). Forecast also drives auto-directives in `buildOperations` (p90 river ≥1.2× now, or p90 AQI ≥100).
 - **Runbook (nightly, local — NOT in CI):**

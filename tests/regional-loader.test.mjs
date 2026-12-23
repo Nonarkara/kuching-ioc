@@ -53,7 +53,7 @@ async function activated(h){h.click();await until(()=>h.flights===1,'activation 
 test('real activation deduplicates rapid clicks and makes one manifest request',async t=>{
   const gate=deferred(),h=harness(t,()=>gate.promise);
   h.click();await until(()=>h.requests.length===1,'manifest started');h.click();h.assembly();
-  assert.equal(h.requests.length,1);assert.equal(h.nodes.get('regionalBuildings').disabled,true);
+  assert.equal(h.requests.length,1);assert.equal(h.nodes.get('regionalBuildings').disabled,false,'the way back is open while 3D loads');
   gate.resolve(ok(manifestRaw));await until(()=>h.flights===1,'one flight after manifest');
   assert.equal(h.dimension,'3d');assert.equal(h.nodes.get('assemblyFocus').disabled,false);
 });

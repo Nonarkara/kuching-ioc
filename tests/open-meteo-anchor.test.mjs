@@ -219,3 +219,12 @@ test("a recovery that throws changes nothing", async () => {
   await r.completeClimateInBrowser(payload);
   assert.deepEqual(payload, r.board());
 });
+test("when only the air arrives, the weather is asked for again", async () => {
+  const r = await recovery();
+  const gap = () => { const b = r.board(); b.climate.air = { status: "degraded" }; return b; };
+  await r.completeClimateInBrowser(r.state.payload = gap()); // weather lands, air does not
+  const next = r.state.payload = gap();
+  await r.completeClimateInBrowser(next);
+  assert.equal(next.climate.weather.status, "live", "the half that landed is reused");
+  assert.equal(r.calls.weather, 2, "and the missing half is still tried");
+});

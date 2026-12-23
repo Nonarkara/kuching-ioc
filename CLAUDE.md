@@ -57,7 +57,7 @@ shown under its own name. Never publish it as a peak. `tests/flood-action.test.m
 
 ---
 
-## Renderers in `public/app.js` (~4980 lines, ~60 render/build fns)
+## Renderers in `public/app.js` (~6800 lines, ~60 render/build fns)
 
 | Renderer | Target | Reads from payload |
 |---|---|---|
@@ -79,13 +79,13 @@ shown under its own name. Never publish it as a peak. `tests/flood-action.test.m
 | `renderWardBrief` / `wardProjectsHTML` | rail | `wards` (projects: link to MPP's tender page until a verified list exists) |
 | `renderRuntimeMeta` / `renderScopeToggle` / `renderDimensionToggle` / `renderTextScaleToggle` | masthead | boot + state |
 
-Helpers: `dataHealth()` in `public/data-health.js` (UI coverage check — not a flood model or agency freshness standard). `anchorHourIndex()` in `public/open-meteo-anchor.js` maps Open-Meteo's `current.time` (`:00`/`:30` on `/v1/forecast`, on the hour on `/v1/air-quality`) onto the always-hourly `hourly.time` series; all four weather/AQI loaders in `server.mjs` and `app.js` must use it, never `times.indexOf(current.time)`. `public/climate-validate.js` holds the shared window/continuity/observation-age rules — `windowComplete` needs an **exact** length because `slice(a,b).every()` is vacuously true on an empty slice and true on a short one. `completeClimateInBrowser()` in `app.js` finishes weather/AQI from the visitor's browser when the Pages bake could not reach Open-Meteo; it must recompute `metrics`/`summary`/`operations` from the accepted reading (never just relabel), re-check payload identity after its `await`, and keep a bounded retry budget. Operator guide: `public/operator-guide.js` + `public/operator-guide.css` (native `<dialog>` with EN/BM/ZH instructions, opens via the "How to use" manual button; `?` opens the `#helpOverlay` keyboard shortcuts modal).
+Helpers: `dataHealth()` in `public/data-health.js` (UI coverage check — not a flood model or agency freshness standard). `anchorHourIndex()` in `public/open-meteo-anchor.js` maps Open-Meteo's `current.time` (`:00`/`:30` on `/v1/forecast`, on the hour on `/v1/air-quality`) onto the always-hourly `hourly.time` series; all four weather/AQI loaders in `server.mjs` and `app.js` must use it, never `times.indexOf(current.time)`. `public/climate-validate.js` holds the shared window/continuity/observation-age rules — `windowComplete` needs an **exact** length because `slice(a,b).every()` is vacuously true on an empty slice and true on a short one. `completeClimateInBrowser()` in `app.js` finishes weather/AQI from the visitor's browser when the Pages bake could not reach Open-Meteo; it recomputes the four climate `metrics` cards and never touches `summary`/`operations` (the server weighs rivers, MET and haze; the browser builders do not), re-check payload identity after its `await`, and keep a bounded retry budget. Operator guide: `public/operator-guide.js` + `public/operator-guide.css` (native `<dialog>` with EN/BM/ZH instructions, opens via the "How to use" manual button; `?` opens the `#helpOverlay` keyboard shortcuts modal).
 
 **Research tab** (tray: research) is the public blueprint — how a reading reaches the screen, a signal dictionary whose *limit* column is the point, "how to change it yourself" recipes, and what the board deliberately does not show. Authored prose lives in `public/research-data.js` (`PIPELINE`, `DICTIONARY`, `RECIPES`, `OMISSIONS`, `DICT_SOURCE_IDS`) in en/ms/zh; **never inline that content into `app.js`** and never hardcode a status there — `renderResearch()` reads status, age and tier from the live payload so a dictionary row cannot outlive the feed it describes. `tFill()` exists because `t()` has no interpolation; a visible `{placeholder}` means a missing key, not a silent gap. Its "Copy evidence record" button is the reproducibility answer to *a screenshot cannot be reproduced*: it copies asset version, snapshot build time, delivery mode, per-source status and observation times.
 
 ---
 
-## Data sources (server.mjs ≈ 4250 lines, ~31 sources)
+## Data sources (server.mjs ≈ 4400 lines, ~31 sources)
 
 | Source | Role | CORS | TTL |
 |---|---|---|---|
@@ -103,7 +103,7 @@ Helpers: `dataHealth()` in `public/data-health.js` (UI coverage check — not a 
 | OSM Overpass | drainage/transit/land use | no | 6h |
 | AQICN (APIMS) | ground AQI (token improves) | no | 15min |
 | City Reporter Supabase | citizen reports (optional) | no | live |
-| TimesFM | 14-day p10/p50/p90 forecast | local-only pipeline | nightly |
+| TimesFM | 14-day p10/p50/p90 forecast | local-only pipeline | by hand; last run 13 Jun 2026, so the board shows no outlook |
 | AlphaEarth | satellite Δ 2017→latest | local-only pipeline | annual |
 
 No-CORS sources exist on Pages only as baked JSON or `buildFallbackDashboard()` stubs. `public/api/` is committed and **must not** be gitignored.
@@ -114,9 +114,9 @@ Local-only pipelines (`scripts/forecast/.venv`, `scripts/alphaearth/.venv`, `scr
 
 ## Map
 
-- **Library**: Leaflet 1.9.4 (CDN), bounds locked `[[1.15, 109.9], [1.85, 110.7]]`, zoom 10–18
+- **Library**: Leaflet 1.9.4 (served from `public/vendor/`), bounds locked `[[1.15, 109.9], [1.85, 110.7]]`, zoom 10–18
 - **Default view**: `[1.53, 110.35]` zoom 12
-- **Base tiles**: CartoDB Dark (default), CartoDB Light, OSM Street, Esri Satellite
+- **Base tiles**: Esri Satellite (default), Esri dark and light grey, OSM Street
 - **Overlays**: 3 jurisdiction polygons, Sarawak River polyline, 10 local markers, hydro + airport + citizen-report markers
 - **Urban layers** (toggleable): Land Use, Flood Risk, Drainage, Transit (GeoJSON in `public/api/layers/`)
 - **3D**: CesiumJS 1.121, ArcGIS imagery — **no Cesium Ion token** required

@@ -1572,7 +1572,7 @@ body::before { display: none !important; }
 .dashboard-shell #verdictBar .verdict-chip[data-tone="alert"] { color: var(--red) !important; border-color: var(--red) !important; font-weight: 700; }
 
 /* Design audit, 22 Dec 2026. */
-.dashboard-shell .legend-line { width: 14px; height: 0; border-radius: 0; background: none !important; border-top: 2px dashed currentColor; }
+.dashboard-shell .legend-line { width: 14px; height: 0; border: 0; outline: 0 !important; border-radius: 0 !important; background: none !important; border-top: 2px dashed currentColor; }
 .dashboard-shell .metric-unit { opacity: 1; }
 .dashboard-shell .ward-cat-chip.active .ward-cat-count { color: var(--ink); opacity: 1; }
 .map-coord-hud:not(.is-active) .coord-copy { visibility: hidden; } /* no point chosen, nothing to focus */

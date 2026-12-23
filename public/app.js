@@ -33,7 +33,7 @@ const {
   sourceRecord, buildMapLayers, URBAN_LAYERS, RIVER_BYPASS_PROJECT, 
   MPP_OFFICIAL_SERVICES,
   MPP_WARD_CATEGORIES, WARD_TO_CATEGORY, GAUGE_WARD,
-  LAYER_NAMES, GAUGE_NOTES, HELP_KEYS, HELP_MARKS
+  LAYER_NAMES, GAUGE_NOTES, HELP_KEYS, HELP_MARKS, PHRASES
 } = await import(__dataUrl__);
 const { noWeather, noAir, noAircraft, noRates, rainNext6h } = await import(`./no-reading.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const healthModule = await import(`./data-health.js?v=${encodeURIComponent(__ASSET_VER__)}`);
@@ -51,7 +51,12 @@ const { mountTerrain } = await import(`./terrain-contours.js?v=${encodeURICompon
 const { hazeState, hazeEvidence, hazeAdvice, API_BANDS, inflowPath } = await import(`./haze.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { anchorHourIndex } = await import(`./open-meteo-anchor.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { windowComplete, seriesContinuous, observationWindow, metricFreshness: readingFreshness } = await import(`./climate-validate.js?v=${encodeURIComponent(__ASSET_VER__)}`);
-const metricFreshness = (p, id, fallback) => readingFreshness(p, id, fallback, Date.now());
+const metricFreshness = (p, id, fallback) => {
+  const said = readingFreshness(p, id, fallback, Date.now());
+  const words = { ms: { "just now": "baharu", "min old": "minit lalu", "h old": "jam lalu", baked: "salinan", "browser-completed": "dilengkapkan pelayar", "at last refresh": "kemas kini terakhir" },
+    zh: { "just now": "刚刚", "min old": "分钟前", "h old": "小时前", baked: "快照", "browser-completed": "浏览器补全", "at last refresh": "上次更新" } }[state.lang];
+  return words ? String(said).replace(/just now|min old|h old|baked|browser-completed|at last refresh/g, (w) => words[w]) : said;
+};
 const { PIPELINE, DICTIONARY, RECIPES, OMISSIONS, SYSTEM_BLUEPRINT, buildRecord, DICT_SOURCE_IDS } = await import(`./research-data.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { evidenceText, localityEvidence, waterEvidence, dictionaryArtifact, nrebFreshness, compactNrebObservation, FUNNEL, RESEARCH_REFERENCES } = await import(`./evidence.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { openResearchTools } = await import(`./research-tools.js?v=${encodeURIComponent(__ASSET_VER__)}`);
@@ -139,16 +144,18 @@ function writeStoredTextScale(value) {
 }
 
 const SOURCE_STATUS_LABEL = {
-  live: "live",
-  official: "official",
-  fallback: "backup feed",
-  offline: "offline",
-  reference: "cached",
-  curated: "hand-curated",
-  partial: "partial",
-  unconfigured: "unconfigured",
-  retained: "retained",
+  live: ["live", "langsung", "实时"],
+  official: ["official", "rasmi", "官方"],
+  fallback: ["backup feed", "sumber sandaran", "备用来源"],
+  offline: ["not answering", "tidak menjawab", "无响应"],
+  unavailable: ["unavailable", "tidak tersedia", "不可用"],
+  reference: ["reference", "rujukan", "参考资料"],
+  curated: ["hand-curated", "disusun manual", "人工整理"],
+  partial: ["partial", "separa", "部分"],
+  unconfigured: ["not connected", "belum disambung", "未接入"],
+  retained: ["last good reading", "bacaan baik terakhir", "上次有效读数"],
 };
+const sourceStatusText = (status) => boardText(...(SOURCE_STATUS_LABEL[status] || [status, status, status]));
 
 // --- State ---
 const state = {
@@ -1204,6 +1211,8 @@ function metricContext(m) {
   if (m.id === "rain6h" && c.weather?.daily?.rainTotalMm != null) { const v = c.weather.daily.rainTotalMm; return boardText(`${v} mm expected today`, `${v} mm dijangka hari ini`, `今日预计 ${v} 毫米`); }
   if (m.id === "airport" && p.airport?.status === "live") { const a = p.airport.movements, at = formatBadgeStamp(p.airport.updatedAt); return boardText(`${a.arrivals} in, ${a.departures} out · ${at}`, `${a.arrivals} tiba, ${a.departures} berlepas · ${at}`, `到达 ${a.arrivals}，离港 ${a.departures} · ${at}`); }
   if (m.id === "nreb-api" && p.nrebApi?.takenAt) return `NREB · ${compactNrebObservation(p.nrebApi.takenAt, state.lang)}`;
+  if (m.value == null && ["aqi", "waqi-aqi"].includes(m.id)) return boardText("Current air reading unavailable", "Bacaan udara semasa tiada", "暂无当前空气质量读数");
+  if (m.id === "heat") return phrase(c.weather?.current?.weatherLabel || "No reading received");
   return m.context;
 }
 function renderMetrics(metrics) {
@@ -1623,7 +1632,7 @@ function renderMap(payload) {
 
 function renderLayerToggle(layers) {
   const el = $("layerToggle");
-  el.innerHTML = layers.map(l=>`<button data-id="${l.id}" class="${l.active?'active':''}">${l.label}</button>`).join("");
+  el.innerHTML = layers.map(l=>`<button data-id="${l.id}" class="${l.id === state.activeLayerId ? 'active' : ''}">${escapeHtml(phrase(l.label))}</button>`).join("");
     el.querySelectorAll("button").forEach(btn=>btn.addEventListener("click",()=>{
     state.tileLayers.forEach((tl,id)=>{ if(id===btn.dataset.id){if(!state.map.hasLayer(tl))tl.addTo(state.map);}else{state.map.removeLayer(tl);} });
     el.querySelectorAll("button").forEach(b=>b.classList.remove("active"));
@@ -2173,12 +2182,12 @@ function diffSnapshots(prev, curr) {
 function relativeMinutes(ts) {
   if (!ts) return null;
   const m = Math.round((Date.now() - ts) / 60000);
-  if (m < 1) return "just now";
-  if (m < 60) return `${m} min ago`;
+  if (m < 1) return boardText("just now", "sebentar tadi", "刚刚");
+  if (m < 60) return boardText(`${m} min ago`, `${m} minit lalu`, `${m} 分钟前`);
   const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ${m % 60}m ago`;
+  if (h < 24) return boardText(`${h}h ${m % 60}m ago`, `${h} jam ${m % 60} minit lalu`, `${h} 小时 ${m % 60} 分钟前`);
   const d = Math.floor(h / 24);
-  return `${d}d ago`;
+  return boardText(`${d}d ago`, `${d} hari lalu`, `${d} 天前`);
 }
 
 function renderDeltaDigest(payload) {
@@ -2194,11 +2203,11 @@ function renderDeltaDigest(payload) {
 
   if (!prev) {
     strip.dataset.empty = "true";
-    sinceEl.textContent = "First visit · baseline captured";
+    sinceEl.textContent = boardText("First visit on this device", "Lawatan pertama pada peranti ini", "本设备首次访问");
     listEl.innerHTML = "";
   } else if (lines.length === 0) {
     strip.dataset.empty = "true";
-    sinceEl.textContent = `No change since ${since || "earlier"}`;
+    sinceEl.textContent = boardText(`No change since ${since || "earlier"}`, `Tiada perubahan sejak ${since || "tadi"}`, `自${since || "上次"}以来无变化`);
     listEl.innerHTML = "";
   } else {
     strip.dataset.empty = "false";
@@ -2335,7 +2344,7 @@ function renderEventsStack(payload) {
   if (!el) return;
   const events = composeEvents(payload);
   if (!events.length) {
-    el.innerHTML = `<div class="events-empty">No notable events in the last 24h.</div>`;
+    el.innerHTML = `<div class="events-empty">${escapeHtml(boardText("Nothing notable in the last 24 hours.", "Tiada kejadian penting dalam 24 jam lalu.", "过去 24 小时无重要事件。"))}</div>`;
     return;
   }
   el.innerHTML = events.map(e => `
@@ -2351,6 +2360,7 @@ function metBulletinUrl(met) {
   return safeUrl(met?.sourceUrl || "https://www.met.gov.my/en/cuaca/amaran/");
 }
 
+const phrase = (en) => boardText(en, ...(PHRASES[en] || [en, en]));
 function boardText(en, ms, zh) {
   return state.lang === "ms" ? ms : state.lang === "zh" ? zh : en;
 }
@@ -2724,7 +2734,7 @@ function renderAirportStats(airport) {
   const arrivals = fl.filter(f=>f.type==="arrival");
   const departures = fl.filter(f=>f.type==="departure");
   const statusMap = {
-    live: { label: "Live airspace · OpenSky feed", tone: "live" },
+    live: { label: boardText("Aircraft now · OpenSky", "Pesawat kini · OpenSky", "当前航班 · OpenSky"), tone: "live" },
     offline: { label: "Aircraft feed unavailable", tone: "offline" },
   };
   const statusMeta = statusMap[airport.status] || { label: "Reference telemetry", tone: "reference" };
@@ -2735,9 +2745,9 @@ function renderAirportStats(airport) {
   el.innerHTML = `
     <div class="airport-feed-status" data-status="${airport.status || "reference"}">${statusMeta.label}</div>
     <div class="airport-summary">
-      <div class="airport-stat"><div class="stat-val">${fl.length}</div><div class="stat-label">Tracked</div></div>
-      <div class="airport-stat arrival"><div class="stat-val">${arrivals.length}</div><div class="stat-label">Arrivals</div></div>
-      <div class="airport-stat departure"><div class="stat-val">${departures.length}</div><div class="stat-label">Departures</div></div>
+      <div class="airport-stat"><div class="stat-val">${fl.length}</div><div class="stat-label">${boardText("In the air", "Di udara", "空中")}</div></div>
+      <div class="airport-stat arrival"><div class="stat-val">${arrivals.length}</div><div class="stat-label">${boardText("Arriving", "Tiba", "到达")}</div></div>
+      <div class="airport-stat departure"><div class="stat-val">${departures.length}</div><div class="stat-label">${boardText("Leaving", "Berlepas", "离港")}</div></div>
     </div>
     <div class="flight-list">${fl.slice(0,6).map(f=>`
       <div class="flight-row ${f.type}">
@@ -2990,6 +3000,22 @@ function reliefStatusText(centres) {
     : boardText("Open relief centres could not be verified", "Pusat pemindahan yang dibuka belum dapat disahkan", "暂无法核实开放的疏散中心");
 }
 
+function renderSourceList(payload) {
+  $("sourceList").innerHTML = (payload.sources || []).map(s=>`
+      <div class="source-item">
+        <div class="source-copy">
+          <span class="source-name">${escapeHtml(s.name)}</span>
+          <span class="source-detail">${escapeHtml(s.id === "jkm-pps" ? reliefStatusText(payload.reliefCentres) : s.detail || "")}
+            ${s.id === "jkm-pps" ? '<a href="https://infobencanajkmv2.jkm.gov.my/" target="_blank" rel="noopener noreferrer">JKM InfoBencana ↗︎</a>' : ""}
+          </span>
+        </div>
+        <div class="source-meta">
+          <span class="source-status" data-status="${escapeHtml(s.status)}">${escapeHtml(sourceStatusText(s.status))}</span>
+          <span class="source-updated">${(s.generatedAt ? formatShortStamp(s.generatedAt) : "—")}</span>
+        </div>
+      </div>`).join("");
+}
+
 function renderSourceMatrix(payload) {
   const el = $("sourceMatrix");
   if (!el) return;
@@ -3002,15 +3028,15 @@ function renderSourceMatrix(payload) {
 
   const degraded = sources.filter((source) => ["fallback", "offline", "reference", "curated", "partial", "unavailable", "unconfigured", "retained"].includes(source.status)).slice(0, 4);
   const degradedMarkup = degraded.length
-    ? degraded.map((source) => `<span class="source-chip" data-status="${escapeHtml(source.status)}">${escapeHtml(source.name)} · ${escapeHtml(SOURCE_STATUS_LABEL[source.status] || source.status)}</span>`).join("")
-    : `<span class="source-chip" data-status="live">No critical feed gaps</span>`;
+    ? degraded.map((source) => `<span class="source-chip" data-status="${escapeHtml(source.status)}">${escapeHtml(source.name)} · ${escapeHtml(sourceStatusText(source.status))}</span>`).join("")
+    : `<span class="source-chip" data-status="live">${escapeHtml(boardText("No source is missing", "Tiada sumber yang hilang", "没有缺失的来源"))}</span>`;
 
   el.innerHTML = `
     <div class="source-matrix-grid">
-      <div class="source-matrix-card" data-tone="live"><strong>${counts.live}</strong><span>Live</span></div>
-      <div class="source-matrix-card" data-tone="official"><strong>${counts.official}</strong><span>Official</span></div>
-      <div class="source-matrix-card" data-tone="degraded"><strong>${counts.degraded}</strong><span>Degraded</span></div>
-      <div class="source-matrix-card" data-tone="offline"><strong>${counts.offline}</strong><span>Offline</span></div>
+      <div class="source-matrix-card" data-tone="live"><strong>${counts.live}</strong><span>${escapeHtml(boardText("Live", "Langsung", "实时"))}</span></div>
+      <div class="source-matrix-card" data-tone="official"><strong>${counts.official}</strong><span>${escapeHtml(boardText("Official", "Rasmi", "官方"))}</span></div>
+      <div class="source-matrix-card" data-tone="degraded"><strong>${counts.degraded}</strong><span>${escapeHtml(boardText("Partial or stored", "Separa atau disimpan", "部分或存档"))}</span></div>
+      <div class="source-matrix-card" data-tone="offline"><strong>${counts.offline}</strong><span>${escapeHtml(boardText("Not answering", "Tidak menjawab", "无响应"))}</span></div>
     </div>
     <div class="source-chip-row">${degradedMarkup}</div>`;
 }
@@ -3019,10 +3045,10 @@ function renderNewsIntake(news) {
   const el = $("newsIntakePanel");
   if (!el) return;
   const lanes = [
-    { code: "official", label: "Official", badge: "OFF", count: news.counts?.official ?? news.items.filter((item) => item.isOfficial).length },
-    { code: "en", label: "English", badge: "EN", count: news.counts?.en ?? news.items.filter((item) => item.language === "en").length },
-    { code: "ms", label: "Bahasa", badge: "BM", count: news.counts?.ms ?? news.items.filter((item) => item.language === "ms").length },
-    { code: "zh", label: "Chinese", badge: "ZH", count: news.counts?.zh ?? news.items.filter((item) => item.language === "zh").length },
+    { code: "official", label: boardText("Official", "Rasmi", "官方"), badge: "OFF", count: news.counts?.official ?? news.items.filter((item) => item.isOfficial).length },
+    { code: "en", label: boardText("English", "Inggeris", "英文"), badge: "EN", count: news.counts?.en ?? news.items.filter((item) => item.language === "en").length },
+    { code: "ms", label: boardText("Malay", "Melayu", "马来文"), badge: "BM", count: news.counts?.ms ?? news.items.filter((item) => item.language === "ms").length },
+    { code: "zh", label: boardText("Chinese", "Cina", "中文"), badge: "ZH", count: news.counts?.zh ?? news.items.filter((item) => item.language === "zh").length },
   ];
   // The rail reserves a fixed share of the one-screen column. Showing three
   // headlines left roughly 690px of empty panel below them on a tall window,
@@ -3049,7 +3075,7 @@ function renderNewsIntake(news) {
           <span>${lane.label}</span>
         </div>`).join("")}
     </div>
-    <div class="news-intake-note">${escapeHtml(news.summary || news.systemLabel || "Multilingual intake active.")}${hidden ? ` ${escapeHtml(tFill("newsMoreInWindow", { n: hidden }))}` : ""}</div>
+    <div class="news-intake-note">${escapeHtml(boardText(`${lanes[0].count} official notices and ${lanes[1].count + lanes[2].count + lanes[3].count} press items in this window.`, `${lanes[0].count} notis rasmi dan ${lanes[1].count + lanes[2].count + lanes[3].count} berita dalam tempoh ini.`, `当前窗口内有 ${lanes[0].count} 则官方通告和 ${lanes[1].count + lanes[2].count + lanes[3].count} 条新闻。`))}${hidden ? ` ${escapeHtml(tFill("newsMoreInWindow", { n: hidden }))}` : ""}</div>
     <div class="news-intake-list">
       ${operatorItems.map((item) => `
         <article class="news-intake-item">
@@ -3221,7 +3247,7 @@ function renderGroundPulse(groundPulse) {
           <span class="gp-lane-trend">${spark}${delta}</span>
           <span class="gp-lane-count">${lane.last24hCount || 0}<span class="gp-unit">·24h</span> / ${lane.mentionCount || 0}<span class="gp-unit">·14d</span></span>
         </header>
-        <div class="gp-narrative">${escapeHtml(lane.narrative || lane.intent || "")}</div>
+        <div class="gp-narrative">${lane.last24hCount || lane.headlines?.length ? escapeHtml(lane.narrative || "") : escapeHtml(boardText("Nothing new in 24 hours.", "Tiada yang baharu dalam 24 jam.", "24 小时内无新报道。"))}</div>
         ${trendChips ? `<div class="gp-trends">${trendChips}</div>` : ""}
         ${empty ? "" : `<ul class="gp-list">${headlines}</ul>`}
       </article>`;
@@ -3230,7 +3256,7 @@ function renderGroundPulse(groundPulse) {
   el.innerHTML = `
     <div class="gp-head">
       <div class="gp-kicker">GROUND PULSE · WHY THIS MATTERS TODAY</div>
-      <div class="gp-totals">${totals.last24h} mentions in last 24h · ${totals.mentions} in 14d window</div>
+      <div class="gp-totals">${boardText(`${totals.last24h} news mentions in 24 hours · ${totals.mentions} in 14 days`, `${totals.last24h} sebutan berita dalam 24 jam · ${totals.mentions} dalam 14 hari`, `24 小时内 ${totals.last24h} 条提及 · 14 天内 ${totals.mentions} 条`)}</div>
     </div>
     <div class="gp-lanes">${laneCards}</div>`;
 }
@@ -3295,6 +3321,11 @@ const BAND_COLORS = { danger: "#d32f2f", warning: "#ef6c00", alert: "#f2b705", n
 const cap = (band) => ({ normal: "Normal", alert: "Alert", warning: "Warning", danger: "Danger" })[band] || "Unknown";
 function floodActionText(fa) { return fa && fa.i18n?.[state.lang] ? { ...fa, ...fa.i18n[state.lang] } : fa; }
 
+const SHELTER_NAMES = {
+  "pps-kuching-1": { ms: "PPS sementara Kuching (sekolah / dewan)", zh: "古晋临时疏散中心（学校／民众会堂）" },
+  "pps-bau": { ms: "PPS daerah Bau", zh: "石隆门（Bau）县疏散中心" },
+  "sk-beradek": { ms: "Pusat Pemindahan Kekal SK Beradek (PPKB)", zh: "SK Beradek 永久疏散中心（PPKB）" },
+};
 const CONTACT_NAMES = {
   999: { ms: "Kecemasan (Polis / Bomba / Ambulans)", zh: "紧急求助（警察／消防／救护车）" },
   jpam: { ms: "Pertahanan Awam (JPAM Sarawak)", zh: "民防部队（JPAM 砂拉越）" },
@@ -3333,7 +3364,7 @@ function renderFloodAction(payload) {
     return `<a class="fa-hotline" href="${href}" ${h.url && !h.number ? 'target="_blank" rel="noopener"' : ""}><span><strong>${escapeHtml(CONTACT_NAMES[h.id]?.[state.lang] || h.label)}</strong></span><span>${escapeHtml(right)}</span></a>`;
   }).join("");
   const shelters = (fa.shelters || []).slice(0, 3).map((s) =>
-    `<a class="fa-shelter" href="${safeUrl(s.maps || "#")}" target="_blank" rel="noopener"><span><strong>${escapeHtml(s.name)}</strong><br>${escapeHtml(s.area)} · ${escapeHtml(s.status === "standby" ? boardText("opens only on order", "dibuka atas arahan sahaja", "接到指令后才开放") : boardText("planned; opening not confirmed", "dirancang; pembukaan belum disahkan", "规划中；尚未确认启用"))}</span><span>${escapeHtml(boardText("Map", "Peta", "地图"))}</span></a>`,
+    `<a class="fa-shelter" href="${safeUrl(s.maps || "#")}" target="_blank" rel="noopener"><span><strong>${escapeHtml(SHELTER_NAMES[s.id]?.[state.lang] || s.name)}</strong><br>${escapeHtml(s.area)} · ${escapeHtml(s.status === "standby" ? boardText("opens only on order", "dibuka atas arahan sahaja", "接到指令后才开放") : boardText("planned; opening not confirmed", "dirancang; pembukaan belum disahkan", "规划中；尚未确认启用"))}</span><span>${escapeHtml(boardText("Map", "Peta", "地图"))}</span></a>`,
   ).join("");
   const stations = payload?.infobanjir?.stations || [];
   // The gauge shown under the reason is the one the reason names.
@@ -3628,7 +3659,7 @@ function renderFloodForecast(floodForecast) {
   const reaches = (floodForecast?.reaches || []).map((r) => {
     const spread = r.spreadCms != null && r.spreadCms > 50 ? "flood-spread-wide" : "";
     return `<div class="flood-day" title="${escapeHtml(r.label)}">
-      <span class="flood-day-label">${escapeHtml((r.id || "").replace(/-/g, " ").slice(0, 10))}</span>
+      <span class="flood-day-label">${escapeHtml((r.id || "").replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()))}</span>
       <span class="flood-day-val ${spread}">${r.todayCms ?? "—"}${r.spreadCms != null ? ` ±${r.spreadCms}` : ""}</span>
     </div>`;
   }).join("");
@@ -3654,8 +3685,8 @@ function renderFloodForecast(floodForecast) {
       }).join("")}
     </div>
     ${reaches ? `<div class="flood-days flood-reaches" style="margin-top:4px">${reaches}</div>` : ""}
-    ${missing.length ? `<div class="flood-model flood-missing">${reachCount} of ${reachCount + missing.length} reaches responded · no forecast for ${escapeHtml(missing.join(", "))}</div>` : ""}
-    <div class="flood-model">${isFallback ? "River model unreachable — no forecast shown" : "River model via Open-Meteo / GloFAS (ensemble)"}</div>`;
+    ${missing.length ? `<div class="flood-model flood-missing">${escapeHtml(boardText(`${reachCount} of ${reachCount + missing.length} river points answered. No forecast for ${missing.join(", ")}`, `${reachCount} daripada ${reachCount + missing.length} titik sungai menjawab. Tiada ramalan untuk ${missing.join(", ")}`, `${reachCount + missing.length} 个河段中有 ${reachCount} 个返回数据。缺少预测：${missing.join("、")}`))}</div>` : ""}
+    <div class="flood-model">${isFallback ? boardText("River model did not answer. No forecast shown.", "Model sungai tidak menjawab. Tiada ramalan dipaparkan.", "河流模型无响应，未显示预测。") : boardText("River model: GloFAS, via Open-Meteo", "Model sungai: GloFAS, melalui Open-Meteo", "河流模型：GloFAS，经 Open-Meteo")}</div>`;
 }
 
 function renderBypassTracker() {
@@ -3853,7 +3884,7 @@ function countOrDash(value) {
 }
 
 function switchboardLink() {
-  return `<a class="councillor-phone" href="tel:082615566" title="Published council switchboard">${PUBLIC_SWITCHBOARD}</a>`;
+  return `<a class="councillor-phone" href="tel:082615566" title="${escapeHtml(boardText("Published council switchboard", "Talian am majlis", "市议会公开总机"))}">${PUBLIC_SWITCHBOARD}</a>`;
 }
 
 function renderCouncillorCard(person, { role, coverage, accentColor } = {}) {
@@ -3872,25 +3903,27 @@ function renderCouncillorCard(person, { role, coverage, accentColor } = {}) {
     </article>`;
 }
 
+const zoneText = (z) => !z || /^all zones$/i.test(z) ? boardText("All zones", "Semua zon", "所有区域") : z;
+
 function renderMppCouncillors(payload) {
   const target = $("councillorPanel");
   if (!target) return;
   const data = payload.mppCouncillors;
   if (!data || !data.wards?.length) {
-    target.innerHTML = `<div class="panel-empty">Councillor roster unavailable.</div>`;
+    target.innerHTML = `<div class="panel-empty">${escapeHtml(boardText("Councillor list unavailable.", "Senarai ahli majlis tidak tersedia.", "议员名单暂不可用。"))}</div>`;
     return;
   }
   const wardsByCode = new Map(data.wards.map(w => [w.code, w]));
   const localityCounts = payload.mppLocalities?.breakdowns?.byWard || {};
 
   const chairmanHtml = data.chairman ? renderCouncillorCard(data.chairman, {
-    role: "Chairman",
-    coverage: data.chairman.coverage || "All zones",
+    role: boardText("Chairman", "Pengerusi", "主席"),
+    coverage: zoneText(data.chairman.coverage),
     accentColor: "var(--cyan)",
   }) : "";
   const deputyHtml = data.deputy ? renderCouncillorCard(data.deputy, {
-    role: "Deputy",
-    coverage: data.deputy.coverage || "All zones",
+    role: boardText("Deputy", "Timbalan", "副主席"),
+    coverage: zoneText(data.deputy.coverage),
     accentColor: "var(--cyan)",
   }) : "";
 
@@ -3914,9 +3947,9 @@ function renderMppCouncillors(payload) {
         </div>
         <div class="ward-chip-area">${escapeHtml(w.area)}</div>
         <div class="ward-chip-stats">
-          <span>${w.councillorCount} councillor${w.councillorCount === 1 ? "" : "s"}</span>
+          <span>${boardText(`${w.councillorCount} councillor${w.councillorCount === 1 ? "" : "s"}`, `${w.councillorCount} ahli majlis`, `${w.councillorCount} 位议员`)}</span>
           <span>·</span>
-          <span>${localityCount} localit${localityCount === 1 ? "y" : "ies"}</span>
+          <span>${boardText(`${localityCount} localit${localityCount === 1 ? "y" : "ies"}`, `${localityCount} lokaliti`, `${localityCount} 个地方`)}</span>
         </div>
       </button>`;
   }).filter(Boolean).join("");
@@ -3933,13 +3966,13 @@ function renderMppCouncillors(payload) {
         ${active.councillors.map(c => renderCouncillorCard(c, { accentColor: WARD_COLOR_MAP[active.code] })).join("")}
       </div>
     </div>
-  ` : `<div class="ward-hint">Tap a ward to see its councillors and filter localities.</div>`;
+  ` : `<div class="ward-hint">${escapeHtml(boardText("Tap a ward to see its councillors and filter localities.", "Ketik wad untuk melihat ahli majlis dan menapis lokaliti.", "点按选区查看议员并筛选地方。"))}</div>`;
 
   target.innerHTML = `
     <div class="councillor-leaders">${chairmanHtml}${deputyHtml}</div>
     <div class="ward-chip-grid">${wardChips}</div>
     ${detailHtml}
-    <div class="councillor-term">Term ${escapeHtml(data.term || "2025–2028")} · ${data.totals?.councillors ?? 0} councillors · ${data.totals?.wards ?? 0} wards</div>
+    <div class="councillor-term">${escapeHtml(boardText(`Term ${data.term || "2025–2028"} · ${data.totals?.councillors ?? 0} councillors · ${data.totals?.wards ?? 0} wards`, `Penggal ${data.term || "2025–2028"} · ${data.totals?.councillors ?? 0} ahli majlis · ${data.totals?.wards ?? 0} wad`, `任期 ${data.term || "2025–2028"} · ${data.totals?.councillors ?? 0} 位议员 · ${data.totals?.wards ?? 0} 个选区`))}</div>
   `;
 
   // Wire up ward-chip clicks.
@@ -4024,7 +4057,7 @@ function renderLocalitySummary(payload) {
     <span><span class="locality-num">${countOrDash(totals.residential)}</span> ${t("residential").toLowerCase()}</span>
     <span><span class="locality-num">${countOrDash(totals.commercial)}</span> ${t("commercial").toLowerCase()}</span>
     <span><span class="locality-num">${countOrDash(totals.industrial)}</span> ${t("industrial").toLowerCase()}</span>
-    <span><span class="locality-num">${totals.stateConstituencies ?? 0}</span> state · <span class="locality-num">${totals.parliamentConstituencies ?? 0}</span> parl seats</span>`;
+    <span><span class="locality-num">${totals.stateConstituencies ?? 0}</span> ${boardText("state", "DUN", "州议席")} · <span class="locality-num">${totals.parliamentConstituencies ?? 0}</span> ${boardText("federal seats", "Parlimen", "国会议席")}</span>`;
 }
 
 function renderLocalityFilters(payload) {
@@ -4462,7 +4495,7 @@ function renderWardBrief(wardCode, payload) {
   const lang = state.lang || "en";
   const hydroNoneText = lang === "ms" ? "tiada yang disahkan" : lang === "zh" ? "无已确认的监测站" : "none confirmed";
   const hydroSummary = hydroNear.length
-    ? hydroNear.slice(0, 2).map(s => `${escapeHtml(s.name)} ${s.waterLevelM != null ? escapeHtml(s.waterLevelM) + "m" : ""} (${escapeHtml(s.bandLabel || s.band)})`).join(" · ")
+    ? hydroNear.slice(0, 2).map(s => `${escapeHtml(s.name)} ${s.waterLevelM != null ? escapeHtml(s.waterLevelM) + "m" : ""} (${escapeHtml(["normal", "alert", "warning", "danger"].includes(s.band) ? t("gauge" + cap(s.band)) : s.bandLabel || s.band)})`).join(" · ")
     : hydroNoneText;
 
   const floodHitsText = boardText("Verified flood extent unavailable", "Keluasan banjir yang disahkan tidak tersedia", "暂无经核实的洪水范围");
@@ -4495,17 +4528,17 @@ function renderWardBrief(wardCode, payload) {
       <div class="ward-brief-title">
         <div class="ward-brief-top-line" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
           <span class="ward-cat-dot" style="background:${color}"></span>
-          <span class="ward-brief-code">WARD ${escapeHtml(wardCode)}</span>
+          <span class="ward-brief-code">${escapeHtml(boardText("Ward", "Wad", "选区"))} ${escapeHtml(wardCode)}</span>
           ${catBadgeHtml}
         </div>
         <span class="ward-brief-area">${escapeHtml((wardLabel || "") + (area ? " · " + area : ""))}</span>
       </div>
-      <button type="button" class="ward-brief-close" aria-label="Close ward brief">✕</button>
+      <button type="button" class="ward-brief-close" aria-label="${escapeHtml(boardText("Close ward brief", "Tutup ringkasan wad", "关闭选区简报"))}">✕</button>
     </div>
     <div class="ward-brief-stats">
       <div class="ward-brief-stat"><strong>${totalLoc}</strong>${locWord}</div>
-      <div class="ward-brief-stat"><strong>${propertyUsageWithheld(payload) ? "—" : totals.residential.toLocaleString()}</strong>${resWord}</div>
-      <div class="ward-brief-stat"><strong>${propertyUsageWithheld(payload) ? "—" : totals.commercial.toLocaleString()}</strong>${comWord}</div>
+      ${propertyUsageWithheld(payload) ? "" : `<div class="ward-brief-stat"><strong>${totals.residential.toLocaleString()}</strong>${resWord}</div>
+      <div class="ward-brief-stat"><strong>${totals.commercial.toLocaleString()}</strong>${comWord}</div>`}
     </div>
     <button type="button" class="ward-brief-loc-btn" id="wardBriefExploreBtn">
       <span>${escapeHtml(lblExplore)}</span>
@@ -4811,7 +4844,7 @@ function renderWardRisk(payload) {
   const wards = payload.mppCouncillors?.wards || [];
   const localities = payload.mppLocalities?.items || [];
   if (!wards.length || !localities.length) {
-    el.innerHTML = `<div class="ward-risk-note">Ward roster or locality register unavailable this cycle.</div>`;
+    el.innerHTML = `<div class="ward-risk-note">${escapeHtml(boardText("Ward list or locality register unavailable in this update.", "Senarai wad atau daftar lokaliti tidak tersedia dalam kemas kini ini.", "本次更新没有选区名单或地方登记册。"))}</div>`;
     return;
   }
 
@@ -4843,7 +4876,7 @@ function renderWardRisk(payload) {
   el.innerHTML = `
     <div class="ward-risk-note">${escapeHtml(boardText("A gauge is listed only where MPP's directory names its ward. Open a ward for its brief and councillors.", "Tolok disenaraikan hanya jika direktori MPP menamakan wadnya. Buka wad untuk ringkasan dan ahli majlis.", "仅在 MPP 名录注明选区时才列出监测站。打开选区可查看简报和议员。"))}</div>
     ${rows.map(r => `
-      <div class="ward-risk-row" data-ward="${r.code}" role="button" tabindex="0" title="Open ward ${r.code} brief">
+      <div class="ward-risk-row" data-ward="${r.code}" role="button" tabindex="0" title="${escapeHtml(boardText(`Open ward ${r.code} brief`, `Buka ringkasan wad ${r.code}`, `打开选区 ${r.code} 简报`))}">
         <span class="wr-dot" data-tone="${r.tone}"></span>
         <span class="wr-ward">${escapeHtml(r.label || r.code)}</span>
         <span class="wr-area">${escapeHtml(r.area || "")}</span>
@@ -5096,7 +5129,7 @@ function renderGrowthStory(payload) {
   const imp = payload.impervious;
   const totals = payload.mppLocalities?.totals || {};
   if (!imp?.stats && !ae) {
-    el.innerHTML = `<div class="growth-lead">Satellite growth pipeline offline this cycle.</div>`;
+    el.innerHTML = `<div class="growth-lead">${escapeHtml(boardText("No satellite growth data in this update.", "Tiada data pertumbuhan satelit dalam kemas kini ini.", "本次更新没有卫星增长数据。"))}</div>`;
     return;
   }
 
@@ -5113,17 +5146,17 @@ function renderGrowthStory(payload) {
         <span class="gz-name">${escapeHtml(z.name)}</span>
         <span class="gz-bar"><span class="gz-bar-fill" style="width:${pct}%"></span></span>
         <span class="gz-pct">${pct}%</span>
-        <span class="gz-gauge">${escapeHtml(stationName(z.station))} · ${escapeHtml(boardText("model association", "kaitan model", "模型关联"))}</span>
+        <span class="gz-gauge">${escapeHtml(stationName(z.station))}</span>
       </div>`;
   }).join("");
 
   el.innerHTML = `
-    <div class="growth-lead">Satellite estimates of built ground, ${years}. ${meanPct != null ? `By ${imp.year}, <strong>${meanPct}% of the monitored basin is sealed surface</strong> in the land-cover estimate.` : ""}</div>
+    <div class="growth-lead">${boardText(`Satellite estimates of built ground, ${years}.`, `Anggaran satelit bagi tanah terbina, ${years}.`, `卫星估算的已建地面，${years}。`)} ${meanPct != null ? boardText(`By ${imp.year}, <strong>${meanPct}% of the monitored basin is sealed surface</strong> in the land-cover estimate.`, `Menjelang ${imp.year}, <strong>${meanPct}% lembangan yang dipantau ialah permukaan kedap</strong> menurut anggaran litupan tanah.`, `按土地覆盖估算，到 ${imp.year} 年，<strong>监测流域的 ${meanPct}% 为不透水地面</strong>。`) : ""}</div>
     <div class="growth-stats">
-      ${meanPct != null ? `<div class="growth-stat"><div class="g-val">${meanPct}%</div><div class="g-label">basin sealed (mean, ${imp.year})</div></div>` : ""}
-      ${p90Pct != null ? `<div class="growth-stat"><div class="g-val">${p90Pct}%</div><div class="g-label">hardest-hit pixels (p90)</div></div>` : ""}
-      ${totals.residential ? `<div class="growth-stat"><div class="g-val">${totals.residential.toLocaleString()}</div><div class="g-label">residential holdings on register</div></div>` : ""}
-      ${totals.localities ? `<div class="growth-stat"><div class="g-val">${totals.localities}</div><div class="g-label">localities · ${totals.stateConstituencies || "—"} state seats</div></div>` : ""}
+      ${meanPct != null ? `<div class="growth-stat"><div class="g-val">${meanPct}%</div><div class="g-label">${boardText(`basin sealed (mean, ${imp.year})`, `lembangan kedap (purata, ${imp.year})`, `流域不透水比例（平均，${imp.year}）`)}</div></div>` : ""}
+      ${p90Pct != null ? `<div class="growth-stat"><div class="g-val">${p90Pct}%</div><div class="g-label">${escapeHtml(boardText("sealed in the most built-up tenth", "kedap di sepersepuluh paling padat", "最密集的十分之一区域"))}</div></div>` : ""}
+      ${totals.residential ? `<div class="growth-stat"><div class="g-val">${totals.residential.toLocaleString()}</div><div class="g-label">${escapeHtml(boardText("residential holdings on register", "pegangan kediaman berdaftar", "登记住宅物业"))}</div></div>` : ""}
+      ${totals.localities ? `<div class="growth-stat"><div class="g-val">${totals.localities}</div><div class="g-label">${boardText(`localities · ${totals.stateConstituencies || "—"} state seats`, `lokaliti · ${totals.stateConstituencies || "—"} kerusi DUN`, `个地方 · ${totals.stateConstituencies || "—"} 个州议席`)}</div></div>` : ""}
     </div>
     <div class="growth-zones">${zoneRows}</div>
     <div class="growth-foot">${escapeHtml(boardText("Zone and gauge pairings are model associations. Open Growth and Impervious Surface in Map layers for satellite context.", "Padanan zon dan tolok ialah kaitan model. Buka Pertumbuhan dan Permukaan Kedap dalam Lapisan peta untuk konteks satelit.", "分区与测站的配对来自模型。请在地图图层中查看增长与不透水地表。"))}</div>`;
@@ -5302,19 +5335,7 @@ function renderDashboard(payload) {
   // guide's "Data sources" shortcut must never open an empty panel.
   renderSourceMatrix(payload);
   renderResearch(payload);
-  $("sourceList").innerHTML = (payload.sources || []).map(s=>`
-      <div class="source-item">
-        <div class="source-copy">
-          <span class="source-name">${escapeHtml(s.name)}</span>
-          <span class="source-detail">${escapeHtml(s.id === "jkm-pps" ? reliefStatusText(payload.reliefCentres) : s.detail || "")}
-            ${s.id === "jkm-pps" ? '<a href="https://infobencanajkmv2.jkm.gov.my/" target="_blank" rel="noopener noreferrer">JKM InfoBencana ↗︎</a>' : ""}
-          </span>
-        </div>
-        <div class="source-meta">
-          <span class="source-status" data-status="${escapeHtml(s.status)}">${escapeHtml(s.status)}</span>
-          <span class="source-updated">${(s.generatedAt ? formatShortStamp(s.generatedAt) : "—")}</span>
-        </div>
-      </div>`).join("");
+  renderSourceList(payload);
 
   queueMapResize();
 }
@@ -5403,6 +5424,18 @@ function setLang(lang) {
     renderResearch(state.payload);
     renderMppLocalities(state.payload);
     renderMppServicesDirectory();
+    renderAirportStats(state.payload.airport);
+    renderEventsStack(state.payload);
+    renderCitizenReports(state.payload);
+    if (state.map) renderLayerToggle(state.payload.mapLayers || buildMapLayers());
+    for (const [id, name] of [["coordCopy", boardText("Copy", "Salin", "复制")], ["coordReport", boardText("Report", "Lapor", "报告")]]) if ($(id)) $(id).textContent = name;
+    renderMppCouncillors(state.payload);
+    renderWardRisk(state.payload);
+    renderGrowthStory(state.payload);
+    renderSourceMatrix(state.payload);
+    renderSourceList(state.payload);
+    renderNewsIntake(state.payload.news);
+    renderIntelPanel(state.payload);
     if (state.activeWard) {
       renderWardBrief(state.activeWard, state.payload);
     }
@@ -6485,7 +6518,7 @@ function renderRainRegime(payload) {
     <div class="rr-main">
       <div class="rr-kicker">${escapeHtml(t("rainRegime"))}${rr?.confidence ? ` · ${escapeHtml(t("conf_" + rr.confidence))}` : ""}</div>
       <div class="rr-label">${escapeHtml(t("regime_" + label))}</div>
-      <ul class="rr-evidence">${(rr?.evidence || []).slice(0, 4).map((e) => `<li>${escapeHtml(e)}</li>`).join("") || `<li>${escapeHtml(t("feedUnavailable"))}</li>`}</ul>
+      <ul class="rr-evidence">${(rr?.evidence || []).slice(0, 4).map((e) => `<li>${escapeHtml(phrase(e))}</li>`).join("") || `<li>${escapeHtml(t("feedUnavailable"))}</li>`}</ul>
       <details class="rr-method"><summary>${escapeHtml(t("regimeMethod"))}</summary><p>${escapeHtml(rr?.method || "")}</p>
         <p>${(rr?.sources || []).map((src) => `<a href="${escapeHtml(src.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(src.name)} ↗︎</a>`).join(" · ")}</p></details>
     </div>

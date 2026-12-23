@@ -68,7 +68,7 @@ export function setupRegionalBuildings({getViewer,getDimension,setDimension,getL
     }
   }
   const fetchTile=async(meta,signal)=>{
-      const raw=await readText(meta.key+'.json',signal,20000);
+      const raw=await readText(meta.key+'.json',signal,60000);
       if(raw.length>4*1024*1024||new TextEncoder().encode(raw).length!==meta.bytes)throw Error('Tile size mismatch');
       const digest=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw)))].map(b=>b.toString(16).padStart(2,'0')).join('');
       if(digest!==meta.sha256)throw Error('Tile hash mismatch');

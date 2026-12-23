@@ -289,7 +289,7 @@ export const TRANSLATIONS = {
     directives: "What to do", orbitalView: "Orbital View", satelliteOptic: "Satellite Optic",
     groundTruth: "Ground Truth", sourceStack: "Where this data comes from", assetMap: "Asset Map",
     jurisdictions: "Jurisdictions", allSectors: "All Sectors", padawan: "Padawan",
-    commandExport: "SHARE BRIEF", keysLabel: "KEYS", sysOperational: "BOARD READY",
+    commandExport: "SHARE BRIEF", keysLabel: "KEYS", econKicker: "Economy + pulse", econTitle: "Background signal", sysOperational: "BOARD READY",
     bottomDisclaimer: "Decision support, not dispatch · task marks stay in this browser",
     exchange: "Exchange // MYR", cityPulse: "City Pulse", demographics: "Demographics",
     airport: "Airport // KCH", flightTracker: "Flights near KCH",
@@ -416,7 +416,7 @@ export const TRANSLATIONS = {
     directives: "Apa perlu dibuat", orbitalView: "Pandangan Orbital", satelliteOptic: "Optik Satelit",
     groundTruth: "Kebenaran Lapangan", sourceStack: "Sumber data", assetMap: "Peta Aset",
     jurisdictions: "Bidang Kuasa", allSectors: "Semua Sektor", padawan: "Padawan",
-    commandExport: "KONGSI RINGKASAN", keysLabel: "KEKUNCI", sysOperational: "PAPAN SEDIA",
+    commandExport: "KONGSI RINGKASAN", keysLabel: "KEKUNCI", econKicker: "Ekonomi dan isu semasa", econTitle: "Isyarat latar", sysOperational: "PAPAN SEDIA",
     bottomDisclaimer: "Sokongan keputusan, bukan penghantaran · tanda tugas kekal dalam pelayar",
     exchange: "Tukaran // MYR", cityPulse: "Denyut Bandar", demographics: "Demografi",
     airport: "Lapangan Terbang // KCH", flightTracker: "Penerbangan berhampiran KCH",
@@ -543,7 +543,7 @@ export const TRANSLATIONS = {
     directives: "该做什么", orbitalView: "轨道视图", satelliteOptic: "卫星光学",
     groundTruth: "地面实况", sourceStack: "数据来源", assetMap: "资产地图",
     jurisdictions: "管辖区", allSectors: "全部区域", padawan: "巴达旺",
-    commandExport: "分享简报", keysLabel: "按键", sysOperational: "看板就绪",
+    commandExport: "分享简报", keysLabel: "按键", econKicker: "经济与动态", econTitle: "背景信号", sysOperational: "看板就绪",
     bottomDisclaimer: "决策支持，非调度系统 · 任务标记仅存于本浏览器",
     exchange: "汇率 // MYR", cityPulse: "城市脉搏", demographics: "人口统计",
     airport: "机场 // KCH", flightTracker: "古晋机场附近航班",
@@ -856,3 +856,15 @@ export const HELP_MARKS = [
   ["✕", "alert", "Source did not answer", "Sumber tidak menjawab", "来源无响应"],
   ["◇ ◆ ●", "muted", "Task: waiting, started, done. Click to change", "Tugas: menunggu, dimulakan, selesai. Klik untuk ubah", "任务：待办、进行中、完成。点击切换"],
 ];
+
+// Fixed phrases that arrive in English: [Malay, Chinese]. Unknown text stays as it came.
+export const PHRASES = {
+  "Clear": ["Cerah", "晴"], "Mostly clear": ["Kebanyakannya cerah", "大致晴朗"], "Partly cloudy": ["Sebahagian berawan", "局部多云"],
+  "Overcast": ["Mendung", "阴"], "Fog": ["Kabus", "雾"], "Drizzle": ["Hujan renyai", "毛毛雨"], "Light rain": ["Hujan ringan", "小雨"],
+  "Rain": ["Hujan", "雨"], "Heavy rain": ["Hujan lebat", "大雨"], "Showers": ["Hujan sekejap", "阵雨"], "Heavy showers": ["Hujan sekejap lebat", "强阵雨"],
+  "Thunderstorm": ["Ribut petir", "雷暴"], "Mixed conditions": ["Keadaan bercampur", "天气多变"], "No reading received": ["Tiada bacaan diterima", "未收到读数"],
+  "Dark": ["Gelap", "深色"], "Light": ["Cerah", "浅色"], "Street": ["Jalan", "街道"], "Satellite": ["Satelit", "卫星"],
+  "No tropical system within 1,500 km (JMA / MetMalaysia)": ["Tiada sistem tropika dalam lingkungan 1,500 km (JMA / MetMalaysia)", "1,500 公里内没有热带系统（JMA / MetMalaysia）"],
+  "Cyclone feeds unreachable": ["Sumber data siklon tidak dapat dicapai", "无法取得气旋数据"],
+  "Wind data unreachable this cycle — monsoon vs local convection not assessed": ["Data angin tidak dapat dicapai kali ini; monsun atau perolakan setempat belum dinilai", "本次无法取得风场数据，未能判断是季风还是局地对流"],
+};

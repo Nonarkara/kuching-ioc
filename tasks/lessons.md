@@ -300,4 +300,5 @@ Per §13: the same mistake never happens twice.
 - **How to recognise:** ask of every value "what does this show when its feed is six months old?"
 - **Kept values need an expiry too:** a reading held over from a failed refresh must age out (tide 1 h, climate 15 min), and an undated item is never "now".
 - **Checked 23 Dec 2026:** Safari on an iPhone 18 Pro simulator (one finger scrolls past the map), all tabs in EN/BM/ZH at 390 and 1440, layout gate, 3D under the narrower script policy, independent code review.
-- **Still open:** BM/ZH in the ward, growth and sources panels; councillors' phone numbers in the public git history (needs the owner's yes).
+- **Closed 24 Dec 2026:** BM/ZH in the ward, growth, sources, news and councillor panels (no fluent reader has checked them). To find gaps, list the text that is identical in EN and ZH; do not read the source.
+- **Still open:** councillors' phone numbers in the public git history (needs the owner's yes).

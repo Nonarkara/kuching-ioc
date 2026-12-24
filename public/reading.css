@@ -1605,6 +1605,7 @@ body::before { display: none !important; }
   dialog { max-height: calc(100svh / var(--ui) - 32px) !important; }
   .map-frame :is(.map-canvas, .map-3d) { zoom: calc(1 / var(--ui)); }
   .map-canvas :is(.municipal-label > span, .leaflet-control-attribution) { zoom: var(--ui); }
+  .map-canvas .leaflet-tile { width: 257px !important; height: 257px !important; mix-blend-mode: normal !important; } /* quarter zoom steps leave hairline gaps */
   .map-canvas .marker-tooltip { font-size: calc(var(--t-body) * var(--ui)) !important; }
 }
 .dashboard-shell .hg-band { white-space: nowrap; }

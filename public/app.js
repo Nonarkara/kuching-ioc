@@ -47,7 +47,7 @@ const { gridUrl, backTrajectory, firesAlongPath, originSector } = await import(`
 const { summariseTide, TIDE_URL } = await import(`./tide.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { buildWaterwayNetwork, connectedWaterways } = await import(`./waterway-context.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { stationModelRain } = await import(`./station-rain.js?v=${encodeURIComponent(__ASSET_VER__)}`);
-const { loadGround, terrainProvider, mountRelief, PEAKS } = await import(`./ground.js?v=${encodeURIComponent(__ASSET_VER__)}`);
+const { loadGround, terrainProvider, mountRelief, addRelief3D, PEAKS } = await import(`./ground.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { mountTerrain } = await import(`./terrain-contours.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { hazeState, hazeEvidence, hazeAdvice, API_BANDS, inflowPath } = await import(`./haze.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { anchorHourIndex } = await import(`./open-meteo-anchor.js?v=${encodeURIComponent(__ASSET_VER__)}`);
@@ -5644,7 +5644,7 @@ function loadCesium() {
   return cesiumLoaderPromise;
 }
 
-async function setDimension(dim, { silent = false } = {}) {
+async function setDimension(dim) {
   if (!VALID_DIMS.includes(dim)) return;
   if (state.dimension === dim) return;
   state.dimension = dim;
@@ -5704,9 +5704,6 @@ async function setDimension(dim, { silent = false } = {}) {
     }
   }
 
-  if (!silent) {
-    showToast(`▰ DIMENSION: ${dim.toUpperCase()}`, "ok");
-  }
   buildingLayer?.dimensionChanged(dim);
   regionalBuildings?.dimensionChanged();
 }
@@ -5742,6 +5739,7 @@ function setCesiumBase(viewer = state.cesiumViewer) {
   viewer.scene.globe.baseColor = Cesium.Color.fromCssColorString(UNDERLAY[layer.id]);
   viewer.imageryLayers.removeAll();
   viewer.imageryLayers.addImageryProvider(provider);
+  if (!satellite && state.ground) addRelief3D(Cesium, viewer.imageryLayers, state.ground);
   viewer.scene.requestRender();
 }
 
@@ -5826,12 +5824,12 @@ function initCesium() {
     intensity: 1.25,
   });
   // A city board, not a globe: no starfield, sun or moon, and the horizon
-  // fades into the page paper. The camera clamp below keeps it over Kuching.
+  // meets a plain sky. The camera clamp below keeps it over Kuching.
   viewer.scene.skyAtmosphere.show = false;
   viewer.scene.skyBox.show = false;
   if (viewer.scene.sun) viewer.scene.sun.show = false;
   if (viewer.scene.moon) viewer.scene.moon.show = false;
-  viewer.scene.backgroundColor = Cesium.Color.fromCssColorString(getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() || "#f6f5f2");
+  viewer.scene.backgroundColor = Cesium.Color.fromCssColorString("#c3d3de"); // a plain sky; paper colour read as a missing map
   viewer.scene.fog.enabled = true;
   viewer.scene.fog.density = 0.000025; // Santubong and Serapi stand 20 km out; thicker fog hid them
 

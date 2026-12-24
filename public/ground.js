@@ -84,16 +84,27 @@ export function hillshade(g, LIFT = 2, weight = () => 1) {
   return typeof ImageData === "undefined" ? { data: out } : new ImageData(out, w, h);
 }
 
+// Two shaded pictures, the wide one fading out where the detailed one starts.
+function reliefPictures(ground) {
+  const f = ground.fine, fine = (lon, lat) => Math.max(0, Math.min(1, Math.min(lon - f.west, f.east - lon, lat - f.south, f.north - lat) / 0.06));
+  return ground.relief ||= [ground.wide, f].map(g => {
+    const canvas = document.createElement('canvas');
+    canvas.width = g.width; canvas.height = g.height;
+    canvas.getContext('2d').putImageData(g === f ? hillshade(g, 2, fine) : hillshade(g, 3, (lon, lat) => 1 - fine(lon, lat)), 0, 0);
+    return { g, url: canvas.toDataURL() };
+  });
+}
+
+// Drawn maps are pale, so a hill in 3D needs the same shading to be seen at all.
+export function addRelief3D(C, layers, ground) {
+  for (const { g, url } of reliefPictures(ground)) layers.addImageryProvider(new C.SingleTileImageryProvider({
+    url, tileWidth: g.width, tileHeight: g.height, rectangle: C.Rectangle.fromDegrees(g.west, g.south, g.east, g.north) }));
+}
+
 export function mountRelief(map, L, ground) {
   const pane = map.createPane('relief'); pane.style.zIndex = 250; pane.style.pointerEvents = 'none';
-  const f = ground.fine, fine = (lon, lat) => Math.max(0, Math.min(1, Math.min(lon - f.west, f.east - lon, lat - f.south, f.north - lat) / 0.06));
-  for (const g of [ground.wide, f]) {
-    const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
-    canvas.width = g.width; canvas.height = g.height;
-    ctx.putImageData(g === f ? hillshade(g, 2, fine) : hillshade(g, 3, (lon, lat) => 1 - fine(lon, lat)), 0, 0);
-    canvas.toBlob(blob => L.imageOverlay(URL.createObjectURL(blob), [[g.south, g.west], [g.north, g.east]], { pane: 'relief', interactive: false,
-      attribution: g === f ? 'Terrain: Copernicus DEM &copy; DLR, Airbus, ESA' : '' }).addTo(map));
-  }
+  for (const { g, url } of reliefPictures(ground)) L.imageOverlay(url, [[g.south, g.west], [g.north, g.east]], { pane: 'relief', interactive: false,
+    attribution: g === ground.fine ? 'Terrain: Copernicus DEM &copy; DLR, Airbus, ESA' : '' }).addTo(map);
   for (const p of PEAKS) L.marker([p.lat, p.lon], { interactive: false, keyboard: false,
     icon: L.divIcon({ className: 'peak-label', html: `<span>▲ ${p.name} <em>${p.m} m</em></span>`, iconSize: [0, 0] }) }).addTo(map);
   // Up close the shading is only blur; the picture itself shows the slope.

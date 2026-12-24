@@ -302,3 +302,8 @@ Per §13: the same mistake never happens twice.
 - **Checked 23 Dec 2026:** Safari on an iPhone 18 Pro simulator (one finger scrolls past the map), all tabs in EN/BM/ZH at 390 and 1440, layout gate, 3D under the narrower script policy, independent code review.
 - **Closed 24 Dec 2026:** BM/ZH in the ward, growth, sources, news and councillor panels (no fluent reader has checked them). To find gaps, list the text that is identical in EN and ZH; do not read the source.
 - **Still open:** councillors' phone numbers in the public git history (needs the owner's yes).
+
+## 2026-12-24 · A tidier sentence hid a dead feed
+- **What went wrong:** Replacing the server's news summary with a translated count dropped its "feeds failed, stored headlines" case, so old flood headlines read as current. The count also added official notices twice.
+- **Correct behaviour:** Before replacing a server sentence, list every state it can say and keep each one. Test the failed and the stormy payload, not only today's.
+- **How to recognise:** A translated line built from numbers alone, with no branch for "nothing answered".

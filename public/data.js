@@ -858,6 +858,21 @@ export const HELP_MARKS = [
 ];
 
 // Fixed phrases that arrive in English: [Malay, Chinese]. Unknown text stays as it came.
+// Storm and wind evidence carries numbers, so it is matched by shape. Names and
+// official advisory text stay exactly as the agency wrote them.
+const PHRASE_SHAPES = [
+  [/^MetMalaysia tropical-cyclone advisory: (.+)$/s, "Nasihat siklon tropika MetMalaysia: $1", "MetMalaysia 热带气旋通报：$1"],
+  [/^(.+) \((.+)\) (\d+) km from Kuching — JMA$/, "$1 ($2) $3 km dari Kuching — JMA", "$1（$2）距古晋 $3 公里 — JMA"],
+  [/^Kuching pressure (\S+) hPa, (\S+) hPa in 24 h$/, "Tekanan di Kuching $1 hPa, perubahan $2 hPa dalam 24 jam", "古晋气压 $1 hPa，24 小时变化 $2 hPa"],
+  [/^South China Sea 850 hPa wind (\S+) m\/s from (\S+)°$/, "Angin 850 hPa Laut China Selatan $1 m/s dari $2°", "南海 850 hPa 风速 $1 m/s，风向 $2°"],
+  [/^Kuching 850 hPa wind (\S+) m\/s from (\S+)°$/, "Angin 850 hPa Kuching $1 m/s dari $2°", "古晋 850 hPa 风速 $1 m/s，风向 $2°"],
+];
+export function sayPhrase(en) {
+  if (PHRASES[en]) return PHRASES[en];
+  const shape = PHRASE_SHAPES.find(([re]) => re.test(en));
+  return shape ? [en.replace(shape[0], shape[1]), en.replace(shape[0], shape[2])] : [en, en];
+}
+
 export const PHRASES = {
   "Clear": ["Cerah", "晴"], "Mostly clear": ["Kebanyakannya cerah", "大致晴朗"], "Partly cloudy": ["Sebahagian berawan", "局部多云"],
   "Overcast": ["Mendung", "阴"], "Fog": ["Kabus", "雾"], "Drizzle": ["Hujan renyai", "毛毛雨"], "Light rain": ["Hujan ringan", "小雨"],

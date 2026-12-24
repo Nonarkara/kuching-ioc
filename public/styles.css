@@ -2769,7 +2769,7 @@ button, .operation-card, .metric-card, .locality-row, .locality-ward-header, .si
 }
 .event-row {
   display: grid;
-  grid-template-columns: 8px 38px 32px 1fr;
+  grid-template-columns: 8px 3.4em 4.6em minmax(0, 1fr);
   align-items: baseline;
   gap: 6px;
   padding: 3px 8px;

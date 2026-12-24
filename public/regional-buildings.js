@@ -46,7 +46,7 @@ export function setupRegionalBuildings({getViewer,getDimension,setDimension,getL
     signal?.addEventListener('abort',abort,{once:true});
   });
   // Backoff is 1.6s total, excluding the network attempts. Every attempt and
-  // wait belongs to its view; no AbortSignal.any/timeout support is required.
+  // wait belongs to its view; a full minute without a tile is not tried again; no AbortSignal.any/timeout support is required.
   async function readText(path,signal,timeoutMs){
     const backoff=[400,1200];
     for(let attempt=0;;attempt++){
@@ -61,7 +61,7 @@ export function setupRegionalBuildings({getViewer,getDimension,setDimension,getL
         const raw=await response.text();checkAbort(request.signal);checkAbort(signal);return raw;
       }catch(error){
         checkAbort(signal);
-        const transient=error.retryable===true||error.name==='TimeoutError'||error instanceof TypeError;
+        const transient=error.retryable===true||(error.name==='TimeoutError'&&timeoutMs<60000)||error instanceof TypeError;
         if(!transient||attempt===backoff.length)throw error;
       }finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);}
       await pause(backoff[attempt],signal);

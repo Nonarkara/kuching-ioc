@@ -45,18 +45,19 @@ export function buildingDimensions(p) {
 }
 
 const DIMENSION_COPY = {
-  en: { height: "Source height", roof: "Tagged roof height", levels: "Floors", flat: "Flat footprint", unknown: "Height unavailable" },
-  ms: { height: "Ketinggian sumber", roof: "Ketinggian bumbung dalam data", levels: "Tingkat", flat: "Tapak rata", unknown: "Ketinggian tidak diketahui" },
-  zh: { height: "来源高度", roof: "记录的屋顶高度", levels: "楼层数", flat: "平面轮廓", unknown: "高度未知" },
+  en: { height: "Source height", roof: "Tagged roof height", levels: "Floors", flat: "Flat footprint", unknown: "Height unavailable", satellite: "Satellite height estimate, 2023:" },
+  ms: { height: "Ketinggian sumber", roof: "Ketinggian bumbung dalam data", levels: "Tingkat", flat: "Tapak rata", unknown: "Ketinggian tidak diketahui", satellite: "Anggaran ketinggian satelit, 2023:" },
+  zh: { height: "来源高度", roof: "记录的屋顶高度", levels: "楼层数", flat: "平面轮廓", unknown: "高度未知", satellite: "2023年卫星估算高度" },
 };
 
 export function buildingDimensionDescription(p, lang) {
   const copy = DIMENSION_COPY[lang] || DIMENSION_COPY.en;
   const { top, roof, wallTop } = buildingDimensions(p);
-  const fields = [top === null ? copy.unknown : `${copy.height} ${top} m`];
+  const estimate = top === null && p.satelliteHeight > 0;
+  const fields = [estimate ? `${copy.satellite} ${p.satelliteHeight} m` : top === null ? copy.unknown : `${copy.height} ${top} m`];
   if (roof !== null) fields.push(`${copy.roof} ${roof} m`);
   if (Number.isFinite(p.levels) && p.levels > 0) fields.push(`${copy.levels} ${p.levels}`);
-  if (wallTop === null) fields.push(copy.flat);
+  if (wallTop === null && !estimate) fields.push(copy.flat);
   return fields.join(" · ");
 }
 

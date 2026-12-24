@@ -83,6 +83,8 @@ const MIME_TYPES = {
   ".svg": "image/svg+xml",
   ".ico": "image/x-icon",
   ".webp": "image/webp",
+  ".glb": "model/gltf-binary",
+  ".bin": "application/octet-stream",
 };
 
 const LOCAL_MARKERS = [

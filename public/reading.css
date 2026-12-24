@@ -631,14 +631,14 @@ body::before { display: none !important; }
    on screen, so it rides at the end of the controls row instead. */
 @media screen and (min-width: 1041px) {
   .dashboard-shell .regional-status {
-    position: absolute; left: 0; right: 0; bottom: 24px;
+    /* Top of the map cell: a fixed offset from the bottom slid under the footer
+       whenever the source line made that footer taller. */
+    grid-column: 1 / -1; grid-row: 3; align-self: start; justify-self: start; margin: 0;
     padding: 2px 8px; font-size: var(--t-micro); line-height: 1.25;
     background: var(--hud-bg); color: var(--soft);
     pointer-events: none; z-index: 3;
   }
   .dashboard-shell .map-panel { position: relative; }
-  /* The overlay must never sit on top of the legend row: 24px clears the
-     22px footer measured at this width. */
   .dashboard-shell .map-footer { position: relative; z-index: 4; }
 }
 /* Source citations and news headlines were rendering in UA-default
@@ -1358,8 +1358,6 @@ body::before { display: none !important; }
     border-top: 1px solid var(--line-strong);
   }
   .dashboard-shell .map-entry .map-options[open] { max-height: 45vh; overflow-y: auto; }
-  /* The 3D hint rides above the (now 28px) shared row. */
-  .dashboard-shell .regional-status { bottom: 28px; }
 }
 @media screen and (min-width: 1041px) {
   /* Open "Map layers" must not crush the map (measured 62px at 1440x900): the

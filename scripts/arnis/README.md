@@ -39,3 +39,12 @@ OSM input has 53 accepted footprints; the browser supplements these with 556 fil
 Arnis reported 583 added Overture buildings in its generation path, which includes its own padded generation bounds and filtering. Browser and Minecraft counts need not agree; they are different representations and are not labelled as the same mesh.
 
 Keep provider attribution visible. Licence/source details: https://docs.overturemaps.org/attribution/ and https://www.openstreetmap.org/copyright .
+
+## Whole-city heights and the State Assembly
+
+```sh
+uv run --no-project --with rasterio==1.4.4 --with shapely --with numpy scripts/arnis/bake-heights.py
+node scripts/arnis/build-assembly.mjs
+```
+
+The first takes about two minutes and reads public height rasters from Google Open Buildings 2.5D Temporal v1 (2023), licensed CC BY 4.0. Its output follows the record order of the regional tiles, so run it again after `bake-area.mjs`. The second is instant and needs no network.

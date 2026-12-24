@@ -1,0 +1,139 @@
+// The whole city at once: one box per mapped building, drawn as GPU instances
+// from a 3 MB file (scripts/arnis/bake-heights.py documents the 10-byte record).
+// Exact footprints replace the boxes near the camera; see regional-buildings.js.
+const version = new URL(import.meta.url).searchParams.get('v') || '';
+const { Mesh, buildGlb, rgb } = await import(`./glb.js?v=${encodeURIComponent(version)}`);
+
+export const ASSEMBLY = Object.freeze({ lon: 110.347913, lat: 1.56175, buildingId: '2325b16f-1f4f-4564-8825-6496ad586310' });
+const RECORD = 10, FLAT_M = 0.4;
+const M_LAT = 110575, mLon = lat => 111320 * Math.cos(lat * Math.PI / 180), EARTH_D = 2 * 6378137;
+
+export function parseCity(buffer, manifest) {
+  if (buffer.byteLength !== manifest.fragmentCount * RECORD) throw Error('City file size mismatch');
+  const view = new DataView(buffer), tiles = new Map();
+  let start = 0;
+  for (const { key, bounds, featureCount } of manifest.tiles) {
+    if (featureCount) tiles.set(key, { key, bounds, start, count: featureCount });
+    start += featureCount;
+  }
+  if (start !== manifest.fragmentCount) throw Error('City file does not match the manifest');
+  // Metres, or null when neither a source nor the satellite gives a height.
+  const height = (key, i) => view.getUint8((tiles.get(key).start + i) * RECORD + 9) / 2 || null;
+  const box = (tile, i) => {
+    const o = (tile.start + i) * RECORD, b = tile.bounds;
+    return {
+      lon: b.west + view.getUint16(o, true) / 65535 * (b.east - b.west),
+      lat: b.south + view.getUint16(o + 2, true) / 65535 * (b.north - b.south),
+      width: view.getUint16(o + 4, true) / 10, length: view.getUint16(o + 6, true) / 10,
+      angle: view.getUint8(o + 8) / 256 * Math.PI, height: view.getUint8(o + 9) / 2,
+    };
+  };
+  return { tiles, height, box };
+}
+
+// One draw group per 4 x 4 block of tiles; every tile stays its own node so it
+// can step aside for its exact footprints.
+export function groupTiles(tiles) {
+  const groups = new Map();
+  for (const tile of tiles.values()) {
+    const [z, x, y] = tile.key.split('/').map(Number), id = `${z - 2}/${x >> 2}/${y >> 2}`;
+    if (!groups.has(id)) groups.set(id, []);
+    groups.get(id).push(tile);
+  }
+  return groups;
+}
+
+// A phone leaves out the small pieces that would only be flat specks: 87,000 fewer boxes.
+const speck = b => !b.height && b.length * b.width < 200;
+
+export function instancesFor(city, tile, origin, lite = false) {
+  const translation = [], rotation = [], scale = [], kx = mLon(origin.lat);
+  for (let i = 0; i < tile.count; i++) {
+    const b = city.box(tile, i);
+    // The Assembly has its own model.
+    if (Math.hypot((b.lon - ASSEMBLY.lon) * mLon(b.lat), (b.lat - ASSEMBLY.lat) * M_LAT) < 47) continue;
+    if (lite && speck(b)) continue;
+    const x = (b.lon - origin.lon) * kx, y = (b.lat - origin.lat) * M_LAT;
+    translation.push(x, y, -(x * x + y * y) / EARTH_D); // the ground curves away from the group's flat plane
+    rotation.push(0, 0, Math.sin(b.angle / 2), Math.cos(b.angle / 2));
+    scale.push(b.length, b.width, b.height || FLAT_M);
+  }
+  return { translation: Float32Array.from(translation), rotation: Float32Array.from(rotation), scale: Float32Array.from(scale) };
+}
+
+function unitBox() {
+  const m = new Mesh(), low = rgb('#6f6c66'), high = rgb('#c9c4b9'), roof = rgb('#d8d3c8');
+  const c = [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]];
+  c.forEach((p, i) => { const q = c[(i + 1) % 4]; m.quad([...p, 0], [...q, 0], [...q, 1], [...p, 1], low, high); });
+  m.quad(...c.map(p => [...p, 1]), roof);
+  return m;
+}
+
+const place = (C, lon, lat) => C.Transforms.eastNorthUpToFixedFrame(C.Cartesian3.fromDegrees(lon, lat));
+// Cesium caches a model by its base path, even one passed as bytes. Without its own
+// name, every block of the city came back as the first model loaded: the Assembly.
+export const modelOptions = (C, name, modelMatrix, more) => ({ basePath: `./model/${name}/`, modelMatrix, upAxis: C.Axis.Z, forwardAxis: C.Axis.X, ...more });
+
+const SKY = 1;
+
+export async function createOverview({ C, scene, manifest, base, signal, onLandmark = () => {} }) {
+  const get = async (path, body) => {
+    for (let attempt = 0; ; attempt++) {
+      const request = new AbortController(), timer = setTimeout(() => request.abort(), 90000);
+      try {
+        const r = await fetch(`${base}${path}?v=${version}`, { signal: request.signal });
+        if (!r.ok) throw Error('City asset HTTP ' + r.status);
+        return await r[body]();
+      } catch (e) {
+        if (signal.aborted || attempt === 2) throw e;
+      } finally { clearTimeout(timer); }
+      await new Promise(r => setTimeout(r, 400 * 3 ** attempt));
+    }
+  };
+  const [meta, buffer] = await Promise.all([get('greater-kuching/city.json', 'json'), get('greater-kuching/city.bin', 'arrayBuffer')]);
+  const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', buffer))].map(b => b.toString(16).padStart(2, '0')).join('');
+  if (meta.release !== manifest.release || digest !== meta.sha256) throw Error('City file does not match the footprints');
+  const city = parseCity(buffer, manifest), mesh = unitBox(), models = [], nodes = new Map();
+  const lite = matchMedia('(max-width: 720px)').matches;
+  let visible = true, landmark = 'loading', shown = manifest.fragmentCount;
+  if (lite) for (const t of city.tiles.values()) for (let i = 0; i < t.count; i++) if (speck(city.box(t, i))) shown--;
+  // Even grey sky light: Cesium's default sky tints pale walls green.
+  const light = new C.ImageBasedLighting();
+  light.sphericalHarmonicCoefficients = Array.from({ length: 9 }, (_, i) => new C.Cartesian3(...Array(3).fill(i ? 0 : SKY)));
+  light.imageBasedLightingFactor = new C.Cartesian2(1, 0);
+  // The landmark loads on its own. When it fails, the city still stands and the caller draws the mapped parts.
+  const loadLandmark = async () => {
+    landmark = 'loading';
+    try {
+      add(await C.Model.fromGltfAsync(modelOptions(C, 'assembly', place(C, ASSEMBLY.lon, ASSEMBLY.lat), {
+        gltf: new Uint8Array(await get('assembly.glb', 'arrayBuffer')), id: 'assembly', imageBasedLighting: light })))
+        .readyEvent.addEventListener(() => scene.requestRender());
+      landmark = 'ready';
+    } catch (e) { landmark = 'failed'; console.warn('Assembly model unavailable:', e.message); }
+    onLandmark(landmark);
+  };
+  // Groups nearest the Assembly first, so the view the user is looking at fills in first.
+  const groups = [...groupTiles(city.tiles)].map(([id, tiles]) => {
+    const mid = (a, b) => (Math.min(...tiles.map(t => t.bounds[a])) + Math.max(...tiles.map(t => t.bounds[b]))) / 2;
+    return { id, tiles, origin: { lon: mid('west', 'east'), lat: mid('south', 'north') } };
+  }).sort((a, b) => Math.hypot(a.origin.lon - ASSEMBLY.lon, a.origin.lat - ASSEMBLY.lat) - Math.hypot(b.origin.lon - ASSEMBLY.lon, b.origin.lat - ASSEMBLY.lat));
+  const add = (model) => { model.show = visible; scene.primitives.add(model); models.push(model); scene.requestRender(); return model; };
+  const load = async () => {
+    loadLandmark();
+    for (const { id, tiles, origin } of groups) {
+      if (signal.aborted) return;
+      const list = tiles.map(t => ({ name: t.key, instances: instancesFor(city, t, origin, lite) })).filter(n => n.instances.translation.length);
+      if (!list.length) continue;
+      const model = add(await C.Model.fromGltfAsync(modelOptions(C, id, place(C, origin.lon, origin.lat), { gltf: buildGlb(mesh, list), allowPicking: false, imageBasedLighting: light })));
+      model.readyEvent.addEventListener(() => { for (const { name } of list) nodes.set(name, model.getNode(name)); scene.requestRender(); });
+      await new Promise(r => setTimeout(r)); // let the page breathe between groups
+    }
+  };
+  return {
+    meta, shown, height: city.height, loaded: load(),
+    get landmark() { return landmark; },
+    retry() { if (landmark === 'failed') loadLandmark(); },
+    showTile(key, on) { const n = nodes.get(key); if (n && n.show !== on) { n.show = on; scene.requestRender(); } },
+    set visible(on) { visible = on; for (const m of models) m.show = on; scene.requestRender(); },
+  };
+}

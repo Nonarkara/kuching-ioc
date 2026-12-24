@@ -117,7 +117,7 @@ export function setupBuildings3D({ getViewer, getDimension, setDimension, getLan
   }
   button.addEventListener("click",async()=>{
     if (activation) return;
-    if (enabled && getDimension()==="3d") {enabled=false; layer.show=false; selection=null; render(); getViewer()?.scene.requestRender(); return;}
+    if (enabled && getDimension()==="3d") {enabled=false; layer.show=false; selection=null; render(); document.dispatchEvent?.(new Event("pilot-buildings-hidden")); return;}
     const previousDimension=getDimension();
     const operation = new AbortController();
     activation = operation;

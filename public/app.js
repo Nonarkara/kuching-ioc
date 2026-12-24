@@ -3866,7 +3866,7 @@ function renderMppServicesDirectory() {
         </div>
         <div class="mpp-contact-row mpp-contact-officer">
           <span class="mpp-contact-label">${escapeHtml(secretaryTitle)}</span>
-          <span class="mpp-contact-val">Ir. Ts. Goh Thiam Ho</span>
+          <span class="mpp-contact-val">Ir. Ts. Goh Thiam Ho (Daniel Goh)</span>
         </div>
       </div>
       <div class="mpp-services-grid">
@@ -5680,10 +5680,11 @@ async function setDimension(dim, { silent = false } = {}) {
     if (state.cesiumViewer) {
       state.cesiumViewer.resize();
       // On-demand rendering never asks for the first imagery tiles by itself;
-      // repaint for ~6 s so the globe loads instead of sitting on a starfield.
+      // repaint for ~6 s, and on until the ground has loaded (40 s at most), so a
+      // slow connection does not stop on a half-drawn olive globe.
       const v = state.cesiumViewer;
       let n = 0;
-      const burst = setInterval(() => { v.scene.requestRender(); if (++n >= 24 || v.isDestroyed?.()) clearInterval(burst); }, 250);
+      const burst = setInterval(() => { v.scene.requestRender(); if (v.isDestroyed?.() || state.dimension !== "3d" || ++n >= 160 || (n >= 24 && v.scene.globe.tilesLoaded)) clearInterval(burst); }, 250);
     }
   } else {
     // Back to 2D — Leaflet needs an invalidateSize after the container
@@ -5702,7 +5703,7 @@ async function setDimension(dim, { silent = false } = {}) {
 
 function renderDimensionToggle() {
   document.querySelectorAll(".dim-btn").forEach(btn => {
-    btn.addEventListener("click", () => setDimension(btn.dataset.dim));
+    btn.addEventListener("click", () => btn.dataset.dim === "3d" ? regionalBuildings.show() : setDimension("2d"));
   });
   document.querySelectorAll(".dim-btn").forEach(b => {
     b.classList.toggle("active", b.dataset.dim === state.dimension);
@@ -5765,6 +5766,12 @@ function initCesium() {
   // Tune the scene: enable depth + lighting so 3D extrusions read as solid
   // volumes. Atmosphere + sun are kept on for a true outdoor scene.
   viewer.scene.globe.enableLighting = false;
+  // Fixed afternoon light. The real sun would leave the city black after 6 pm.
+  const kuchingFrame = Cesium.Transforms.eastNorthUpToFixedFrame(Cesium.Cartesian3.fromDegrees(110.35, 1.55));
+  viewer.scene.light = new Cesium.DirectionalLight({
+    direction: Cesium.Matrix4.multiplyByPointAsVector(kuchingFrame, new Cesium.Cartesian3(0.6, 0.35, -0.72), new Cesium.Cartesian3()),
+    intensity: 1.25,
+  });
   // A city board, not a globe: no starfield, sun or moon, and the horizon
   // fades into the page paper. The camera clamp below keeps it over Kuching.
   viewer.scene.skyAtmosphere.show = false;
@@ -5970,7 +5977,7 @@ function renderCesiumEntities(payload) {
 // pulled back over SITE.mapMaxBounds whenever a pan or zoom ends outside it.
 const CESIUM_MIN_RANGE_M = 120;
 const CESIUM_MAX_RANGE_M = 35000;
-const CESIUM_MAX_PITCH_DEG = -40; // flatter than this the horizon fills the frame
+const CESIUM_MAX_PITCH_DEG = -10; // flatter than this the horizon fills the frame
 function clampCesiumCamera(viewer) {
   const Cesium = window.Cesium;
   const ctl = viewer.scene.screenSpaceCameraController;
@@ -6624,36 +6631,13 @@ document.querySelectorAll(".lang-btn").forEach(btn => btn.addEventListener("clic
 renderScopeToggle();
 renderDimensionToggle();
 
-// If the user previously opted into 3D on a prior visit, flip the
-// map-frame data-dim now so the CSS already hides the Leaflet canvas
-// (and we don't pay a flash on first paint). Cesium is still lazy —
-// the actual viewer is built on the first user-initiated 3D toggle OR
-// here if the user reloads in 3D mode.
-if (state.dimension === "3d") {
+// A reader who left in 3D comes back to 3D, with the city in it. The frame flips
+// now so 2D does not flash; the city itself opens once its loader exists, below.
+const resumeIn3d = state.dimension === "3d";
+if (resumeIn3d) {
+  state.dimension = "2d";
   const mapFrame = document.querySelector(".map-frame");
   if (mapFrame) mapFrame.dataset.dim = "3d";
-  loadCesium()
-    .then(() => {
-      initCesium();
-      state.cesiumInitialised = true;
-      if (state.payload) {
-        renderCesiumEntities(state.payload);
-        flyCesiumToScope(state.scope);
-      }
-      if (state.cesiumViewer) {
-        state.cesiumViewer.resize();
-        state.cesiumViewer.scene.requestRender();
-      }
-    })
-    .catch((err) => {
-      console.error("Cesium pre-load failed:", err);
-      // Fall back to 2D cleanly.
-      state.dimension = "2d";
-      if (mapFrame) mapFrame.dataset.dim = "2d";
-      document.querySelectorAll(".dim-btn").forEach(b => {
-        b.classList.toggle("active", b.dataset.dim === "2d");
-      });
-    });
 }
 
 
@@ -6795,4 +6779,5 @@ const regionalBuildings = setupRegionalBuildings({
   setDimension, getLang: () => state.lang,
 });
 boot();
+if (resumeIn3d) regionalBuildings.show({ keepScroll: true });
 setInterval(boot, 60000);

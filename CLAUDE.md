@@ -143,8 +143,8 @@ the regional extract and bounded loader described here. Do not build the propose
 - `public/data/buildings/greater-kuching/manifest.json` inventories 696 same-origin
   tiles over south1.14/west110.10/north1.75/east110.60, the union of the existing
   Padawan and Greater Kuching scope rectangles, **not an official council boundary**.
-  307,684 distinct source building IDs; 310,878 polygon/part fragments. Most
-  heights remain 6m estimates. All tiles have source hashes, bounds and dates.
+  307,684 distinct source building IDs; 310,878 polygon/part fragments. Few
+  have a source height; see 24 December below. All tiles have source hashes, bounds and dates.
 - `public/regional-buildings.js` uses native Cesium primitives sharing its depth
   buffer. It never clears operational entities. 4 concurrent requests, 25 visible
   tiles, 16MiB per-view input budget, 12,000 visible fragments, 12MiB/48-entry LRU.
@@ -159,6 +159,20 @@ the regional extract and bounded loader described here. Do not build the propose
 - `reading.css` owns final layout: Tools holds scope/language/manual/install;
   Map layers holds overlays and evidence; phone map comes before briefs/metrics.
   Do not infer final sizes from earlier styles.css rules or regex tests alone.
+
+**24 December 2026: the whole city stands up.** Every way into 3D now opens it.
+
+- `public/data/buildings/greater-kuching/city.bin` (3.1 MB, 10 bytes per footprint, layout in
+  `scripts/arnis/bake-heights.py`) holds a box and a height for all 310,878 mapped pieces.
+  `city.json` holds its hash, counts and licence. `public/city-overview.js` checks the hash, then draws it.
+- Heights: 73 from the source, 220,873 estimated from Google Open Buildings 2.5D Temporal v1
+  (2023, CC BY 4.0, already in the attribution line), 89,932 unknown. **Unknown stays flat; never give it a default.**
+- Below 4 km the exact footprints replace the boxes, tile by tile. Phones skip flat pieces under 200 m2.
+- `public/data/buildings/assembly.glb` is the State Assembly, written by `scripts/arnis/build-assembly.mjs`:
+  footprint, bays and 83.39 m roof from OSM way 1357531465; arches, roof curve and mast from photographs.
+  It is a drawing, not a survey, and the status line says so.
+- Cesium caches models by `basePath`. Every model needs its own (`modelOptions`), or it comes back as another one.
+- After re-baking the regional tiles, run `bake-heights.py`; the two files share record order.
 
 **Historical proposal, retained for rationale:**
 
@@ -248,7 +262,7 @@ Local nightly refresh (TimesFM, AlphaEarth) is on the M5 Max only — never CI. 
 
 ## People & place
 
-- **Daniel Goh** — Secretary of Padawan Municipal Council. The primary user.
+- **Daniel Goh** — Secretary of Padawan Municipal Council. The primary user. MPP's staff directory lists him as Ir. Ts. Goh Thiam Ho; same person, confirmed by Dr Non on 24 Dec 2026.
 - **Dr Non (Arkaraprasertkul)** — Creator. Anthropologist-architect at Thailand's depa.
 - **Greater Kuching**: DBKU (369 km²) + MBKS (62 km²) + MPP (984 km²) = ~1,415 km², ~800k pop
 - **Airport**: KCH / WBGG at `[1.4847, 110.347]`

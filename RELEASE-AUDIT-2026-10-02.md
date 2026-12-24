@@ -44,7 +44,7 @@ Release gate: MPP/JPS review of thresholds, narratives, exposure and derived rec
 
 ### 5. P2 — Public identity and collaboration wording need approval
 
-High confidence. Template description/footer identify Secretary Daniel Goh (`public/index.template.html:15`, 389). MPP's official staff directory lists **Ir. Ts. Goh Thiam Ho**, Municipal Secretary: https://mpp.sarawak.gov.my/web/subpage/staffcontact_view/72 . Confirm the approved display name rather than assuming a familiar name is the formal public name.
+High confidence. Template description/footer identify Secretary Daniel Goh (`public/index.template.html:15`, 389). MPP's official staff directory lists **Ir. Ts. Goh Thiam Ho**, Municipal Secretary: https://mpp.sarawak.gov.my/web/subpage/staffcontact_view/72 . Confirm the approved display name rather than assuming a familiar name is the formal public name. **Resolved 24 Dec 2026:** Dr Non confirmed both names are the same person.
 
 The footer says “in collaboration with” multiple organizations. Code and logos do not prove endorsement. Confirm permission and the precise relationship, and make the demo/decision-support status prominent. This is a credibility gate, not an accusation that the relationships are false.
 

@@ -258,3 +258,15 @@ test("loader cancellation works without AbortSignal.any or AbortSignal.timeout",
   await h.switchDimension('2d');assert.equal(h.requests[1].signal.aborted,true);
   gate.resolve(ok(tileRaw));await pending;assert.equal(h.primitives.length,0);
 });
+
+test('coming back to 3D shows the city again', async () => {
+  const source = await readFile(new URL('../public/regional-buildings.js', import.meta.url), 'utf8');
+  const activate = source.slice(source.indexOf('async function activate('));
+  assert.match(activate, /enabled=true;if\(overview\)\{overview\.visible=true;/, 'leaving 3D hides the city; entering must undo it');
+});
+
+test('every way into 3D opens the city, never a bare globe', async () => {
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.match(app, /dataset\.dim === "3d" \? regionalBuildings\.show\(\)/);
+  assert.match(app, /if \(resumeIn3d\) regionalBuildings\.show\(\{ keepScroll: true \}\);/);
+});

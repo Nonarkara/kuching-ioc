@@ -307,3 +307,17 @@ Per §13: the same mistake never happens twice.
 - **What went wrong:** Replacing the server's news summary with a translated count dropped its "feeds failed, stored headlines" case, so old flood headlines read as current. The count also added official notices twice.
 - **Correct behaviour:** Before replacing a server sentence, list every state it can say and keep each one. Test the failed and the stormy payload, not only today's.
 - **How to recognise:** A translated line built from numbers alone, with no branch for "nothing answered".
+
+---
+
+## 2026-12-24 · Every city block came back as the State Assembly
+
+- **What went wrong:** 55 city models and one landmark were passed to Cesium as bytes. Cesium caches by `basePath`, not by content, so all 55 rendered as copies of the first one. The close view hid it, because exact footprints had replaced the boxes there. Only the high view showed an empty city.
+- **Correct behaviour:** Give every byte-loaded model its own `basePath` (`modelOptions` in `public/city-overview.js`). A test checks the names are unique.
+- **How to recognise:** `new Set(models.map(m => m._statistics.trianglesLength))` has one value, or a layer is right up close and missing from above.
+
+## 2026-12-24 · A slow test pane looked like a slow site
+
+- **What went wrong:** The app's browser pane took 4 to 50 seconds to start the board. A clean headless Chrome took 1.2 s locally and 3.9 s live.
+- **Correct behaviour:** Before chasing startup speed, time it in a second browser.
+- **How to recognise:** `performance` shows small, fast files but a long gap before the first import.

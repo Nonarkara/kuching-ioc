@@ -1609,3 +1609,18 @@ body::before { display: none !important; }
   .map-canvas .marker-tooltip { font-size: calc(var(--t-body) * var(--ui)) !important; }
 }
 .dashboard-shell .hg-band { white-space: nowrap; }
+
+/* Named hills on the flat map; the 2D pointer readout stays out of the 3D view. */
+.peak-label > span { display: block; width: max-content; margin: -8px 0 0 -6px; font: 600 var(--t-body)/1.2 var(--font-sans); color: #fff; white-space: nowrap;
+  text-shadow: 0 0 2px #20242c, 0 0 3px #20242c, 0 0 4px #20242c; pointer-events: none; zoom: var(--ui); }
+.peak-label em { font-style: normal; font-weight: 400; }
+.map-frame[data-dim="3d"] .map-coord-hud { display: none; }
+.map-3d { background: var(--bg); } /* paper, not a black hole, while the engine loads */
+.dashboard-shell .map-3d .cesium-widget-credits { font: var(--t-micro)/1.4 var(--font-sans); zoom: var(--ui); }
+.dashboard-shell .map-footer .regional-attribution { font-size: var(--t-micro) !important; line-height: 1.4; min-height: 0; padding-block: 0; }
+@media (min-width: 1041px) { .dashboard-shell .tray-tabs .tray-tab { flex: 1 1 auto; text-align: center; } } /* the row ends where the map ends */
+@media (min-width: 1400px) {
+  /* The headlines take whatever the verdict leaves; there used to be a blank gap between them. */
+  .dashboard-shell { grid-template-columns: auto minmax(0, max-content) minmax(180px, 1fr); }
+}
+@media (min-width: 1041px) { .dashboard-shell .regional-status { width: max-content; max-width: 100% !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } } /* one line, clear of the hill names */

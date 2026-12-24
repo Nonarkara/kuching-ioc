@@ -326,3 +326,8 @@ Per §13: the same mistake never happens twice.
 - **What went wrong:** every check stopped at 1501px wide. In the owner's 3,300px window the text was still 14px, and one long label squeezed gauge names to a word per line. Four of twelve bakes also showed no river readings because the loader asked DID once.
 - **Correct behaviour:** `--ui` scales the board; the river loader asks both DID pages twice, then keeps the last readings (under 24 h) with their own observation times.
 - **How to recognise:** a screenshot far wider than any width in the layout gate; "0 of 8 recent" while iHYDRO opens normally.
+
+## 2026-12-24 · 3D ground blurred in patches
+- **What went wrong:** The terrain grid (geographic) did not line up with the picture grid (Web Mercator), so each patch needed several tiles. Esri also sends a grey picture, status 200, where it has no zoom 19, one failed tile was never asked for again, and repainting stopped after 40 seconds.
+- **Correct behaviour:** Terrain uses `WebMercatorTilingScheme`, imagery uses `blankTile=false`, `errorEvent` sets `retry`, and the scene repaints until `globe.tilesLoaded`.
+- **How to recognise:** Sharp and blurred squares side by side with a hard edge. Log `globe._surface._tilesToRender` levels and `tilesLoaded`.

@@ -5,7 +5,7 @@ const {filterViewportSamples}=await import(`./spatial-guard.js?v=${encodeURIComp
 const {createOverview,ASSEMBLY}=await import(`./city-overview.js?v=${encodeURIComponent(version)}`);
 const COPY={
   en:{tools:'Tools',layers:'Map layers',open:'3D city',back:'Return to 2D',assembly:'Sarawak Assembly',
-    idle:'Explore places in 3D, or open Map layers for rivers, drainage and sources.',busy:'Preparing mapped buildings…',
+    idle:'Explore places in 3D, or open Map layers for rivers, drainage and sources.',busy:'Preparing mapped buildings…',sharp:'Sharpening the ground picture…',
     zoom:'Zoom closer to see buildings. The city layer loads one neighbourhood at a time.',empty:'No mapped footprints in this view. This does not prove there are no buildings.',
     error:'Some building data is unavailable. Retry 3D or use 2D; the other map layers still work.',
     count:'mapped pieces',date:'Data',footprints:'Unknown dimensions appear as flat footprints.',city:'Heights: satellite estimate, 2023. Flat shapes have none.',
@@ -13,7 +13,7 @@ const COPY={
     dun:'Assembly: mapped shape, details drawn from photographs.',manifest:'Coverage & methods',about:'About this city model',
     evidence:'Dated Overture/OSM building footprints provide geographic context. Where the map records a height, it is used. Other heights are estimates read from Google Open Buildings 2.5D (2023 satellite images, CC BY 4.0); a building raised or demolished since then will be wrong. Buildings without either stay flat: about three in ten, mostly small but some large. Phones leave the small flat ones out of the wide view. Far from the camera each building is a simple box. The Assembly is drawn from its mapped parts and photographs, not a survey. Missing buildings and errors are possible. Buildings are not occupancy, exposed population or measured flood depth. Pan and zoom to explore; select a building for its original source. The existing river and drainage layers provide separate evidence.'},
   ms:{tools:'Alat',layers:'Lapisan peta',open:'Bandar 3D',back:'Kembali ke 2D',assembly:'DUN Sarawak',
-    idle:'Terokai tempat dalam 3D, atau buka Lapisan peta untuk sungai, saliran dan sumber.',busy:'Menyediakan bangunan dipetakan…',
+    idle:'Terokai tempat dalam 3D, atau buka Lapisan peta untuk sungai, saliran dan sumber.',busy:'Menyediakan bangunan dipetakan…',sharp:'Menajamkan gambar permukaan…',
     zoom:'Zum lebih dekat untuk melihat bangunan. Lapisan bandar dimuatkan mengikut kawasan kejiranan.',empty:'Tiada tapak dipetakan dalam paparan ini. Ini tidak membuktikan tiada bangunan.',
     error:'Sebahagian data bangunan tidak tersedia. Cuba 3D semula atau gunakan 2D; lapisan peta lain masih berfungsi.',
     count:'bahagian dipetakan',date:'Data',footprints:'Dimensi yang tidak diketahui dipaparkan sebagai tapak rata.',city:'Ketinggian: anggaran satelit, 2023. Bentuk rata tiada ketinggian.',
@@ -21,7 +21,7 @@ const COPY={
     dun:'DUN: bentuk daripada peta, butiran dilukis daripada gambar.',manifest:'Liputan dan kaedah',about:'Tentang model bandar ini',
     evidence:'Tapak bangunan Overture/OSM bertarikh memberi konteks geografi. Jika peta merekodkan ketinggian, nilai itu digunakan. Ketinggian lain ialah anggaran daripada Google Open Buildings 2.5D (imej satelit 2023, CC BY 4.0); bangunan yang dibina atau dirobohkan selepas itu akan tersilap. Bangunan tanpa kedua-duanya kekal rata: kira-kira tiga daripada sepuluh, kebanyakannya kecil tetapi ada yang besar. Telefon tidak memaparkan yang kecil dan rata dalam paparan jauh. Dari jauh, setiap bangunan ialah kotak ringkas. DUN dilukis daripada bahagian yang dipetakan dan gambar, bukan ukur tanah. Bangunan mungkin tiada atau mengandungi ralat. Model tidak menunjukkan penghunian, penduduk terdedah atau kedalaman banjir yang diukur. Gerakkan dan zum peta; pilih bangunan untuk sumber asal. Lapisan sungai dan saliran sedia ada ialah bukti berasingan.'},
   zh:{tools:'工具',layers:'地图图层',open:'探索3D城市',back:'返回2D',assembly:'砂拉越州议会',
-    idle:'以3D探索地点，或打开地图图层查看河流、排水和来源。',busy:'正在准备已绘制建筑…',
+    idle:'以3D探索地点，或打开地图图层查看河流、排水和来源。',busy:'正在准备已绘制建筑…',sharp:'正在加载更清晰的地面影像…',
     zoom:'请放大查看建筑。城市图层按街区加载。',empty:'当前视野没有已绘制轮廓。这不代表没有建筑。',
     error:'部分建筑数据暂不可用。请重试3D或使用2D；其他地图图层仍可使用。',
     count:'个已绘制分片',date:'数据',footprints:'尺寸未知的建筑显示为平面轮廓。',city:'高度：2023年卫星估算。平面轮廓表示无高度数据。',
@@ -32,12 +32,13 @@ const COPY={
 export { COPY as REGIONAL_COPY };
 
 // A separate collection shares Cesium's depth buffer; never touches viewer.entities.
-export function setupRegionalBuildings({getViewer,getDimension,setDimension,getLang}) {
+export function setupRegionalBuildings({getViewer,getDimension,setDimension,getLang,getGround=()=>null}) {
+  const heightAt=(lon,lat)=>getGround()?.heightAt(lon,lat)||0;
   const $=id=>document.getElementById(id),button=$('regionalBuildings'),assembly=$('assemblyFocus');
   if(!button||!assembly)return null;
   const cache=new TileCache(),primitives=new Map(),metaById=new Map();
   let enabled=false,manifest=null,active=null,generation=0,state='idle',count=0,destination=false,handler=null,activation=null,activatedAt=0;
-  let overview=null,overviewLoad=null;const drawn=new Map();
+  let overview=null,overviewLoad=null,sharp=false;const drawn=new Map();
   const c=()=>COPY[getLang()]||COPY.en;
   const base='./data/buildings/greater-kuching/';
   const checkAbort=signal=>{if(signal?.aborted)throw signal.reason||new DOMException('Canceled','AbortError');};
@@ -103,6 +104,7 @@ export function setupRegionalBuildings({getViewer,getDimension,setDimension,getL
       // The city file is still on its way: zooming would not help.
       :state==='zoom'?(overviewLoad&&!overview?text.busy:text.zoom)
       :state==='empty'?text.empty
+      :sharp?text.sharp
       :`${(overview?overview.shown:count).toLocaleString()} ${text.count} · ${text.date} ${manifest?.release||'—'}. ${overview?text.city:text.footprints}`;
     if(destination&&visible&&overview?.landmark==='ready')status.textContent+=' '+text.dun;
     status.hidden=!status.textContent;
@@ -127,7 +129,7 @@ export function setupRegionalBuildings({getViewer,getDimension,setDimension,getL
     const C=window.Cesium;
     if(overview||overviewLoad||!C.Model?.fromGltfAsync)return;
     const scene=getViewer().scene,controller=new AbortController();
-    overviewLoad=createOverview({C,scene,manifest,base:'./data/buildings/',signal:controller.signal,
+    overviewLoad=createOverview({C,scene,manifest,base:'./data/buildings/',signal:controller.signal,ground:heightAt,
       // Without its model the Assembly is drawn from its mapped parts instead.
       onLandmark:()=>{if(overview){clear();refresh();}render();}}).then(async made=>{
       overview=made;overview.visible=enabled&&getDimension()==='3d';scene.postRender.addEventListener(settle);
@@ -142,7 +144,8 @@ export function setupRegionalBuildings({getViewer,getDimension,setDimension,getL
       const raw=await readText('manifest.json',signal,15000);
       const parsed=validateRegionManifest(JSON.parse(raw));checkAbort(signal);
       manifest=parsed;
-      $('regionalAttribution').textContent=manifest.attribution+' · Google Open Buildings 2.5D (CC BY 4.0)';
+      // Names the same sources as manifest.attribution, once each, so it fits one line.
+      $('regionalAttribution').textContent='© OpenStreetMap contributors, Overture Maps Foundation · Google Open Buildings + 2.5D (CC BY 4.0) · Microsoft ML Buildings';
       return manifest;
   }
   function addTile(key, fc) {
@@ -164,12 +167,14 @@ export function setupRegionalBuildings({getViewer,getDimension,setDimension,getL
       const id = 'regional:' + feature.id;
       const base = known.wallTop === null ? 0 : known.base, wallTop = known.wallTop ?? satelliteHeight;
       const hasWalls = wallTop !== null;
+      const ring = feature.geometry.coordinates[0], ground = heightAt(...ring[0]);
+      const floor = ground && base === 0 ? Math.min(...ring.map(p => heightAt(...p))) - 1 : ground + base;
       ids.push(id);
       const instance = new C.GeometryInstance({
         id,
         geometry: new C.PolygonGeometry({
           polygonHierarchy: hierarchy(feature.geometry.coordinates),
-          ...(hasWalls ? { height: base, extrudedHeight: wallTop } : {}),
+          ...(hasWalls ? { height: floor, extrudedHeight: ground + wallTop } : {}),
           vertexFormat: C.PerInstanceColorAppearance.VERTEX_FORMAT,
         }),
         attributes: {
@@ -292,16 +297,16 @@ export function setupRegionalBuildings({getViewer,getDimension,setDimension,getL
         if(destination&&Date.now()-activatedAt>2000&&C.Cartesian3.distance(v.camera.positionWC,C.Cartesian3.fromDegrees(ASSEMBLY.lon,ASSEMBLY.lat))>2000)destination=false;
         return refresh();});}
       // A local-scale camera gives useful neighbourhood detail immediately.
-      // City: over the river, with both banks and the Assembly in frame.
+      // City: low over the river, the Assembly in the middle and Gunung Santubong on the horizon behind it.
       // Assembly: from the river, the side everybody photographs.
-      const lon=isAssembly?ASSEMBLY.lon:110.3475,lat=isAssembly?ASSEMBLY.lat:1.559;
-      const [heading,pitch,range]=isAssembly?[12,window.innerHeight>window.innerWidth?-21:-14,330]:[15,-24,1900];
+      const lon=isAssembly?ASSEMBLY.lon:110.3475,lat=isAssembly?ASSEMBLY.lat:1.561;
+      const [heading,pitch,range]=isAssembly?[12,window.innerHeight>window.innerWidth?-21:-14,330]:[-4,window.innerHeight>window.innerWidth?-25:-16,1900];
       // Pre-compute a ~1 km box around the target so the post-fly refresh
       // can draw the neighbourhood even when the camera is still mid-flight
       // (reduced motion + duration:0 fires `complete` synchronously).
       const d=0.005;
       const initialBounds={south:lat-d,north:lat+d,west:lon-d,east:lon+d};
-      if(keepCamera)refresh();else v.camera.flyToBoundingSphere(new C.BoundingSphere(C.Cartesian3.fromDegrees(lon,lat,isAssembly?38:0),100),{offset:new C.HeadingPitchRange(C.Math.toRadians(heading),C.Math.toRadians(pitch),range),duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:.7,complete:()=>refresh(initialBounds)});
+      if(keepCamera)refresh();else v.camera.flyToBoundingSphere(new C.BoundingSphere(C.Cartesian3.fromDegrees(lon,lat,heightAt(lon,lat)+(isAssembly?38:0)),100),{offset:new C.HeadingPitchRange(C.Math.toRadians(heading),C.Math.toRadians(pitch),range),duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:.7,complete:()=>refresh(initialBounds)});
       // Reopening the page in 3D must not scroll past the flood headline.
       if(!keepScroll)document.querySelector('.map-panel')?.scrollIntoView({block:'start',behavior:'instant'});render();
     }catch(e){if(!operation.signal.aborted){state='error';enabled=false;await setDimension('2d');render();console.warn('Regional activation failed:',e.message);}}
@@ -315,5 +320,5 @@ export function setupRegionalBuildings({getViewer,getDimension,setDimension,getL
   let resizeTimer;
   window.addEventListener?.('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(refresh,150);});
   render();
-  return {show(options){if(getDimension()!=='3d')return activate(false,options);},dimensionChanged(){if(getDimension()!=='3d'){cancelActivation();cancel();clear();}else if(enabled&&!activation)refresh();render();}};
+  return {sharpening(on){if(on!==sharp){sharp=on;render();}},show(options){if(getDimension()!=='3d')return activate(false,options);},dimensionChanged(){if(getDimension()!=='3d'){cancelActivation();cancel();clear();}else if(enabled&&!activation)refresh();render();}};
 }

@@ -1,0 +1,31 @@
+{
+ "id": "ground-v1",
+ "source": "Copernicus DEM GLO-30, 2021 release",
+ "sourceUrl": "https://registry.opendata.aws/copernicus-dem/",
+ "verticalDatum": "EGM2008",
+ "unitM": 0.5,
+ "sha256": "79d57939b13a26c73da5c05a6999043ee47990648f422bd18de54de1aa25c7a2",
+ "bytes": 1444842,
+ "note": "Surface model. Below 40 m, buildings and trees are smoothed out over 150 m, fading out by 80 m.",
+ "attribution": "Terrain: \u00a9 DLR e.V. 2010-2014 and \u00a9 Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved",
+ "grids": [
+  {
+   "west": 109.9,
+   "south": 1.05,
+   "east": 110.7,
+   "north": 1.85,
+   "width": 1441,
+   "height": 1441,
+   "maxM": 1370.716064453125
+  },
+  {
+   "west": 109.2,
+   "south": 0.5,
+   "east": 111.4,
+   "north": 2.5,
+   "width": 661,
+   "height": 601,
+   "maxM": 1586.3021240234375
+  }
+ ]
+}

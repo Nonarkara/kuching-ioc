@@ -66,7 +66,7 @@ shown under its own name. Never publish it as a peak. `tests/flood-action.test.m
 | `renderVerdict` / `renderInsights` | `#verdictStrip` / `.insights-bar` | `summary`, derived cross-domain insights |
 | `renderMap` / `renderLayerToggle` / `renderUrbanLayerToggle` | `#mapCanvas` | `layers`, `infobanjir`, `airport`, `urbanGrowth` |
 | `renderCatchmentStory` | `#catchmentStory` | `infobanjir.stations[].affectedEstimate,lastEvent` |
-| `renderCesiumEntities` | `#map3d` | `jurisdictions`, `airport`, `infobanjir` |
+| `renderCesiumEntities` | `#map3d` | `jurisdictions`, `airport`, `infobanjir`, `state.ground` |
 | `renderForecastRail` / `renderFloodForecast` | `#forecastRail` / `#floodForecast` (tray: outlook) | `forecast` |
 | `renderGrowthStory` | `#growthStory` (tray: growth) | `urbanGrowth`, `alphaEarth` |
 | `renderLocalityKpis` / `renderLocalitySummary` / `renderLocalityList` | `#localityExplorer` (tray: localities) | `localities` |
@@ -175,6 +175,20 @@ the regional extract and bounded loader described here. Do not build the propose
   It is a drawing, not a survey, and the status line says so.
 - Cesium caches models by `basePath`. Every model needs its own (`modelOptions`), or it comes back as another one.
 - After re-baking the regional tiles, run `bake-heights.py`; the two files share record order.
+
+**24 December 2026: hills, sharp ground, every base map in 3D.**
+
+- `public/ground.js` reads `public/data/terrain/ground.bin` (1.4 MB, Copernicus DEM GLO-30, baked by
+  `scripts/terrain/bake-ground.py`). 3D uses it as terrain at true scale; 2D shades relief from it. No file, flat maps.
+- Heights are metres above mean sea level, and 3D treats sea level as 0. Anything placed in 3D goes through
+  `state.ground.heightAt(lon, lat)` (`up()` in `renderCesiumEntities`), never a bare height, or it sinks into a hill.
+- It is a surface model. Below 40 m trees and roofs are smoothed out. Never read a flood depth from it.
+- `PEAKS` holds OpenStreetMap summits with their node ids. Add a hill only with its node.
+- Terrain must keep the Web Mercator grid. On the geographic grid each patch needed several pictures and
+  distant ground stayed blurred for minutes.
+- Esri has no zoom 19 for about half the region: `?blankTile=false` turns its grey "not available" picture into a 404.
+  Failed tiles retry four times, both Esri addresses are used, and `keepGroundSharp` repaints until all have come.
+- Satellite, Street, Dark and Light work in both 2D and 3D (`setCesiumBase`).
 
 **Historical proposal, retained for rationale:**
 

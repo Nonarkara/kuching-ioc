@@ -47,6 +47,7 @@ const { gridUrl, backTrajectory, firesAlongPath, originSector } = await import(`
 const { summariseTide, TIDE_URL } = await import(`./tide.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { buildWaterwayNetwork, connectedWaterways } = await import(`./waterway-context.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { stationModelRain } = await import(`./station-rain.js?v=${encodeURIComponent(__ASSET_VER__)}`);
+const { loadGround, terrainProvider, mountRelief, PEAKS } = await import(`./ground.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { mountTerrain } = await import(`./terrain-contours.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { hazeState, hazeEvidence, hazeAdvice, API_BANDS, inflowPath } = await import(`./haze.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { anchorHourIndex } = await import(`./open-meteo-anchor.js?v=${encodeURIComponent(__ASSET_VER__)}`);
@@ -1369,17 +1370,20 @@ function renderMap(payload) {
     const layers = (payload.mapLayers || buildMapLayers()).map(l => ({ ...l, active: l.id === "imagery" }));
     state.activeLayerId = "imagery";
     layers.forEach(l => {
-      const tl = window.L.tileLayer(l.url, { maxZoom: l.maxZoom || 18, attribution: l.attribution || (l.id === "street" ? "&copy; OpenStreetMap contributors" : "Tiles &copy; Esri") });
+      const tl = window.L.tileLayer(esriHosts(l.url), { subdomains: ESRI_HOSTS, maxZoom: l.maxZoom || 18, attribution: l.attribution || (l.id === "street" ? "&copy; OpenStreetMap contributors" : "Tiles &copy; Esri") });
       state.tileLayers.set(l.id, tl);
       if (l.active) tl.addTo(state.map);
     });
     renderLayerToggle(layers);
+    mapUnderlay();
     renderUrbanLayerToggle();
     for (const id of ["drainage", "mpp_wards"]) {
       const btn = document.querySelector(`#urbanLayerToggle button[data-id="${id}"]`);
       if (btn && !btn.classList.contains("active")) btn.click();
     }
     loadWardFeatures();
+    // Hills on the flat map, once the readings are on screen.
+    (window.requestIdleCallback || setTimeout)(() => loadGround().then(g => g && mountRelief(state.map, window.L, g)));
 
     if (window.ResizeObserver) {
       state.mapResizeObserver = new ResizeObserver(() => queueMapResize());
@@ -1637,6 +1641,7 @@ function renderMap(payload) {
   queueMapResize();
 }
 
+const mapUnderlay = () => { state.map.getContainer().style.background = UNDERLAY[state.activeLayerId]; };
 function renderLayerToggle(layers) {
   const el = $("layerToggle");
   el.innerHTML = layers.map(l=>`<button data-id="${l.id}" class="${l.id === state.activeLayerId ? 'active' : ''}">${escapeHtml(phrase(l.label))}</button>`).join("");
@@ -1645,6 +1650,8 @@ function renderLayerToggle(layers) {
     el.querySelectorAll("button").forEach(b=>b.classList.remove("active"));
     btn.classList.add("active");
     state.activeLayerId = btn.dataset.id;
+    mapUnderlay();
+    setCesiumBase();
     const tp = document.querySelector(".leaflet-tile-pane");
     if (tp) tp.style.filter = "";
     queueMapResize();
@@ -5656,7 +5663,8 @@ async function setDimension(dim, { silent = false } = {}) {
     // the in-memory viewer.
     if (!state.cesiumInitialised) {
       try {
-        await loadCesium();
+        // The hills come with the engine; without them the ground stays flat.
+        [, state.ground] = await Promise.all([loadCesium(), loadGround()]);
         // The user may have gone back, or clicked 3D again, while it loaded.
         if (!state.cesiumInitialised) { initCesium(); state.cesiumInitialised = true; }
         if (state.dimension !== "3d") return;
@@ -5686,12 +5694,7 @@ async function setDimension(dim, { silent = false } = {}) {
     // WebGL framebuffer matches the now-visible container.
     if (state.cesiumViewer) {
       state.cesiumViewer.resize();
-      // On-demand rendering never asks for the first imagery tiles by itself;
-      // repaint for ~6 s, and on until the ground has loaded (40 s at most), so a
-      // slow connection does not stop on a half-drawn olive globe.
-      const v = state.cesiumViewer;
-      let n = 0;
-      const burst = setInterval(() => { v.scene.requestRender(); if (v.isDestroyed?.() || state.dimension !== "3d" || ++n >= 160 || (n >= 24 && v.scene.globe.tilesLoaded)) clearInterval(burst); }, 250);
+      state.repaintUntil = Date.now() + 6000; // see keepGroundSharp
     }
   } else {
     // Back to 2D — Leaflet needs an invalidateSize after the container
@@ -5717,6 +5720,49 @@ function renderDimensionToggle() {
   });
 }
 
+// What shows where a tile has not arrived yet: close to the picture, never a white hole.
+const UNDERLAY = { imagery: "#33443a", street: "#aad3df", dark: "#232227", light: "#d4dadc" };
+// Esri still speaks HTTP/1.1: a browser opens six connections per address. Two addresses, twice the tiles.
+const ESRI_HOSTS = ["server", "services"], esriHosts = url => url.replace("//server.arcgisonline.com", "//{s}.arcgisonline.com");
+
+// The Satellite / Street / Dark / Light choice, in 3D.
+function setCesiumBase(viewer = state.cesiumViewer) {
+  const Cesium = window.Cesium, layer = buildMapLayers().find(l => l.id === state.activeLayerId);
+  if (!viewer || !layer) return;
+  const satellite = layer.id === "imagery";
+  const provider = new Cesium.UrlTemplateImageryProvider({
+    // Esri has no closest level for about half the region. By default it answers with a grey
+    // "not yet available" picture; blankTile=false makes it a 404, and the level above stays on screen.
+    url: esriHosts(layer.url) + (satellite ? "?blankTile=false" : ""), subdomains: ESRI_HOSTS,
+    maximumLevel: satellite || layer.id === "street" ? 19 : 16,
+    credit: layer.id === "street" ? "© OpenStreetMap contributors" : "Tiles © Esri",
+  });
+  // One failed request used to leave that patch of ground blurred for good.
+  provider.errorEvent.addEventListener(e => { e.retry = e.error?.statusCode !== 404 && e.timesRetried < 4; });
+  viewer.scene.globe.baseColor = Cesium.Color.fromCssColorString(UNDERLAY[layer.id]);
+  viewer.imageryLayers.removeAll();
+  viewer.imageryLayers.addImageryProvider(provider);
+  viewer.scene.requestRender();
+}
+
+// On-demand rendering stops when nobody moves, even with half the ground still coarse.
+// Paint on until every tile in view has arrived, however slow the line is.
+function keepGroundSharp(viewer) {
+  const scale = () => { // draw at the screen's own resolution, up to about 4K of pixels
+    const { clientWidth: w, clientHeight: h } = viewer.container;
+    viewer.useBrowserRecommendedResolution = false;
+    if (w && h) viewer.resolutionScale = Math.max(1, Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(8.3e6 / (w * h)))) / (window.devicePixelRatio || 1);
+  };
+  scale();
+  window.addEventListener("resize", scale);
+  setInterval(() => {
+    if (state.dimension !== "3d" || document.hidden) return;
+    const loading = !viewer.scene.globe.tilesLoaded;
+    if (loading || Date.now() < (state.repaintUntil || 0)) viewer.scene.requestRender();
+    regionalBuildings?.sharpening(loading);
+  }, 150);
+}
+
 function initCesium() {
   if (state.cesiumViewer) return;
   const Cesium = window.Cesium;
@@ -5732,13 +5778,13 @@ function initCesium() {
   // console errors. baseLayer:false stops that request from ever being
   // made; the ArcGIS provider below is the only imagery.
   Cesium.Ion.defaultAccessToken = "";
+  // Credit the engine in words: the large logo names Cesium ion, a service this board does not use.
+  Cesium.CreditDisplay.cesiumCredit = new Cesium.Credit('<a href="https://cesium.com/" target="_blank" rel="noopener">CesiumJS</a>', true);
 
   const viewer = new Cesium.Viewer("map3d", {
     baseLayer: false,
-    // No terrain — keeps the 2D->3D diff to "data on a 3D ellipsoid".
-    // Adding a real terrain model is a follow-up (requires a token for
-    // the Cesium World Terrain Mesh or self-hosting terrarium).
-    terrainProvider: new Cesium.EllipsoidTerrainProvider(),
+    // Our own height file at true scale; flat when it did not load.
+    terrainProvider: state.ground ? terrainProvider(Cesium, state.ground) : new Cesium.EllipsoidTerrainProvider(),
     // Strip Cesium's own chrome — the dashboard already has its own HUD.
     baseLayerPicker: false,
     geocoder: false,
@@ -5787,7 +5833,7 @@ function initCesium() {
   if (viewer.scene.moon) viewer.scene.moon.show = false;
   viewer.scene.backgroundColor = Cesium.Color.fromCssColorString(getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() || "#f6f5f2");
   viewer.scene.fog.enabled = true;
-  viewer.scene.fog.density = 0.0001;
+  viewer.scene.fog.density = 0.000025; // Santubong and Serapi stand 20 km out; thicker fog hid them
 
   // Wire ArcGIS World Imagery as the base layer via a direct tile-URL
   // template rather than ArcGisMapServerImageryProvider.fromUrl(). The
@@ -5799,18 +5845,9 @@ function initCesium() {
   // image element would, which is what actually works. If this fails (network/
   // CORS), the scene falls back to the dark-blue ocean and our 3D entities
   // still render on top — the digital twin isn't image-dependent.
-  try {
-    const provider = new Cesium.UrlTemplateImageryProvider({
-      url: "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-      maximumLevel: 19,
-      credit: "Esri World Imagery",
-    });
-    viewer.imageryLayers.removeAll();
-    viewer.imageryLayers.addImageryProvider(provider);
-    viewer.scene.requestRender();
-  } catch (err) {
-    console.warn("ArcGIS imagery failed; 3D scene will show entities on the default ellipsoid.", err);
-  }
+  viewer.imageryLayers.removeAll();
+  setCesiumBase(viewer);
+  keepGroundSharp(viewer);
 
   // Default camera: a low oblique over Kuching. flyCesiumToScope() will
   // refine this based on the active scope.
@@ -5841,6 +5878,7 @@ function renderCesiumEntities(payload) {
   // with the current payload (scope filter, refresh, etc.).
   viewer.entities.removeAll();
 
+  const up = (lon, lat, m = 0) => Cesium.Cartesian3.fromDegrees(lon, lat, m + (state.ground?.heightAt(lon, lat) || 0));
   const isPadawan = isPadawanScope();
   // 1) Jurisdiction boundaries — flat hairlines on the ground.
   // Extruded "jelly" volumes were removed: they hid the satellite and
@@ -5902,7 +5940,7 @@ function renderCesiumEntities(payload) {
     const elevated = ["alert", "warning", "danger"].includes(s.band);
     viewer.entities.add({
       name: `hydro-${s.id}`,
-      position: Cesium.Cartesian3.fromDegrees(s.lon, s.lat, height / 2),
+      position: up(s.lon, s.lat, height / 2),
       cylinder: {
         length: height,
         topRadius: elevated ? 45 : 28,
@@ -5950,10 +5988,10 @@ function renderCesiumEntities(payload) {
       const who = w?.councillors?.[0] ? [w.councillors[0].title, w.councillors[0].name].filter(Boolean).join(" ") : "";
       viewer.entities.add({
         name: `ward-label-${code}`,
-        position: Cesium.Cartesian3.fromDegrees(c[0], c[1], 40),
+        position: up(c[0], c[1], 40),
         label: { text: `${w?.label || code} (${boardText("approx.", "anggaran", "大致")})${who ? "\n" + who : ""}`, font: "12px sans-serif", fillColor: Cesium.Color.WHITE,
           outlineColor: Cesium.Color.BLACK, outlineWidth: 2, style: Cesium.LabelStyle.FILL_AND_OUTLINE,
-          showBackground: true, backgroundColor: color.withAlpha(0.55), disableDepthTestDistance: Number.POSITIVE_INFINITY,
+          showBackground: true, backgroundColor: Cesium.Color.fromCssColorString("#20242c").withAlpha(0.7), disableDepthTestDistance: Number.POSITIVE_INFINITY,
           scaleByDistance: new Cesium.NearFarScalar(3000, 1.0, 90000, 0.4) },
       });
     }
@@ -5962,15 +6000,20 @@ function renderCesiumEntities(payload) {
   // 5) JKM open relief centres and this browser's saved report pins.
   (payload.reliefCentres?.status === "live" ? payload.reliefCentres.items || [] : []).forEach((rc) => {
     if (!isValidSarawakCoord(rc.lat, rc.lon)) return;
-    viewer.entities.add({ name: `pps-${rc.id}`, position: Cesium.Cartesian3.fromDegrees(rc.lon, rc.lat, 30),
+    viewer.entities.add({ name: `pps-${rc.id}`, position: up(rc.lon, rc.lat, 30),
       point: { pixelSize: 14, color: Cesium.Color.fromCssColorString("#1f4e79"), outlineColor: Cesium.Color.WHITE, outlineWidth: 2, disableDepthTestDistance: Number.POSITIVE_INFINITY },
       label: { text: `JKM PPS · ${rc.name}`, font: "11px sans-serif", pixelOffset: new Cesium.Cartesian2(0, -18), showBackground: true, disableDepthTestDistance: Number.POSITIVE_INFINITY } });
   });
   loadPins().forEach((p) => {
     if (!isValidSarawakCoord(p.lat, p.lon, { allowBorneo: true })) return;
-    viewer.entities.add({ name: `pin-${p.id}`, position: Cesium.Cartesian3.fromDegrees(p.lon, p.lat, 20),
+    viewer.entities.add({ name: `pin-${p.id}`, position: up(p.lon, p.lat, 20),
       point: { pixelSize: 11, color: Cesium.Color.WHITE, outlineColor: Cesium.Color.fromCssColorString("#b45309"), outlineWidth: 3, disableDepthTestDistance: Number.POSITIVE_INFINITY } });
   });
+
+  // 6) Hills by name, from the same list as the 2D map.
+  if (state.ground) PEAKS.forEach((p) => viewer.entities.add({ name: `peak-${p.node}`, position: up(p.lon, p.lat, 25),
+    label: { text: `▲ ${p.name} · ${p.m} m`, font: "600 28px 'Helvetica Neue', Arial, sans-serif", fillColor: Cesium.Color.WHITE,
+      showBackground: true, backgroundColor: Cesium.Color.fromCssColorString("#20242c").withAlpha(0.7), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, scale: UI / 2, disableDepthTestDistance: 2000 } }));
 
   // Land-use extrusions intentionally omitted in 3D — they painted the
   // city as opaque candy and hid the ground truth the twin is for.
@@ -6779,11 +6822,11 @@ function renderInsights(payload) {
 // In boot(), render insights after dashboard render
 const buildingLayer = setupBuildings3D({
   getViewer: () => state.cesiumViewer, getDimension: () => state.dimension,
-  setDimension, getLang: () => state.lang, version: __ASSET_VER__,
+  setDimension, getLang: () => state.lang, version: __ASSET_VER__, getGround: () => state.ground,
 });
 const regionalBuildings = setupRegionalBuildings({
   getViewer: () => state.cesiumViewer, getDimension: () => state.dimension,
-  setDimension, getLang: () => state.lang,
+  setDimension, getLang: () => state.lang, getGround: () => state.ground,
 });
 boot();
 if (resumeIn3d) regionalBuildings.show({ keepScroll: true });

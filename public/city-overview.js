@@ -46,7 +46,9 @@ export function groupTiles(tiles) {
 // A phone leaves out the small pieces that would only be flat specks: 87,000 fewer boxes.
 const speck = b => !b.height && b.length * b.width < 200;
 
-export function instancesFor(city, tile, origin, lite = false) {
+// Boxes stand on the ground: the floor sits just under the lowest corner, the roof is
+// measured from the ground at the centre, so a slope never leaves a gap below a wall.
+export function instancesFor(city, tile, origin, lite = false, ground = () => 0) {
   const translation = [], rotation = [], scale = [], kx = mLon(origin.lat);
   for (let i = 0; i < tile.count; i++) {
     const b = city.box(tile, i);
@@ -54,9 +56,14 @@ export function instancesFor(city, tile, origin, lite = false) {
     if (Math.hypot((b.lon - ASSEMBLY.lon) * mLon(b.lat), (b.lat - ASSEMBLY.lat) * M_LAT) < 47) continue;
     if (lite && speck(b)) continue;
     const x = (b.lon - origin.lon) * kx, y = (b.lat - origin.lat) * M_LAT;
-    translation.push(x, y, -(x * x + y * y) / EARTH_D); // the ground curves away from the group's flat plane
+    const c = Math.cos(b.angle), s = Math.sin(b.angle), g = ground(b.lon, b.lat);
+    let floor = g;
+    if (g > 0) for (const [p, q] of [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]])
+      floor = Math.min(floor, ground(b.lon + (p * b.length * c - q * b.width * s) / kx, b.lat + (p * b.length * s + q * b.width * c) / M_LAT));
+    if (g > 0) floor -= SINK;
+    translation.push(x, y, floor - (x * x + y * y) / EARTH_D); // the ground curves away from the group's flat plane
     rotation.push(0, 0, Math.sin(b.angle / 2), Math.cos(b.angle / 2));
-    scale.push(b.length, b.width, b.height || FLAT_M);
+    scale.push(b.length, b.width, g - floor + (b.height || FLAT_M));
   }
   return { translation: Float32Array.from(translation), rotation: Float32Array.from(rotation), scale: Float32Array.from(scale) };
 }
@@ -69,14 +76,14 @@ function unitBox() {
   return m;
 }
 
-const place = (C, lon, lat) => C.Transforms.eastNorthUpToFixedFrame(C.Cartesian3.fromDegrees(lon, lat));
+const place = (C, lon, lat, m = 0) => C.Transforms.eastNorthUpToFixedFrame(C.Cartesian3.fromDegrees(lon, lat, m));
 // Cesium caches a model by its base path, even one passed as bytes. Without its own
 // name, every block of the city came back as the first model loaded: the Assembly.
 export const modelOptions = (C, name, modelMatrix, more) => ({ basePath: `./model/${name}/`, modelMatrix, upAxis: C.Axis.Z, forwardAxis: C.Axis.X, ...more });
 
-const SKY = 1;
+const SKY = 1, SINK = 1;
 
-export async function createOverview({ C, scene, manifest, base, signal, onLandmark = () => {} }) {
+export async function createOverview({ C, scene, manifest, base, signal, ground = () => 0, onLandmark = () => {} }) {
   const get = async (path, body) => {
     for (let attempt = 0; ; attempt++) {
       const request = new AbortController(), timer = setTimeout(() => request.abort(), 90000);
@@ -105,7 +112,7 @@ export async function createOverview({ C, scene, manifest, base, signal, onLandm
   const loadLandmark = async () => {
     landmark = 'loading';
     try {
-      add(await C.Model.fromGltfAsync(modelOptions(C, 'assembly', place(C, ASSEMBLY.lon, ASSEMBLY.lat), {
+      add(await C.Model.fromGltfAsync(modelOptions(C, 'assembly', place(C, ASSEMBLY.lon, ASSEMBLY.lat, ground(ASSEMBLY.lon, ASSEMBLY.lat)), {
         gltf: new Uint8Array(await get('assembly.glb', 'arrayBuffer')), id: 'assembly', imageBasedLighting: light })))
         .readyEvent.addEventListener(() => scene.requestRender());
       landmark = 'ready';
@@ -122,7 +129,7 @@ export async function createOverview({ C, scene, manifest, base, signal, onLandm
     loadLandmark();
     for (const { id, tiles, origin } of groups) {
       if (signal.aborted) return;
-      const list = tiles.map(t => ({ name: t.key, instances: instancesFor(city, t, origin, lite) })).filter(n => n.instances.translation.length);
+      const list = tiles.map(t => ({ name: t.key, instances: instancesFor(city, t, origin, lite, ground) })).filter(n => n.instances.translation.length);
       if (!list.length) continue;
       const model = add(await C.Model.fromGltfAsync(modelOptions(C, id, place(C, origin.lon, origin.lat), { gltf: buildGlb(mesh, list), allowPicking: false, imageBasedLighting: light })));
       model.readyEvent.addEventListener(() => { for (const { name } of list) nodes.set(name, model.getNode(name)); scene.requestRender(); });

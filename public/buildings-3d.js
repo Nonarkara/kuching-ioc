@@ -7,23 +7,23 @@ const COPY = {
     idle:"Kota Padawan pilot · flat footprints where height is unknown.",
     busy:"Preparing the building pilot…", error:"Building layer unavailable. Use the 2D map; retry the pilot button.",
     count:"mapped footprints",
-    flat:"Flat-ground browser model; Arnis world has separate terrain.", source:"Source", download:"Download Arnis world",
+    flat:"Arnis world has its own terrain.", source:"Source", download:"Download Arnis world",
     world:"Arnis Java world · structurally checked; not play-tested.", dates:"Data dates", unknown:"Unnamed building" },
   ms: { off:"Bangunan 3D · rintis", on:"Sembunyikan bangunan 3D", focus:"Fokus rintis",
     idle:"Rintis Kota Padawan · tapak rata jika ketinggian tidak diketahui.",
     busy:"Menyediakan bangunan rintis…", error:"Lapisan bangunan tidak tersedia. Gunakan peta 2D; cuba butang rintis semula.",
     count:"tapak bangunan dipetakan",
-    flat:"Model pelayar di atas tanah rata; dunia Arnis mempunyai rupa bumi berasingan.", source:"Sumber", download:"Muat turun dunia Arnis",
+    flat:"Dunia Arnis mempunyai rupa bumi sendiri.", source:"Sumber", download:"Muat turun dunia Arnis",
     world:"Dunia Java Arnis · struktur diperiksa; belum diuji dalam permainan.", dates:"Tarikh data", unknown:"Bangunan tanpa nama" },
   zh: { off:"3D建筑 · 试点", on:"隐藏3D建筑", focus:"定位试点",
     idle:"Kota Padawan试点 · 高度未知的建筑显示为平面轮廓。",
     busy:"正在准备建筑试点…", error:"建筑图层暂不可用。请使用2D地图，或再次点击试点按钮。",
     count:"个已绘制建筑轮廓",
-    flat:"浏览器模型采用平地；Arnis世界另有地形。", source:"来源", download:"下载Arnis世界",
+    flat:"Arnis世界有自己的地形。", source:"来源", download:"下载Arnis世界",
     world:"Arnis Java世界 · 已检查文件结构，未在游戏中测试。", dates:"数据日期", unknown:"未命名建筑" },
 };
 
-export function setupBuildings3D({ getViewer, getDimension, setDimension, getLang, version }) {
+export function setupBuildings3D({ getViewer, getDimension, setDimension, getLang, version, getGround=()=>null }) {
   const button=document.getElementById("buildingsToggle"), focusButton=document.getElementById("buildingsFocus");
   const status=document.getElementById("buildingsStatus"), attribution=document.getElementById("buildingsAttribution");
   const picked=document.getElementById("buildingSelection"), download=document.getElementById("arnisDownload");
@@ -89,10 +89,12 @@ export function setupBuildings3D({ getViewer, getDimension, setDimension, getLan
     for (const f of fc.features) {
       const p=f.properties;
       const { base, wallTop } = buildingDimensions(p);
+      const ring=f.geometry.coordinates[0], at=q=>getGround()?.heightAt(...q) || 0, ground=at(ring[0]);
+      const floor=ground && !base ? Math.min(...ring.map(at))-1 : ground+(base||0);
       const id="building:"+f.id;
       source.entities.add({id,name:p.name || p.kind || "Building",polygon:{
         hierarchy:hierarchy(f.geometry.coordinates),
-        ...(wallTop !== null ? { height: base, extrudedHeight: wallTop } : {}),
+        ...(wallTop !== null ? { height: floor, extrudedHeight: ground+wallTop } : {}),
         material:C.Color.fromCssColorString(p.osmId===958011498?"#1f4e79":"#b7c5ce"),outline:false,
       }});
     }

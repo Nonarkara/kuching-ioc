@@ -123,7 +123,7 @@ const CSP_SOURCES = {
   script: ["'self'", "'wasm-unsafe-eval'", "https://cdn.jsdelivr.net/npm/cesium@1.121.0/"],
   connect: ["'self'", "https://api.open-meteo.com", "https://air-quality-api.open-meteo.com", "https://marine-api.open-meteo.com",
     "https://opensky-network.org", "https://open.er-api.com", "https://api.rainviewer.com", "https://tilecache.rainviewer.com",
-    "https://cdn.jsdelivr.net", "https://server.arcgisonline.com", "https://services.arcgisonline.com",
+    "https://cdn.jsdelivr.net", "https://server.arcgisonline.com", "https://services.arcgisonline.com", "https://tile.openstreetmap.org",
     "https://gibs.earthdata.nasa.gov", "https://earthquake.usgs.gov", "https://ipwho.is", "https://script.google.com",
     "https://script.googleusercontent.com"],
 };

@@ -78,6 +78,17 @@ function escapeScriptJson(value) {
   return JSON.stringify(value).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
 }
 
+// app.js awaits about thirty modules in turn. On a weak signal each round trip took ten
+// seconds or more and the map stayed blank for minutes, so the page asks for them all at once.
+export async function boardModules() {
+  const names = new Set(["app.js", "data.js"]);
+  for (const name of names) {
+    const code = await fs.readFile(path.join(PUBLIC_DIR, name), "utf8");
+    for (const [, next] of code.matchAll(/import\(\s*`\.\/([\w-]+\.js)/g)) names.add(next);
+  }
+  return [...names];
+}
+
 export async function renderIndexHtml({
   env = process.env,
   assetVersion,
@@ -97,6 +108,7 @@ export async function renderIndexHtml({
     const pkg = JSON.parse(await fs.readFile(path.join(ROOT_DIR, "package.json"), "utf8"));
     if (pkg.version) appVersion = String(pkg.version);
   } catch { /* keep "dev" */ }
+  const preloads = (await boardModules()).map(name => `  <link rel="modulepreload" href="./${name}?v=__ASSET_VERSION__" />\n`).join("");
   const bootMeta = {
     version: appVersion,
     assetVersion: resolvedAssetVersion,
@@ -108,6 +120,7 @@ export async function renderIndexHtml({
   };
 
   return template
+    .replace("</head>", () => `${preloads}</head>`)
     .replaceAll("__ASSET_VERSION__", resolvedAssetVersion)
     // Function replacements: a "$&" or "$'" in an env value must stay literal.
     .replace("__VISITOR_BEACON_URL__", () => escapeScriptJson(visitorBeaconUrl))

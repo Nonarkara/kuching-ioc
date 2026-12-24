@@ -1624,3 +1624,4 @@ body::before { display: none !important; }
   .dashboard-shell { grid-template-columns: auto minmax(0, max-content) minmax(180px, 1fr); }
 }
 @media (min-width: 1041px) { .dashboard-shell .regional-status { width: max-content; max-width: 100% !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } } /* one line, clear of the hill names */
+.map-canvas { background: #33443a; } /* under the satellite tiles from the first paint */

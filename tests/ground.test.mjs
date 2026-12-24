@@ -45,3 +45,10 @@ test('shading is clear on flat land and dark on slopes facing away from the ligh
   assert.ok(hillshade(g).data[(2 * 5 + 2) * 4 + 3] > 40);
   assert.equal(hillshade({ ...g, z: new Int16Array(25) }).data[(2 * 5 + 2) * 4 + 3], 0);
 });
+
+test('the page asks for every board module at once', async () => {
+  const { boardModules, renderIndexHtml } = await import('../site-build.mjs');
+  const names = await boardModules(), html = await renderIndexHtml({ assetVersion: 'abc' });
+  for (const name of ['ground.js', 'city-overview.js', 'glb.js']) assert.ok(names.includes(name), name);
+  for (const name of names) assert.ok(html.includes(`<link rel="modulepreload" href="./${name}?v=abc" />`), name);
+});

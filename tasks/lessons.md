@@ -331,3 +331,8 @@ Per §13: the same mistake never happens twice.
 - **What went wrong:** The terrain grid (geographic) did not line up with the picture grid (Web Mercator), so each patch needed several tiles. Esri also sends a grey picture, status 200, where it has no zoom 19, one failed tile was never asked for again, and repainting stopped after 40 seconds.
 - **Correct behaviour:** Terrain uses `WebMercatorTilingScheme`, imagery uses `blankTile=false`, `errorEvent` sets `retry`, and the scene repaints until `globe.tilesLoaded`.
 - **How to recognise:** Sharp and blurred squares side by side with a hard edge. Log `globe._surface._tilesToRender` levels and `tilesLoaded`.
+
+## 2026-12-24 · A live check on a clean browser missed what a returning visitor sees
+- **What went wrong:** The board remembers 3D. Reopened in 3D, the hidden 2D map was fitted at zero size, so going back to 2D showed it zoomed all the way out. Thirty modules loaded in turn also left the map blank for minutes on a weak line.
+- **Correct behaviour:** Count a fit only when the map has a size, and fit again when 2D is shown. `boardModules()` in `site-build.mjs` preloads every module at once.
+- **How to recognise:** Test with a browser profile that was last left in 3D, and with a slow network, not only a fresh local load.

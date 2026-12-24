@@ -1628,20 +1628,12 @@ function renderMap(payload) {
     });
   }
 
-  if (!state.hasInitialMapFit) {
-    if (state.scope === "padawan") {
-      fitMapToPadawan();
-    } else {
-      const cfg = SCOPES[state.scope] || SCOPES.padawan;
-      state.map.setView(cfg.mapCenter, cfg.mapZoom + BIG);
-    }
-    state.hasInitialMapFit = true;
-  }
+  if (!state.hasInitialMapFit) fitInitialView();
 
   queueMapResize();
 }
 
-const mapUnderlay = () => { state.map.getContainer().style.background = UNDERLAY[state.activeLayerId]; };
+const mapUnderlay = () => { state.map.getContainer().style.setProperty("background", UNDERLAY[state.activeLayerId], "important"); };
 function renderLayerToggle(layers) {
   const el = $("layerToggle");
   el.innerHTML = layers.map(l=>`<button data-id="${l.id}" class="${l.id === state.activeLayerId ? 'active' : ''}">${escapeHtml(phrase(l.label))}</button>`).join("");
@@ -4254,6 +4246,18 @@ function setActiveWard(code) {
 
 // --- Ward Categorization & Hero Map Controls (Padawan Command Surface) ---
 
+// A board that reopens in 3D has a 2D map of no size, and fitting that zooms all the
+// way out. The fit then waits for setDimension("2d").
+function fitInitialView() {
+  if (state.scope === "padawan") {
+    fitMapToPadawan();
+  } else {
+    const cfg = SCOPES[state.scope] || SCOPES.padawan;
+    state.map.setView(cfg.mapCenter, cfg.mapZoom + BIG);
+  }
+  state.hasInitialMapFit = state.map.getSize().x > 0;
+}
+
 function fitMapToPadawan() {
   if (!state.map) return;
   if (state.wardLayerGroup && typeof state.wardLayerGroup.getBounds === "function") {
@@ -5552,7 +5556,7 @@ function setScope(scope, { silent = false } = {}) {
       const cfg = SCOPES[scope];
       state.map.setView(cfg.mapCenter, cfg.mapZoom + BIG, { animate: true });
     }
-    state.hasInitialMapFit = true;
+    state.hasInitialMapFit = state.map.getSize().x > 0;
   }
 
   // In 3D mode, also fly the Cesium camera + re-render 3D entities
@@ -5700,7 +5704,10 @@ async function setDimension(dim) {
     // Back to 2D — Leaflet needs an invalidateSize after the container
     // is unhidden, otherwise tiles paint at the old (0×0) size.
     if (state.map) {
-      setTimeout(() => state.map.invalidateSize(), 50);
+      setTimeout(() => {
+        state.map.invalidateSize();
+        if (!state.hasInitialMapFit) fitInitialView();
+      }, 50);
     }
   }
 
@@ -5718,7 +5725,7 @@ function renderDimensionToggle() {
 }
 
 // What shows where a tile has not arrived yet: close to the picture, never a white hole.
-const UNDERLAY = { imagery: "#33443a", street: "#aad3df", dark: "#232227", light: "#d4dadc" };
+const UNDERLAY = { imagery: "#33443a", street: "#f2efe9", dark: "#232227", light: "#d4dadc" };
 // Esri still speaks HTTP/1.1: a browser opens six connections per address. Two addresses, twice the tiles.
 const ESRI_HOSTS = ["server", "services"], esriHosts = url => url.replace("//server.arcgisonline.com", "//{s}.arcgisonline.com");
 

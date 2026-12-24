@@ -52,3 +52,9 @@ test('the page asks for every board module at once', async () => {
   for (const name of ['ground.js', 'city-overview.js', 'glb.js']) assert.ok(names.includes(name), name);
   for (const name of names) assert.ok(html.includes(`<link rel="modulepreload" href="./${name}?v=abc" />`), name);
 });
+
+test('a hidden 2D map is not counted as fitted, and is fitted when it is shown', () => {
+  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(app, /hasInitialMapFit = true/);
+  assert.match(app, /invalidateSize\(\);\s+if \(!state\.hasInitialMapFit\) fitInitialView\(\)/);
+});

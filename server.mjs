@@ -1,5 +1,5 @@
 import http from "node:http";
-import { HYDRO_BANDS, classifyHydroBand, findCuratedHydro, mergeHydro, parseIhydroMapMarkers, parseIhydroWlTable } from "./hydro.mjs";
+import { HYDRO_BANDS, classifyHydroBand, findCuratedHydro, keepLastReadings, mergeHydro, parseIhydroMapMarkers, parseIhydroWlTable } from "./hydro.mjs";
 import { floodActionRule, summariseDischarge } from "./flood-action.mjs";
 import { parseStationModelRain } from "./public/station-rain.js";
 import { reliefCentrePayload, reliefCentreSourceSummary } from "./relief-centres.mjs";
@@ -1893,19 +1893,19 @@ async function loadStationRainfall() {
 
 async function loadIhydroLive() {
   return cached("ihydro-sarawak", 10 * 60 * 1000, async () => {
-    const mapHtml = await fetchText(IHYDRO_MAP_URL, 20000);
-    let markers = parseIhydroMapMarkers(mapHtml);
-    if (!markers.length) {
-      const tableHtml = await fetchText(IHYDRO_WL_URL, 15000);
-      markers = parseIhydroWlTable(tableHtml).map((row) => {
-        const curated = findCuratedHydro(row.name, SARAWAK_HYDRO_STATIONS);
-        return {
-          ...row,
-          lat: curated?.lat ?? null,
-          lon: curated?.lon ?? null,
-        };
-      });
+    // Both pages carry the readings. Ask together, twice: the site drops requests.
+    let markers = [];
+    for (let attempt = 0; attempt < 2 && !markers.length; attempt += 1) {
+      const [map, table] = await Promise.allSettled([fetchText(IHYDRO_MAP_URL, 25000), fetchText(IHYDRO_WL_URL, 25000)]);
+      if (map.status === "fulfilled") markers = parseIhydroMapMarkers(map.value);
+      if (!markers.length && table.status === "fulfilled") {
+        markers = parseIhydroWlTable(table.value).map((row) => {
+          const curated = findCuratedHydro(row.name, SARAWAK_HYDRO_STATIONS);
+          return { ...row, lat: curated?.lat ?? null, lon: curated?.lon ?? null };
+        });
+      }
     }
+    if (!markers.length) throw new Error("iHYDRO returned no gauges");
     return {
       markers,
       sourceUrl: IHYDRO_MAP_URL,
@@ -1995,6 +1995,14 @@ async function loadInfobanjir() {
       }
     }
 
+    if (feedStatus !== "live") {
+      try {
+        const last = await fetchJson(`${process.env.PAGES_PUBLIC_URL || "https://kuching.nonarkara.org"}/api/dashboard.json`, 15000);
+        const kept = keepLastReadings(liveStations, last?.infobanjir?.stations);
+        if (kept.some((s) => s.kept)) { liveStations = kept; feedStatus = "stale"; }
+      } catch { /* nothing kept: the board says there is no reading */ }
+    }
+
     const stations = liveStations.map((station) => {
       const rain = rainByStation.get(station.id) ?? null;
       return {
@@ -2042,7 +2050,9 @@ async function loadInfobanjir() {
       shelters: FLOOD_SHELTERS,
       hotlines: FLOOD_HOTLINES,
       summary:
-        liveCount > 0
+        feedStatus === "stale"
+          ? `River site did not answer. Showing the last ${liveCount} readings with their own times.`
+          : liveCount > 0
           ? `${liveCount}/${stations.length} Greater Kuching gauges live via ${source} (${padawanLive} Padawan-focus). Highest posture: ${highest.toUpperCase()}.`
           : `Live hydro feed degraded. Holding ${stations.length} reference stations on the wall.`,
     };

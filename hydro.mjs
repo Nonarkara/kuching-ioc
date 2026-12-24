@@ -1,3 +1,4 @@
+import { malaysiaTime } from "./public/met-weather.js";
 // DID iHYDRO: read the published page, decide which gauge is which, and band it.
 // Pure, so a saved page can be replayed in a test. On 13 Dec 2026 a loose name match
 // was found showing Maong Tengah's level under Kuala Maong's name.
@@ -194,4 +195,19 @@ export function mergeHydro(markers, curatedList) {
     if (!byId.has(curated.id)) byId.set(curated.id, { ...curated, waterLevelM: null, band: "reference", bandLabel: "Reference", rainfallTodayMm: null, observedAt: null, source: "reference" });
   }
   return [...byId.values()];
+}
+
+/** The river site drops about one request in three from GitHub. When it does, show the last
+    published readings with the time DID took them, for a day; never today's rain from another day. */
+export function keepLastReadings(stations, previous, now = Date.now()) {
+  const last = new Map((previous || []).filter((s) => {
+    const age = now - malaysiaTime(s?.observedAt);
+    return Number.isFinite(s?.waterLevelM) && age >= 0 && age < 24 * 3600000;
+  }).map((s) => [s.id, s]));
+  const known = new Set(stations.map((s) => s.id));
+  const pick = (s) => ({ ...s, rainfallModel: undefined, rainfallTodayMm: null, kept: true });
+  return [
+    ...stations.map((s) => (last.has(s.id) ? pick(last.get(s.id)) : s)),
+    ...[...last.values()].filter((s) => !known.has(s.id)).map(pick),
+  ];
 }

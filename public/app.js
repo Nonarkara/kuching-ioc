@@ -1332,6 +1332,11 @@ async function openWaterPath(station, bandColor) {
 }
 
 const TOUCH_SCROLLS_PAGE = matchMedia("(pointer: coarse) and (max-width: 1040px)").matches;
+// Large screens: reading.css sets --ui. The map surface stays at true scale, so its dots
+// grow here and it opens one step closer.
+const UI = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--ui")) || 1;
+const BIG = UI >= 1.75 ? 1 : 0;
+window.L?.CircleMarker.addInitHook(function () { this._radius *= UI; });
 function renderMap(payload) {
   if (!window.L) return;
   const mc = $("mapCanvas");
@@ -1340,6 +1345,7 @@ function renderMap(payload) {
     state.map = window.L.map(mc, {
       // Attribution on: OSM, Esri and RainViewer all require a visible credit.
       zoomControl: false, attributionControl: true, fadeAnimation: false,
+      zoomSnap: UI > 1 ? 0.25 : 1, // so the wards fill a large frame
       // preferCanvas: draw vectors on a single <canvas> instead of one SVG element
       // per feature. On large GeoJSON layers (transit 1MB, drainage 600KB) this
       // eliminates the zoom/pan stutter that was caused by the browser repainting
@@ -1623,7 +1629,7 @@ function renderMap(payload) {
       fitMapToPadawan();
     } else {
       const cfg = SCOPES[state.scope] || SCOPES.padawan;
-      state.map.setView(cfg.mapCenter, cfg.mapZoom);
+      state.map.setView(cfg.mapCenter, cfg.mapZoom + BIG);
     }
     state.hasInitialMapFit = true;
   }
@@ -3449,14 +3455,15 @@ function renderHydroGauges(payload) {
     alert: t("gaugeAlert"),
     warning: t("gaugeWarning"),
     danger: t("gaugeDanger"),
-    reference: t("observationUnknown"),
+    reference: t("gaugeUnknown"),
   };
   const row = (s) => {
     const observation = observationHealth(s);
     const age = observation.ageMinutes === null ? t("observationUnknown")
       : observation.status === "future" ? t("observationFuture")
       : agoText(observation.ageMinutes);
-    const timeLabel = (observedText(s.observedAt) || t("observationUnknown")) + " · " + age;
+    const seen = observedText(s.observedAt);
+    const timeLabel = seen ? `${seen} · ${age}` : s.waterLevelM == null ? "" : t("observationUnknown");
     const thr = s.thresholds?.alert != null ? boardText(`Alert from ${s.thresholds.alert} m`, `Waspada dari ${s.thresholds.alert} m`, `${s.thresholds.alert} 米起警戒`) : (s.council || "");
     const level = s.waterLevelM != null ? `${s.waterLevelM} m` : "—";
     const brief = s.humanBrief
@@ -3466,7 +3473,7 @@ function renderHydroGauges(payload) {
       <div class="hg-main">
         <div class="hg-name">${escapeHtml(s.name)}<small>${escapeHtml(thr)}</small></div>
         ${brief}
-        <div class="hg-observed" data-status="${observation.status}">${escapeHtml(timeLabel)}${observation.uncertain ? " · " + t("verifyReading") : ""}</div>
+        <div class="hg-observed" data-status="${observation.status}">${escapeHtml(timeLabel)}${seen && observation.uncertain ? " · " + t("verifyReading") : ""}</div>
       </div>
       <div class="hg-level">${level}</div>
       <div class="hg-band" data-band="${escapeHtml(s.band || "reference")}">${escapeHtml(bandHuman[s.band] || s.bandLabel || s.band || "—")}</div>
@@ -4254,7 +4261,7 @@ function fitMapToPadawan() {
   try {
     state.map.fitBounds(SCOPES.padawan.bounds, { animate: true });
   } catch (_) {
-    state.map.setView(SCOPES.padawan.mapCenter, SCOPES.padawan.mapZoom);
+    state.map.setView(SCOPES.padawan.mapCenter, SCOPES.padawan.mapZoom + BIG);
   }
 }
 
@@ -5536,7 +5543,7 @@ function setScope(scope, { silent = false } = {}) {
       if (wardsBtn && !wardsBtn.classList.contains("active")) wardsBtn.click();
     } else {
       const cfg = SCOPES[scope];
-      state.map.setView(cfg.mapCenter, cfg.mapZoom, { animate: true });
+      state.map.setView(cfg.mapCenter, cfg.mapZoom + BIG, { animate: true });
     }
     state.hasInitialMapFit = true;
   }
@@ -6312,7 +6319,7 @@ async function toggleHazeLayer(layer, btn) {
     if (!URBAN_LAYERS.some((l) => (l.type === "fires" || l.type === "airpath") && l.active)) {
       state.map.setMinZoom(SITE.minZoom);
       state.map.setMaxBounds(SITE.mapMaxBounds);
-      if (state.map.getSize().x > 0) state.map.setView([1.53, 110.35], 12);
+      if (state.map.getSize().x > 0) state.map.setView([1.53, 110.35], 12 + BIG);
     }
     return;
   }

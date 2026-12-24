@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { classifyHydroBand, findCuratedHydro, mergeHydro, parseIhydroMapMarkers } from "../hydro.mjs";
+import { classifyHydroBand, findCuratedHydro, keepLastReadings, mergeHydro, parseIhydroMapMarkers } from "../hydro.mjs";
 
 // The page DID published on 13 Dec 2026, marker rows only.
 const page = readFileSync(new URL("./fixtures/ihydro-map-2026-12-13.html", import.meta.url), "utf8");
@@ -58,4 +58,15 @@ test("two published gauges can never share one record", () => {
   const known = [{ id: "a", name: "River A", matchKeys: ["river a"], thresholds: { alert: 3, warning: 4, danger: 5 } }];
   const marks = { normal: 0, alert: 1, warning: 2, danger: 3 }, out = mergeHydro([{ name: "River A", waterLevelM: 2.5, thresholds: { ...marks } }, { name: "River A Upper", waterLevelM: 0.1, thresholds: { ...marks } }], known);
   assert.deepEqual(out.map((s) => [s.id, s.waterLevelM]), [["a", 2.5], ["river-a-upper", 0.1]]);
+});
+
+test("when the river site is down, readings under a day old stay with their own time", () => {
+  const now = Date.parse("2026-12-24T12:30:00+08:00");
+  const blank = [{ id: "a", waterLevelM: null, observedAt: null }, { id: "b", waterLevelM: null, observedAt: null }];
+  const out = keepLastReadings(blank, [
+    { id: "a", waterLevelM: 2.4, band: "normal", observedAt: "24-12-2026 09:45", rainfallTodayMm: 60 },
+    { id: "b", waterLevelM: 9, band: "danger", observedAt: "23-12-2026 09:45" },
+    { id: "c", waterLevelM: 1, band: "normal", observedAt: "24-12-2026 13:45" },
+  ], now);
+  assert.deepEqual(out.map((s) => [s.id, s.waterLevelM, s.observedAt, s.rainfallTodayMm]), [["a", 2.4, "24-12-2026 09:45", null], ["b", null, null, undefined]]);
 });

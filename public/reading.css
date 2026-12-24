@@ -1572,7 +1572,7 @@ body::before { display: none !important; }
 /* Design audit, 22 Dec 2026. */
 .dashboard-shell .legend-line { width: 14px; height: 0; border: 0; outline: 0 !important; border-radius: 0 !important; background: none !important; border-top: 2px dashed currentColor; }
 .dashboard-shell .metric-unit { opacity: 1; }
-.dashboard-shell .ward-cat-chip.active .ward-cat-count { color: var(--ink); opacity: 1; }
+.dashboard-shell .ward-cat-chip.active .ward-cat-count { color: var(--ink) !important; background: none !important; opacity: 1; }
 .map-coord-hud:not(.is-active) .coord-copy { visibility: hidden; } /* no point chosen, nothing to focus */
 .dashboard-shell .flood-matrix { padding-inline: 12px; }
 .dashboard-shell .outlook-panel:has(> #cascadePanel:empty) { display: none; }
@@ -1590,3 +1590,21 @@ body::before { display: none !important; }
   .dashboard-shell .verdict-strip .verdict-chips:has(.verdict-flood) { display: flex !important; }
   .dashboard-shell .verdict-strip .verdict-flood { display: inline-flex !important; }
 }
+
+/* Large screens, 24 Dec 2026: text stayed laptop-sized in a 3,300px window and could not be read.
+   Everything grows in step with the window; the two map surfaces stay at true scale, so the
+   pointer, the coordinates and the tiles stay exact. */
+:root { --ui: 1; }
+@media screen and (min-width: 2000px) and (min-height: 1060px) { :root { --ui: 1.25; } }
+@media screen and (min-width: 2400px) and (min-height: 1270px) { :root { --ui: 1.5; } }
+@media screen and (min-width: 2800px) and (min-height: 1480px) { :root { --ui: 1.75; } }
+@media screen and (min-width: 3200px) and (min-height: 1690px) { :root { --ui: 2; } }
+@media screen and (min-width: 2000px) and (min-height: 1060px) {
+  body { zoom: var(--ui); min-height: 0; }
+  .dashboard-shell { height: calc(100svh / var(--ui)); }
+  dialog { max-height: calc(100svh / var(--ui) - 32px) !important; }
+  .map-frame :is(.map-canvas, .map-3d) { zoom: calc(1 / var(--ui)); }
+  .map-canvas :is(.municipal-label > span, .leaflet-control-attribution) { zoom: var(--ui); }
+  .map-canvas .marker-tooltip { font-size: calc(var(--t-body) * var(--ui)) !important; }
+}
+.dashboard-shell .hg-band { white-space: nowrap; }

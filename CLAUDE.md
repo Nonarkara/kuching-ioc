@@ -44,6 +44,8 @@ FOOTER  source heartbeat · disclaimer · KEYS · SHARE BRIEF                   
 
 - `.col-now` (brief, insights, news) is closed by default on desktop; "Brief & news" opens it beside the map.
 - Final layout rules live at the end of `public/reading.css`, not in `styles.css`.
+- Large windows (2000px+): `--ui` at the end of `reading.css` enlarges the whole board in steps up to 2x. The two map
+  surfaces are counter-zoomed to true scale, so pointer coordinates stay exact. Check 2560x1300 and 3345x1993 too.
 - Phone: the map starts at ~77px; its controls dock under it.
 - Open a tray pane from code with `el.dispatchEvent(new Event("tray:show", {bubbles:true}))`.
 

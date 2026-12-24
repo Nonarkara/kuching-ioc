@@ -321,3 +321,8 @@ Per §13: the same mistake never happens twice.
 - **What went wrong:** The app's browser pane took 4 to 50 seconds to start the board. A clean headless Chrome took 1.2 s locally and 3.9 s live.
 - **Correct behaviour:** Before chasing startup speed, time it in a second browser.
 - **How to recognise:** `performance` shows small, fast files but a long gap before the first import.
+
+## 2026-12-24 · Board unreadable on a large window
+- **What went wrong:** every check stopped at 1501px wide. In the owner's 3,300px window the text was still 14px, and one long label squeezed gauge names to a word per line. Four of twelve bakes also showed no river readings because the loader asked DID once.
+- **Correct behaviour:** `--ui` scales the board; the river loader asks both DID pages twice, then keeps the last readings (under 24 h) with their own observation times.
+- **How to recognise:** a screenshot far wider than any width in the layout gate; "0 of 8 recent" while iHYDRO opens normally.

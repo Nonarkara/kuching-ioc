@@ -69,3 +69,9 @@ What: Added locality and metric evidence dialogs, a trilingual source-to-decisio
 Why: A place-name match is not a verified event, a regional model is not a locality reading, and an empty board must never pass the spatial instrument.
 Diff: tasks/archive/COMMUNICATION-EVIDENCE-PLAN.md; public/evidence.js; public/measurement.js; scripts/spatial/check-portable.mjs; tests/evidence.test.mjs.
 Tags: communication · locality · provenance · readiness · Taipei
+
+Date: 2026-10-26
+What: Moved work to the Mac Studio checkout and checked it there. The timer installer now runs a system-disk copy of the refresh script when the clone is on an external drive; the spatial gate keeps its temporary copy beside the clone; the move notes name the current folder.
+Why: A scheduled run on the Studio was refused read access to the external drive, and the old notes pointed to the old folder and told the reader to hard-reset it.
+Diff: scripts/install-refresh-timer.sh; scripts/refresh-pages.sh; scripts/spatial/measure-frozen.sh; tests/refresh-timer.test.mjs; context.md; tasks/todo.md; CLAUDE.md.
+Tags: migration · launchd · docs

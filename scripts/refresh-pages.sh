@@ -3,6 +3,7 @@
 # about twice a day (9-15 h gaps seen Nov 2026). launchd runs this every 2 h on
 # whichever Mac has the timer (com.kuching.refresh); it triggers a re-bake only when the live bake is
 # older than 100 min and no run is already queued. Uses the existing gh login.
+# DRY_RUN=1 reports what it would do and triggers nothing.
 set -u
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
 REPO=Nonarkara/kuching-ioc
@@ -15,4 +16,5 @@ age=$(/usr/bin/python3 -c "import sys,datetime as d;b=sys.argv[1];print(int((d.d
 busy=$(gh run list -R "$REPO" -w cloudflare-pages.yml --limit 5 --json status -q '[.[]|select(.status!="completed")]|length' 2>/dev/null || echo 0)
 if [ "$age" -lt 100 ]; then log "live bake ${age} min old; nothing to do"; exit 0; fi
 if [ "${busy:-0}" -gt 0 ]; then log "a run is already in flight; nothing to do"; exit 0; fi
+if [ -n "${DRY_RUN:-}" ]; then log "live bake ${age} min old; would trigger a re-bake (dry run)"; exit 0; fi
 gh workflow run cloudflare-pages.yml -R "$REPO" --ref main && log "live bake ${age} min old; re-bake triggered" || log "trigger failed"

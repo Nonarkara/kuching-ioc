@@ -103,7 +103,7 @@ IOC 2.0, 2.1, and 2.2 are SHIPPED. Latest commit: a6b3136.
 
 ```bash
 # Refresh TimesFM forecast (nightly, local M5 Max):
-cd "$HOME/Projects/Padawan Municipality Kuching Dashboard"
+cd /Volumes/Data/Projects/Studio-Operations/Kuching   # venv not built here yet: see context.md
 scripts/forecast/.venv/bin/python scripts/forecast/forecast_runner.py
 node build.mjs
 git add public/api/forecast.json public/api/dashboard.json public/api/build-manifest.json

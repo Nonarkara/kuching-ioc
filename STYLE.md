@@ -15,6 +15,8 @@ Everything here was chosen on purpose. Agents and reviewers read this before any
 - Night mode uses slate #0e1319 and steel blue #8fb8d6.
 - Red, amber and green communicate severity. Pair each with a word or an index band.
 
+- 3D shophouse rows alone use Sanzo Wada plate 246 (owner, 25 Dec 2026): Sulphur Yellow, Cinnamon Buff and Corinthian Pink walls, Brick Red roofs. Never in the interface, where red and amber mean severity.
+
 ## Devices
 
 - Square edges, hairline separators and restrained controls. Keep partner marks and source credits.

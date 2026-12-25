@@ -2,42 +2,42 @@ const version=new URL(import.meta.url).searchParams.get('v')||'';
 const {tilesForBounds,TileCache,validateRegionManifest}=await import(`./building-tiles.js?v=${encodeURIComponent(version)}`);
 const {validateBuildingAsset,buildingDimensions,buildingDimensionDescription}=await import(`./building-geometry.js?v=${encodeURIComponent(version)}`);
 const {filterViewportSamples}=await import(`./spatial-guard.js?v=${encodeURIComponent(version)}`);
-const {createOverview,ASSEMBLY}=await import(`./city-overview.js?v=${encodeURIComponent(version)}`);
+const {createOverview,ASSEMBLY,BAZAAR}=await import(`./city-overview.js?v=${encodeURIComponent(version)}`);
 const COPY={
-  en:{tools:'Tools',layers:'Map layers',open:'3D city',back:'Return to 2D',assembly:'Sarawak Assembly',
+  en:{tools:'Tools',layers:'Map layers',open:'3D city',back:'Return to 2D',assembly:'Sarawak Assembly',go:'Assembly',bazaar:'Old Bazaar',rows:'Old shophouse row',
     idle:'Explore places in 3D, or open Map layers for rivers, drainage and sources.',busy:'Preparing mapped buildings…',sharp:'Sharpening the ground picture…',
     zoom:'Zoom closer to see buildings. The city layer loads one neighbourhood at a time.',empty:'No mapped footprints in this view. This does not prove there are no buildings.',
     error:'Some building data is unavailable. Retry 3D or use 2D; the other map layers still work.',
     count:'mapped pieces',date:'Data',footprints:'Unknown dimensions appear as flat footprints.',city:'Heights: satellite estimate, 2023. Flat shapes have none.',
     selected:'Building',source:'Original source',
-    dun:'Assembly: mapped shape, details drawn from photographs.',manifest:'Coverage & methods',about:'About this city model',
-    evidence:'Dated Overture/OSM building footprints provide geographic context. Where the map records a height, it is used. Other heights are estimates read from Google Open Buildings 2.5D (2023 satellite images, CC BY 4.0); a building raised or demolished since then will be wrong. Buildings without either stay flat: about three in ten, mostly small but some large. Phones leave the small flat ones out of the wide view. Far from the camera each building is a simple box. The Assembly is drawn from its mapped parts and photographs, not a survey. Missing buildings and errors are possible. Buildings are not occupancy, exposed population or measured flood depth. Pan and zoom to explore; select a building for its original source. The existing river and drainage layers provide separate evidence.'},
-  ms:{tools:'Alat',layers:'Lapisan peta',open:'Bandar 3D',back:'Kembali ke 2D',assembly:'DUN Sarawak',
+    dun:'Assembly: mapped shape, details drawn from photographs.',old:'Old rows: outlines mapped, heights estimated; shops, roofs and colours drawn.',manifest:'Coverage & methods',about:'About this city model',
+    evidence:'Dated Overture/OSM building footprints provide geographic context. Where the map records a height, it is used. Other heights are estimates read from Google Open Buildings 2.5D (2023 satellite images, CC BY 4.0); a building raised or demolished since then will be wrong. Buildings without either stay flat: about three in ten, mostly small but some large. Phones leave the small flat ones out of the wide view. Far from the camera each building is a simple box. The Assembly is drawn from its mapped parts and photographs, not a survey. Old shophouse rows are shown on streets named by The Star (2024, 2026) and Wikipedia: Main Bazaar, Carpenter, India, Gambier, Ewe Hai, Bishopgate, China, Upper China and Padungan. Their outlines are mapped and their heights choose two or three storeys; the division into shops, the facades and the colours (Sanzo Wada, plate 246) are drawn. It is a choice by street, not a heritage register. Missing buildings and errors are possible. Buildings are not occupancy, exposed population or measured flood depth. Pan and zoom to explore; select a building for its original source. The existing river and drainage layers provide separate evidence.'},
+  ms:{tools:'Alat',layers:'Lapisan peta',open:'Bandar 3D',back:'Kembali ke 2D',assembly:'DUN Sarawak',go:'DUN',bazaar:'Pasar Lama',rows:'Deretan rumah kedai lama',
     idle:'Terokai tempat dalam 3D, atau buka Lapisan peta untuk sungai, saliran dan sumber.',busy:'Menyediakan bangunan dipetakan…',sharp:'Menajamkan gambar permukaan…',
     zoom:'Zum lebih dekat untuk melihat bangunan. Lapisan bandar dimuatkan mengikut kawasan kejiranan.',empty:'Tiada tapak dipetakan dalam paparan ini. Ini tidak membuktikan tiada bangunan.',
     error:'Sebahagian data bangunan tidak tersedia. Cuba 3D semula atau gunakan 2D; lapisan peta lain masih berfungsi.',
     count:'bahagian dipetakan',date:'Data',footprints:'Dimensi yang tidak diketahui dipaparkan sebagai tapak rata.',city:'Ketinggian: anggaran satelit, 2023. Bentuk rata tiada ketinggian.',
     selected:'Bangunan',source:'Sumber asal',
-    dun:'DUN: bentuk daripada peta, butiran dilukis daripada gambar.',manifest:'Liputan dan kaedah',about:'Tentang model bandar ini',
-    evidence:'Tapak bangunan Overture/OSM bertarikh memberi konteks geografi. Jika peta merekodkan ketinggian, nilai itu digunakan. Ketinggian lain ialah anggaran daripada Google Open Buildings 2.5D (imej satelit 2023, CC BY 4.0); bangunan yang dibina atau dirobohkan selepas itu akan tersilap. Bangunan tanpa kedua-duanya kekal rata: kira-kira tiga daripada sepuluh, kebanyakannya kecil tetapi ada yang besar. Telefon tidak memaparkan yang kecil dan rata dalam paparan jauh. Dari jauh, setiap bangunan ialah kotak ringkas. DUN dilukis daripada bahagian yang dipetakan dan gambar, bukan ukur tanah. Bangunan mungkin tiada atau mengandungi ralat. Model tidak menunjukkan penghunian, penduduk terdedah atau kedalaman banjir yang diukur. Gerakkan dan zum peta; pilih bangunan untuk sumber asal. Lapisan sungai dan saliran sedia ada ialah bukti berasingan.'},
-  zh:{tools:'工具',layers:'地图图层',open:'探索3D城市',back:'返回2D',assembly:'砂拉越州议会',
+    dun:'DUN: bentuk daripada peta, butiran dilukis daripada gambar.',old:'Deretan lama: garis luar dipetakan, ketinggian dianggarkan; kedai, bumbung dan warna dilukis.',manifest:'Liputan dan kaedah',about:'Tentang model bandar ini',
+    evidence:'Tapak bangunan Overture/OSM bertarikh memberi konteks geografi. Jika peta merekodkan ketinggian, nilai itu digunakan. Ketinggian lain ialah anggaran daripada Google Open Buildings 2.5D (imej satelit 2023, CC BY 4.0); bangunan yang dibina atau dirobohkan selepas itu akan tersilap. Bangunan tanpa kedua-duanya kekal rata: kira-kira tiga daripada sepuluh, kebanyakannya kecil tetapi ada yang besar. Telefon tidak memaparkan yang kecil dan rata dalam paparan jauh. Dari jauh, setiap bangunan ialah kotak ringkas. DUN dilukis daripada bahagian yang dipetakan dan gambar, bukan ukur tanah. Deretan rumah kedai lama dipaparkan di jalan yang dinamakan oleh The Star (2024, 2026) dan Wikipedia: Main Bazaar, Carpenter, India, Gambier, Ewe Hai, Bishopgate, China, Upper China dan Padungan. Garis luarnya daripada peta dan ketinggian menentukan dua atau tiga tingkat; pembahagian kedai, muka bangunan dan warna (Sanzo Wada, plat 246) dilukis. Pilihan ini mengikut jalan, bukan daftar warisan. Bangunan mungkin tiada atau mengandungi ralat. Model tidak menunjukkan penghunian, penduduk terdedah atau kedalaman banjir yang diukur. Gerakkan dan zum peta; pilih bangunan untuk sumber asal. Lapisan sungai dan saliran sedia ada ialah bukti berasingan.'},
+  zh:{tools:'工具',layers:'地图图层',open:'探索3D城市',back:'返回2D',assembly:'砂拉越州议会',go:'州议会',bazaar:'老巴刹',rows:'老店屋排屋',
     idle:'以3D探索地点，或打开地图图层查看河流、排水和来源。',busy:'正在准备已绘制建筑…',sharp:'正在加载更清晰的地面影像…',
     zoom:'请放大查看建筑。城市图层按街区加载。',empty:'当前视野没有已绘制轮廓。这不代表没有建筑。',
     error:'部分建筑数据暂不可用。请重试3D或使用2D；其他地图图层仍可使用。',
     count:'个已绘制分片',date:'数据',footprints:'尺寸未知的建筑显示为平面轮廓。',city:'高度：2023年卫星估算。平面轮廓表示无高度数据。',
     selected:'建筑',source:'原始来源',
-    dun:'州议会：轮廓来自地图，细节依照片绘制。',manifest:'覆盖与方法',about:'关于此城市模型',
-    evidence:'有日期的Overture/OSM建筑轮廓提供地理背景。地图记录了高度时采用该高度。其他高度为Google Open Buildings 2.5D的估算值（2023年卫星影像，CC BY 4.0）；此后新建或拆除的建筑会有误差。两者都没有的建筑保持平面：约占三成，多数较小，也有一些大型建筑。手机的远景不显示其中较小的。远处的建筑以简单方块显示。州议会依据地图轮廓和照片绘制，并非测量成果。可能有遗漏或错误。建筑模型不代表入住情况、受灾人口或实测洪水深度。移动及放大地图探索，选择建筑查看原始来源。现有河流及排水图层提供独立证据。'}
+    dun:'州议会：轮廓来自地图，细节依照片绘制。',old:'老店屋：轮廓来自地图，高度为估算；店铺、屋顶和颜色为绘制。',manifest:'覆盖与方法',about:'关于此城市模型',
+    evidence:'有日期的Overture/OSM建筑轮廓提供地理背景。地图记录了高度时采用该高度。其他高度为Google Open Buildings 2.5D的估算值（2023年卫星影像，CC BY 4.0）；此后新建或拆除的建筑会有误差。两者都没有的建筑保持平面：约占三成，多数较小，也有一些大型建筑。手机的远景不显示其中较小的。远处的建筑以简单方块显示。州议会依据地图轮廓和照片绘制，并非测量成果。老店屋按《The Star》（2024、2026年）和维基百科所列街道显示：Main Bazaar、Carpenter、India、Gambier、Ewe Hai、Bishopgate、China、Upper China和Padungan。轮廓来自地图，高度决定两层或三层；店铺分界、立面和颜色（和田三造第246号配色）为绘制。这是按街道选取，并非文物名录。可能有遗漏或错误。建筑模型不代表入住情况、受灾人口或实测洪水深度。移动及放大地图探索，选择建筑查看原始来源。现有河流及排水图层提供独立证据。'}
 };
 export { COPY as REGIONAL_COPY };
 
 // A separate collection shares Cesium's depth buffer; never touches viewer.entities.
 export function setupRegionalBuildings({getViewer,getDimension,setDimension,getLang,getGround=()=>null}) {
   const heightAt=(lon,lat)=>getGround()?.heightAt(lon,lat)||0;
-  const $=id=>document.getElementById(id),button=$('regionalBuildings'),assembly=$('assemblyFocus');
+  const $=id=>document.getElementById(id),button=$('regionalBuildings'),assembly=$('assemblyFocus'),bazaar=$('bazaarFocus');
   if(!button||!assembly)return null;
   const cache=new TileCache(),primitives=new Map(),metaById=new Map();
-  let enabled=false,manifest=null,active=null,generation=0,state='idle',count=0,destination=false,handler=null,activation=null,activatedAt=0;
+  let enabled=false,manifest=null,active=null,generation=0,state='idle',count=0,destination='',handler=null,activation=null,activatedAt=0;
   let overview=null,overviewLoad=null,sharp=false;const drawn=new Map();
   const c=()=>COPY[getLang()]||COPY.en;
   const base='./data/buildings/greater-kuching/';
@@ -84,9 +84,9 @@ export function setupRegionalBuildings({getViewer,getDimension,setDimension,getL
     button.textContent=visible||activation?text.back:text.open;
     // Return to 2D stays available from the first moment: on a slow line the 3D
     // engine alone can take most of a minute.
-    button.disabled=false;assembly.disabled=!!activation;
+    button.disabled=false;assembly.disabled=!!activation;if(bazaar){bazaar.disabled=!!activation;bazaar.textContent=text.bazaar;}
     button.setAttribute('aria-pressed',String(visible));
-    $('viewToolsLabel').textContent=text.tools;$('mapOptionsLabel').textContent=text.layers;assembly.textContent=text.assembly;
+    $('viewToolsLabel').textContent=text.tools;$('mapOptionsLabel').textContent=text.layers;assembly.textContent=window.innerWidth<=720?text.go:text.assembly;assembly.title=text.assembly;
     $('regionalEvidenceTitle').textContent=text.about;$('regionalEvidenceText').textContent=text.evidence;
     $('regionalManifest').textContent=text.manifest;
     const status=$('regionalStatus');
@@ -106,7 +106,9 @@ export function setupRegionalBuildings({getViewer,getDimension,setDimension,getL
       :state==='empty'?text.empty
       :sharp?text.sharp
       :`${(overview?overview.shown:count).toLocaleString()} ${text.count} · ${text.date} ${manifest?.release||'—'}. ${overview?text.city:text.footprints}`;
-    if(destination&&visible&&overview?.landmark==='ready')status.textContent+=' '+text.dun;
+    if(destination==='assembly'&&visible&&overview?.landmark==='ready')status.textContent=text.dun;
+    const eye=visible&&state==='ready'&&!sharp&&destination!=='assembly'&&getViewer()?.camera?.positionCartographic;
+    if(eye&&overview?.heritageNear?.(eye.longitude*180/Math.PI,eye.latitude*180/Math.PI,eye.height))status.textContent=text.old;
     status.hidden=!status.textContent;
     $('regionalAttribution').hidden=!visible;
   }
@@ -161,6 +163,7 @@ export function setupRegionalBuildings({getViewer,getDimension,setDimension,getL
     const ids = [];
     for (const [index, feature] of fc.features.entries()) {
       if (overview && overview.landmark !== 'failed' && feature.properties.buildingId === ASSEMBLY.buildingId) continue;
+      if (overview?.isHeritage?.(key, index)) continue;
       const known = buildingDimensions(feature.properties);
       const satelliteHeight = overview && known.top === null ? overview.height(key, index) : null;
       const properties = satelliteHeight ? { ...feature.properties, satelliteHeight } : feature.properties;
@@ -272,35 +275,40 @@ export function setupRegionalBuildings({getViewer,getDimension,setDimension,getL
     }catch(e){if(ticket!==generation)return;controller.abort();clear();state='error';render();console.warn('Regional buildings unavailable:',e.message);getViewer()?.scene.requestRender();}
     finally{if(ticket===generation)active=null;}
   }
-  function inspect(event){if(!enabled)return;const hit=getViewer().scene.pick(event.position),p=hit?.id==='assembly'?{buildingId:ASSEMBLY.buildingId,height:83.39,heightSource:'overture-height',roofHeight:37.41,sourceUrl:'https://www.openstreetmap.org/way/1357531465'}:metaById.get(hit?.id),node=$('regionalSelection');node.replaceChildren();node.hidden=!p;if(!p)return;
+  function inspect(event){if(!enabled)return;const hit=getViewer().scene.pick(event.position);
+    if(hit?.id==='heritage'){const node=$('regionalSelection');node.replaceChildren();node.hidden=false;node.textContent=`${c().rows}. ${c().old}`;return;}
+    const p=hit?.id==='assembly'?{buildingId:ASSEMBLY.buildingId,height:83.39,heightSource:'overture-height',roofHeight:37.41,sourceUrl:'https://www.openstreetmap.org/way/1357531465'}:metaById.get(hit?.id),node=$('regionalSelection');node.replaceChildren();node.hidden=!p;if(!p)return;
     const text=c(),description=document.createElement('span'),link=document.createElement('a');
     const name=p.buildingId===ASSEMBLY.buildingId?text.assembly:(p.name||text.selected);
     description.textContent=`${name} · ${buildingDimensionDescription(p, getLang())}. `;
     link.textContent=text.source;link.href=p.sourceUrl;link.target='_blank';link.rel='noopener';node.append(description,link);
   }
-  async function activate(isAssembly=false,{keepScroll=false,keepCamera=false}={}){
+  async function activate(target='',{keepScroll=false,keepCamera=false}={}){
     // A second click while loading means "take me back", unless it is the tail
     // of a double-click.
     if(activation){
-      if(isAssembly||Date.now()-activatedAt<800)return;
+      if(target||Date.now()-activatedAt<800)return;
       cancelActivation();enabled=false;state='idle';cancel();clear();await setDimension('2d');render();return;
     }
     activatedAt=Date.now();
-    if(enabled&&getDimension()==='3d'&&!isAssembly){enabled=false;cancel();clear();await setDimension('2d');render();return;}
+    if(enabled&&getDimension()==='3d'&&!target){enabled=false;cancel();clear();await setDimension('2d');render();return;}
     const operation=new AbortController();activation=operation;state='busy';render();
     try{await setDimension('3d');checkAbort(operation.signal);const v=getViewer(),C=window.Cesium;if(!v||getDimension()!=='3d')throw Error('3D unavailable');
       await getManifest(operation.signal);checkAbort(operation.signal);
       if(getDimension()!=='3d')return;
-      enabled=true;if(overview){overview.visible=true;overview.retry();}loadOverview();state='busy';destination=isAssembly;document.dispatchEvent(new Event('regional-buildings-active'));
+      enabled=true;if(overview){overview.visible=true;overview.retry();}loadOverview();state='busy';destination=target;document.dispatchEvent(new Event('regional-buildings-active'));
       if(!handler){handler=new C.ScreenSpaceEventHandler(v.scene.canvas);handler.setInputAction(inspect,C.ScreenSpaceEventType.LEFT_CLICK);v.camera.moveStart.addEventListener(cancel);v.camera.moveEnd.addEventListener(()=>{
-        // The Assembly note belongs to the Assembly view.
-        if(destination&&Date.now()-activatedAt>2000&&C.Cartesian3.distance(v.camera.positionWC,C.Cartesian3.fromDegrees(ASSEMBLY.lon,ASSEMBLY.lat))>2000)destination=false;
+        // A note belongs to the view it describes.
+        const spot=destination==='bazaar'?BAZAAR:ASSEMBLY;
+        if(destination&&Date.now()-activatedAt>2000&&C.Cartesian3.distance(v.camera.positionWC,C.Cartesian3.fromDegrees(spot.lon,spot.lat))>(destination==='bazaar'?900:2000))destination='';
         return refresh();});}
       // A local-scale camera gives useful neighbourhood detail immediately.
       // City: low over the river, the Assembly in the middle and Gunung Santubong on the horizon behind it.
       // Assembly: from the river, the side everybody photographs.
-      const lon=isAssembly?ASSEMBLY.lon:110.3475,lat=isAssembly?ASSEMBLY.lat:1.561;
-      const [heading,pitch,range]=isAssembly?[12,window.innerHeight>window.innerWidth?-21:-14,330]:[-4,window.innerHeight>window.innerWidth?-25:-16,1900];
+      // Old Bazaar: over the waterfront, looking down on Main Bazaar and the streets behind it.
+      const isAssembly=target==='assembly',tall=window.innerHeight>window.innerWidth;
+      const {lon,lat}=isAssembly?ASSEMBLY:target==='bazaar'?BAZAAR:{lon:110.3475,lat:1.561};
+      const [heading,pitch,range]=isAssembly?[12,tall?-21:-14,330]:target==='bazaar'?[215,tall?-34:-24,tall?270:240]:[-4,tall?-25:-16,1900];
       // Pre-compute a ~1 km box around the target so the post-fly refresh
       // can draw the neighbourhood even when the camera is still mid-flight
       // (reduced motion + duration:0 fires `complete` synchronously).
@@ -312,13 +320,13 @@ export function setupRegionalBuildings({getViewer,getDimension,setDimension,getL
     }catch(e){if(!operation.signal.aborted){state='error';enabled=false;await setDimension('2d');render();console.warn('Regional activation failed:',e.message);}}
     finally{if(activation===operation){activation=null;render();}}
   }
-  button.addEventListener('click',()=>activate());assembly.addEventListener('click',()=>activate(true));
+  button.addEventListener('click',()=>activate());assembly.addEventListener('click',()=>activate('assembly'));bazaar?.addEventListener('click',()=>activate('bazaar'));
   document.addEventListener('operator-language',()=>{render();$('regionalSelection').hidden=true;});
   document.addEventListener('pilot-buildings-active',()=>{enabled=false;cancelActivation();cancel();clear();render();});
-  document.addEventListener('pilot-buildings-hidden',()=>activate(false,{keepScroll:true,keepCamera:true}));
+  document.addEventListener('pilot-buildings-hidden',()=>activate('',{keepScroll:true,keepCamera:true}));
   document.addEventListener('keydown',event=>{if(event.key==='Escape'){const tools=$('viewTools');if(tools.open){tools.open=false;tools.querySelector('summary').focus();}}});
   let resizeTimer;
   window.addEventListener?.('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(refresh,150);});
   render();
-  return {sharpening(on){if(on!==sharp){sharp=on;render();}},show(options){if(getDimension()!=='3d')return activate(false,options);},dimensionChanged(){if(getDimension()!=='3d'){cancelActivation();cancel();clear();}else if(enabled&&!activation)refresh();render();}};
+  return {sharpening(on){if(on!==sharp){sharp=on;render();}},show(options){if(getDimension()!=='3d')return activate('',options);},dimensionChanged(){if(getDimension()!=='3d'){cancelActivation();cancel();clear();}else if(enabled&&!activation)refresh();render();}};
 }

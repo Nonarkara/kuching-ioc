@@ -1625,3 +1625,15 @@ body::before { display: none !important; }
 }
 @media (min-width: 1041px) { .dashboard-shell .regional-status { align-self: end; justify-self: end; width: max-content; max-width: 100% !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } } /* one line at the foot of the map: the top belongs to the hills */
 .map-canvas { background: #33443a; } /* under the satellite tiles from the first paint */
+
+/* Four map controls since "Old Bazaar" (25 Dec 2026). Desktop: the legend breaks
+   into two even lines instead of running under them. Phone: tighter boxes keep one row. */
+@media screen and (min-width: 1041px) {
+  .dashboard-shell .map-footer .map-legend { display: block; flex: 0 1 auto; min-width: 0; text-wrap: balance; }
+  .dashboard-shell .map-legend .legend-item { display: inline-flex; white-space: nowrap; margin-inline-end: 8px; }
+}
+@media screen and (max-width: 720px) {
+  .dashboard-shell .map-entry { gap: 4px !important; padding-inline: 6px !important; }
+  .dashboard-shell .map-entry > button { padding-inline: 6px; letter-spacing: -.01em; }
+  .dashboard-shell .map-entry .map-options > summary { padding-inline: 2px; letter-spacing: -.01em; }
+}

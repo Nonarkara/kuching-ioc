@@ -80,6 +80,6 @@ test('a satellite height is named as an estimate in every language', () => {
 
 test('a failed landmark file cannot take the city down', async () => {
   const source = await readFile(new URL('../public/city-overview.js', import.meta.url), 'utf8');
-  assert.match(source, /\n    loadLandmark\(\);\n    for \(const \{ id, tiles, origin \} of groups\)/, 'the city must not wait for the Assembly');
+  assert.match(source, /\n    loadLandmark\(\);\n    if \(heritage\) for [^\n]+\n[^\n]+\n    for \(const \{ id, tiles, origin \} of groups\)/, 'the city must not wait for the Assembly');
   assert.match(source, /retry\(\) \{ if \(landmark === 'failed'\) loadLandmark\(\); \}/);
 });

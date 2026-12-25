@@ -190,6 +190,15 @@ the regional extract and bounded loader described here. Do not build the propose
   Failed tiles retry four times, both Esri addresses are used, and `keepGroundSharp` repaints until all have come.
 - Satellite, Street, Dark and Light work in both 2D and 3D (`setCesiumBase`).
 
+**25 December 2026: the old shophouse rows.**
+
+- `scripts/arnis/bake-heritage.py` cuts mapped rows into shop-width bays along nine streets that published
+  sources name, and writes `public/data/buildings/heritage.json`. `public/heritage.js` draws them; "Old Bazaar" flies there.
+- Mapped or measured: row outlines and heights. Drawn: shop divisions, fronts, colours. Say so wherever they are shown.
+- A new street needs a source in the script's header. It is a choice by street, never "listed" or "heritage building".
+- Colours are Sanzo Wada plate 246 from Palette, three walls and one roof. Add no fourth wall colour.
+- The file holds record numbers of one Overture release. After re-baking the regional tiles, run `bake-heights.py`, then this.
+
 **Historical proposal, retained for rationale:**
 
 Greater Kuching bounds: south 1.30 / west 110.10 / north 1.75 / east 110.60 — about 2,750 km² of bounding rectangle (~1,415 km² of council area). One pre-baked GeoJSON of every building in that rectangle is too large to ship: Overture z=14 alone would be ~570 tiles, ~50-200 MB. The on-demand loader is the right architecture.

@@ -3,7 +3,9 @@
 // Exact footprints replace the boxes near the camera; see regional-buildings.js.
 const version = new URL(import.meta.url).searchParams.get('v') || '';
 const { Mesh, buildGlb, rgb } = await import(`./glb.js?v=${encodeURIComponent(version)}`);
+const { heritageModels } = await import(`./heritage.js?v=${encodeURIComponent(version)}`);
 
+export const BAZAAR = Object.freeze({ lon: 110.3465, lat: 1.5584 });
 export const ASSEMBLY = Object.freeze({ lon: 110.347913, lat: 1.56175, buildingId: '2325b16f-1f4f-4564-8825-6496ad586310' });
 const RECORD = 10, FLAT_M = 0.4;
 const M_LAT = 110575, mLon = lat => 111320 * Math.cos(lat * Math.PI / 180), EARTH_D = 2 * 6378137;
@@ -48,9 +50,10 @@ const speck = b => !b.height && b.length * b.width < 200;
 
 // Boxes stand on the ground: the floor sits just under the lowest corner, the roof is
 // measured from the ground at the centre, so a slope never leaves a gap below a wall.
-export function instancesFor(city, tile, origin, lite = false, ground = () => 0) {
+export function instancesFor(city, tile, origin, lite = false, ground = () => 0, drawn = []) {
   const translation = [], rotation = [], scale = [], kx = mLon(origin.lat);
   for (let i = 0; i < tile.count; i++) {
+    if (drawn.includes(i)) continue; // an old shophouse row, drawn by heritage.js
     const b = city.box(tile, i);
     // The Assembly has its own model.
     if (Math.hypot((b.lon - ASSEMBLY.lon) * mLon(b.lat), (b.lat - ASSEMBLY.lat) * M_LAT) < 47) continue;
@@ -97,7 +100,10 @@ export async function createOverview({ C, scene, manifest, base, signal, ground 
       await new Promise(r => setTimeout(r, 400 * 3 ** attempt));
     }
   };
-  const [meta, buffer] = await Promise.all([get('greater-kuching/city.json', 'json'), get('greater-kuching/city.bin', 'arrayBuffer')]);
+  // Without the shophouse file the rows stay ordinary boxes.
+  let [meta, buffer, heritage] = await Promise.all([get('greater-kuching/city.json', 'json'), get('greater-kuching/city.bin', 'arrayBuffer'),
+    get('heritage.json', 'json').catch(e => { console.warn('Shophouse rows unavailable:', e.message); return null; })]);
+  if (heritage?.release !== manifest.release) heritage = null; // its record numbers belong to one release
   const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', buffer))].map(b => b.toString(16).padStart(2, '0')).join('');
   if (meta.release !== manifest.release || digest !== meta.sha256) throw Error('City file does not match the footprints');
   const city = parseCity(buffer, manifest), mesh = unitBox(), models = [], nodes = new Map();
@@ -127,9 +133,11 @@ export async function createOverview({ C, scene, manifest, base, signal, ground 
   const add = (model) => { model.show = visible; scene.primitives.add(model); models.push(model); scene.requestRender(); return model; };
   const load = async () => {
     loadLandmark();
+    if (heritage) for (const { name, glb } of heritageModels(heritage, BAZAAR, ground))
+      add(await C.Model.fromGltfAsync(modelOptions(C, name, place(C, BAZAAR.lon, BAZAAR.lat), { gltf: glb, id: 'heritage', imageBasedLighting: light })));
     for (const { id, tiles, origin } of groups) {
       if (signal.aborted) return;
-      const list = tiles.map(t => ({ name: t.key, instances: instancesFor(city, t, origin, lite, ground) })).filter(n => n.instances.translation.length);
+      const list = tiles.map(t => ({ name: t.key, instances: instancesFor(city, t, origin, lite, ground, heritage?.pieces[t.key]) })).filter(n => n.instances.translation.length);
       if (!list.length) continue;
       const model = add(await C.Model.fromGltfAsync(modelOptions(C, id, place(C, origin.lon, origin.lat), { gltf: buildGlb(mesh, list), allowPicking: false, imageBasedLighting: light })));
       model.readyEvent.addEventListener(() => { for (const { name } of list) nodes.set(name, model.getNode(name)); scene.requestRender(); });
@@ -137,7 +145,10 @@ export async function createOverview({ C, scene, manifest, base, signal, ground 
     }
   };
   return {
-    meta, shown, height: city.height, loaded: load(),
+    meta, shown, height: city.height,
+    // Are drawn shophouses close enough for their note to matter?
+    heritageNear: (lon, lat, up) => up < 600 && !!heritage?.units.some(u => Math.hypot((u[0] - lon) * mLon(lat), (u[1] - lat) * M_LAT) < 600),
+    isHeritage: (key, i) => !!heritage?.pieces[key]?.includes(i), loaded: load(),
     get landmark() { return landmark; },
     retry() { if (landmark === 'failed') loadLandmark(); },
     showTile(key, on) { const n = nodes.get(key); if (n && n.show !== on) { n.show = on; scene.requestRender(); } },

@@ -19,7 +19,7 @@ export class Mesh {
   quad(a, b, c, d, low, high = low) { this.tri(a, b, c, low, low, high); this.tri(a, c, d, low, high, high); }
 }
 
-// nodes: [{ name, instances?: { translation, rotation, scale } }], all sharing the one mesh.
+// nodes: [{ name, mesh?, instances?: { translation, rotation, scale } }]; a node without its own mesh shares `mesh`.
 export function buildGlb(mesh, nodes, { roughness = 0.85, extras } = {}) {
   const views = [], accessors = [], chunks = [];
   let offset = 0;
@@ -35,21 +35,24 @@ export function buildGlb(mesh, nodes, { roughness = 0.85, extras } = {}) {
     accessors.push({ bufferView: views.length - 1, componentType, type, count: data.length / size, ...more });
     return accessors.length - 1;
   };
-  const position = Float32Array.from(mesh.position);
-  const attributes = {
-    POSITION: add(position, 5126, 'VEC3', 3, range(position, 3)),
-    NORMAL: add(Float32Array.from(mesh.normal), 5126, 'VEC3', 3),
-    COLOR_0: add(Uint8Array.from(mesh.color), 5121, 'VEC4', 4, { normalized: true }),
-  };
+  const meshes = [...new Set([mesh, ...nodes.map(n => n.mesh || mesh)])];
+  const primitives = meshes.map(m => {
+    const position = Float32Array.from(m.position);
+    return { attributes: {
+      POSITION: add(position, 5126, 'VEC3', 3, range(position, 3)),
+      NORMAL: add(Float32Array.from(m.normal), 5126, 'VEC3', 3),
+      COLOR_0: add(Uint8Array.from(m.color), 5121, 'VEC4', 4, { normalized: true }),
+    }, material: 0 };
+  });
   const json = {
     asset: { version: '2.0', generator: 'kuching-ioc', ...(extras ? { extras } : {}) },
     scene: 0, scenes: [{ nodes: nodes.map((_, i) => i) }],
-    nodes: nodes.map(({ name, instances }) => ({ name, mesh: 0, ...(instances ? { extensions: { EXT_mesh_gpu_instancing: { attributes: {
+    nodes: nodes.map(({ name, instances, mesh: own }) => ({ name, mesh: meshes.indexOf(own || mesh), ...(instances ? { extensions: { EXT_mesh_gpu_instancing: { attributes: {
       TRANSLATION: add(instances.translation, 5126, 'VEC3', 3, range(instances.translation, 3)),
       ROTATION: add(instances.rotation, 5126, 'VEC4', 4),
       SCALE: add(instances.scale, 5126, 'VEC3', 3),
     } } } } : {}) })),
-    meshes: [{ primitives: [{ attributes, material: 0 }] }],
+    meshes: primitives.map(p => ({ primitives: [p] })),
     materials: [{ doubleSided: true, pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: roughness } }],
     accessors, bufferViews: views, buffers: [{ byteLength: offset }],
   };

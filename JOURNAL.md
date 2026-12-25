@@ -70,8 +70,14 @@ Why: A place-name match is not a verified event, a regional model is not a local
 Diff: tasks/archive/COMMUNICATION-EVIDENCE-PLAN.md; public/evidence.js; public/measurement.js; scripts/spatial/check-portable.mjs; tests/evidence.test.mjs.
 Tags: communication · locality · provenance · readiness · Taipei
 
-Date: 2026-10-26
+Date: 2026-12-26
 What: Moved work to the Mac Studio checkout and checked it there. The timer installer now runs a system-disk copy of the refresh script when the clone is on an external drive; the spatial gate keeps its temporary copy beside the clone; the move notes name the current folder.
 Why: A scheduled run on the Studio was refused read access to the external drive, and the old notes pointed to the old folder and told the reader to hard-reset it.
 Diff: scripts/install-refresh-timer.sh; scripts/refresh-pages.sh; scripts/spatial/measure-frozen.sh; tests/refresh-timer.test.mjs; context.md; tasks/todo.md; CLAUDE.md.
 Tags: migration · launchd · docs
+
+Date: 2026-12-26
+What: Gave the 3D city roofs: mapped shapes where recorded, otherwise drawn from each footprint's outline and height, and labelled as drawn.
+Why: The owner asked for roof types and building shapes; the map names a roof shape for only about 50 of 310,878 pieces.
+Diff: public/roofs.js; public/city-overview.js; public/regional-buildings.js; public/glb.js; tests/roofs.test.mjs.
+Tags: city-model · provenance · 3d

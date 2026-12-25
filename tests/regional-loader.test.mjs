@@ -35,9 +35,9 @@ function harness(t,fetcher,{pick}={}){
     canvas:{clientWidth:100,clientHeight:100},globe:{ellipsoid:{}},requestRender(){},
     primitives:{add(p){primitives.push(p);return p;},remove(p){const i=primitives.indexOf(p);if(i>=0)primitives.splice(i,1);}}}};
   const C={Math:{toDegrees:n=>n,toRadians:n=>n},Cartesian2:class{constructor(x,y){this.x=x;this.y=y;}},
-    Cartographic:{fromCartesian:x=>x},Cartesian3:{fromDegrees:()=>({}),fromDegreesArray:x=>x,fromDegreesArrayHeights:x=>x},
-    BoundingSphere:class{},HeadingPitchRange:class{},ScreenSpaceEventHandler:class{setInputAction(){}},ScreenSpaceEventType:{LEFT_CLICK:1},
-    PolygonHierarchy:class{},GeometryInstance:class{constructor(o){Object.assign(this,o);}},PolygonGeometry:class{},Primitive:class{},
+    Cartographic:{fromCartesian:x=>x},Cartesian3:{fromDegrees:(x,y,z=0)=>({x,y,z}),fromDegreesArray:x=>x,fromDegreesArrayHeights:x=>x},
+    BoundingSphere:class{static fromVertices(){return{};}},HeadingPitchRange:class{},ScreenSpaceEventHandler:class{setInputAction(){}},ScreenSpaceEventType:{LEFT_CLICK:1},
+    PolygonHierarchy:class{},Geometry:class{},GeometryAttribute:class{},ComponentDatatype:{},PrimitiveType:{},GeometryInstance:class{constructor(o){Object.assign(this,o);}},PolygonGeometry:class{},Primitive:class{},
     PerInstanceColorAppearance:class{static VERTEX_FORMAT={};},ColorGeometryInstanceAttribute:{fromColor:x=>x},Color:{fromCssColorString:x=>x}};
   globalThis.window={Cesium:C,addEventListener(){}};
   const switchDimension=async d=>{dim=d;api?.dimensionChanged();};

@@ -1,33 +1,37 @@
 const version=new URL(import.meta.url).searchParams.get('v')||'';
 const {tilesForBounds,TileCache,validateRegionManifest}=await import(`./building-tiles.js?v=${encodeURIComponent(version)}`);
 const {validateBuildingAsset,buildingDimensions,buildingDimensionDescription}=await import(`./building-geometry.js?v=${encodeURIComponent(version)}`);
+const {roofFor}=await import(`./roofs.js?v=${encodeURIComponent(version)}`);
 const {filterViewportSamples}=await import(`./spatial-guard.js?v=${encodeURIComponent(version)}`);
-const {createOverview,ASSEMBLY,BAZAAR}=await import(`./city-overview.js?v=${encodeURIComponent(version)}`);
+const {createOverview,ASSEMBLY,BAZAAR,PITCHED}=await import(`./city-overview.js?v=${encodeURIComponent(version)}`);
 const COPY={
   en:{tools:'Tools',layers:'Map layers',open:'3D city',back:'Return to 2D',assembly:'Sarawak Assembly',go:'Assembly',bazaar:'Old Bazaar',rows:'Old shophouse row',
     idle:'Explore places in 3D, or open Map layers for rivers, drainage and sources.',busy:'Preparing mapped buildings…',sharp:'Sharpening the ground picture…',
     zoom:'Zoom closer to see buildings. The city layer loads one neighbourhood at a time.',empty:'No mapped footprints in this view. This does not prove there are no buildings.',
     error:'Some building data is unavailable. Retry 3D or use 2D; the other map layers still work.',
-    count:'mapped pieces',date:'Data',footprints:'Unknown dimensions appear as flat footprints.',city:'Heights: satellite estimate, 2023. Flat shapes have none.',
+    count:'mapped pieces',date:'Data',footprints:'Unknown dimensions appear as flat footprints.',city:'Heights: satellite estimate, 2023. Flat shapes have none. Roofs are drawn.',
+    roofMapped:'Roof shape from the map',roofDrawn:'Roof drawn, not surveyed',
     selected:'Building',source:'Original source',
     dun:'Assembly: mapped shape, details drawn from photographs.',old:'Old rows: outlines mapped, heights estimated; shops, roofs and colours drawn.',manifest:'Coverage & methods',about:'About this city model',
-    evidence:'Dated Overture/OSM building footprints provide geographic context. Where the map records a height, it is used. Other heights are estimates read from Google Open Buildings 2.5D (2023 satellite images, CC BY 4.0); a building raised or demolished since then will be wrong. Buildings without either stay flat: about three in ten, mostly small but some large. Phones leave the small flat ones out of the wide view. Far from the camera each building is a simple box. The Assembly is drawn from its mapped parts and photographs, not a survey. Old shophouse rows are shown on streets named by The Star (2024, 2026) and Wikipedia: Main Bazaar, Carpenter, India, Gambier, Ewe Hai, Bishopgate, China, Upper China and Padungan. Their outlines are mapped and their heights choose two or three storeys; the division into shops, the facades and the colours (Sanzo Wada, plate 246) are drawn. It is a choice by street, not a heritage register. Missing buildings and errors are possible. Buildings are not occupancy, exposed population or measured flood depth. Pan and zoom to explore; select a building for its original source. The existing river and drainage layers provide separate evidence.'},
+    evidence:'Dated Overture/OSM building footprints provide geographic context. Where the map records a height, it is used. Other heights are estimates read from Google Open Buildings 2.5D (2023 satellite images, CC BY 4.0); a building raised or demolished since then will be wrong. Buildings without either stay flat: about three in ten, mostly small but some large. Phones leave the small flat ones out of the wide view. Far from the camera each building is a simple box with a simple roof; phones keep it flat there. Roof shapes come from the map for only about fifty pieces. All other roofs are drawn from the outline and height: low buildings get a gable or hip roof, very large low ones a shallow gable; tall buildings, courtyards and irregular outlines stay flat. The Assembly is drawn from its mapped parts and photographs, not a survey. Old shophouse rows are shown on streets named by The Star (2024, 2026) and Wikipedia: Main Bazaar, Carpenter, India, Gambier, Ewe Hai, Bishopgate, China, Upper China and Padungan. Their outlines are mapped and their heights choose two or three storeys; the division into shops, the facades and the colours (Sanzo Wada, plate 246) are drawn. It is a choice by street, not a heritage register. Missing buildings and errors are possible. Buildings are not occupancy, exposed population or measured flood depth. Pan and zoom to explore; select a building for its original source. The existing river and drainage layers provide separate evidence.'},
   ms:{tools:'Alat',layers:'Lapisan peta',open:'Bandar 3D',back:'Kembali ke 2D',assembly:'DUN Sarawak',go:'DUN',bazaar:'Pasar Lama',rows:'Deretan rumah kedai lama',
     idle:'Terokai tempat dalam 3D, atau buka Lapisan peta untuk sungai, saliran dan sumber.',busy:'Menyediakan bangunan dipetakan…',sharp:'Menajamkan gambar permukaan…',
     zoom:'Zum lebih dekat untuk melihat bangunan. Lapisan bandar dimuatkan mengikut kawasan kejiranan.',empty:'Tiada tapak dipetakan dalam paparan ini. Ini tidak membuktikan tiada bangunan.',
     error:'Sebahagian data bangunan tidak tersedia. Cuba 3D semula atau gunakan 2D; lapisan peta lain masih berfungsi.',
-    count:'bahagian dipetakan',date:'Data',footprints:'Dimensi yang tidak diketahui dipaparkan sebagai tapak rata.',city:'Ketinggian: anggaran satelit, 2023. Bentuk rata tiada ketinggian.',
+    count:'bahagian dipetakan',date:'Data',footprints:'Dimensi yang tidak diketahui dipaparkan sebagai tapak rata.',city:'Ketinggian: anggaran satelit, 2023. Bentuk rata tiada ketinggian. Bumbung dilukis.',
+    roofMapped:'Bentuk bumbung daripada peta',roofDrawn:'Bumbung dilukis, bukan diukur',
     selected:'Bangunan',source:'Sumber asal',
     dun:'DUN: bentuk daripada peta, butiran dilukis daripada gambar.',old:'Deretan lama: garis luar dipetakan, ketinggian dianggarkan; kedai, bumbung dan warna dilukis.',manifest:'Liputan dan kaedah',about:'Tentang model bandar ini',
-    evidence:'Tapak bangunan Overture/OSM bertarikh memberi konteks geografi. Jika peta merekodkan ketinggian, nilai itu digunakan. Ketinggian lain ialah anggaran daripada Google Open Buildings 2.5D (imej satelit 2023, CC BY 4.0); bangunan yang dibina atau dirobohkan selepas itu akan tersilap. Bangunan tanpa kedua-duanya kekal rata: kira-kira tiga daripada sepuluh, kebanyakannya kecil tetapi ada yang besar. Telefon tidak memaparkan yang kecil dan rata dalam paparan jauh. Dari jauh, setiap bangunan ialah kotak ringkas. DUN dilukis daripada bahagian yang dipetakan dan gambar, bukan ukur tanah. Deretan rumah kedai lama dipaparkan di jalan yang dinamakan oleh The Star (2024, 2026) dan Wikipedia: Main Bazaar, Carpenter, India, Gambier, Ewe Hai, Bishopgate, China, Upper China dan Padungan. Garis luarnya daripada peta dan ketinggian menentukan dua atau tiga tingkat; pembahagian kedai, muka bangunan dan warna (Sanzo Wada, plat 246) dilukis. Pilihan ini mengikut jalan, bukan daftar warisan. Bangunan mungkin tiada atau mengandungi ralat. Model tidak menunjukkan penghunian, penduduk terdedah atau kedalaman banjir yang diukur. Gerakkan dan zum peta; pilih bangunan untuk sumber asal. Lapisan sungai dan saliran sedia ada ialah bukti berasingan.'},
+    evidence:'Tapak bangunan Overture/OSM bertarikh memberi konteks geografi. Jika peta merekodkan ketinggian, nilai itu digunakan. Ketinggian lain ialah anggaran daripada Google Open Buildings 2.5D (imej satelit 2023, CC BY 4.0); bangunan yang dibina atau dirobohkan selepas itu akan tersilap. Bangunan tanpa kedua-duanya kekal rata: kira-kira tiga daripada sepuluh, kebanyakannya kecil tetapi ada yang besar. Telefon tidak memaparkan yang kecil dan rata dalam paparan jauh. Dari jauh, setiap bangunan ialah kotak dengan bumbung ringkas; telefon memaparkannya rata. Bentuk bumbung daripada peta hanya untuk kira-kira lima puluh bahagian. Bumbung lain dilukis mengikut garis luar dan ketinggian: bangunan rendah diberi bumbung gable atau limas, yang sangat besar dan rendah diberi gable landai; bangunan tinggi, berhalaman dalam atau berbentuk tidak sekata kekal rata. DUN dilukis daripada bahagian yang dipetakan dan gambar, bukan ukur tanah. Deretan rumah kedai lama dipaparkan di jalan yang dinamakan oleh The Star (2024, 2026) dan Wikipedia: Main Bazaar, Carpenter, India, Gambier, Ewe Hai, Bishopgate, China, Upper China dan Padungan. Garis luarnya daripada peta dan ketinggian menentukan dua atau tiga tingkat; pembahagian kedai, muka bangunan dan warna (Sanzo Wada, plat 246) dilukis. Pilihan ini mengikut jalan, bukan daftar warisan. Bangunan mungkin tiada atau mengandungi ralat. Model tidak menunjukkan penghunian, penduduk terdedah atau kedalaman banjir yang diukur. Gerakkan dan zum peta; pilih bangunan untuk sumber asal. Lapisan sungai dan saliran sedia ada ialah bukti berasingan.'},
   zh:{tools:'工具',layers:'地图图层',open:'探索3D城市',back:'返回2D',assembly:'砂拉越州议会',go:'州议会',bazaar:'老巴刹',rows:'老店屋排屋',
     idle:'以3D探索地点，或打开地图图层查看河流、排水和来源。',busy:'正在准备已绘制建筑…',sharp:'正在加载更清晰的地面影像…',
     zoom:'请放大查看建筑。城市图层按街区加载。',empty:'当前视野没有已绘制轮廓。这不代表没有建筑。',
     error:'部分建筑数据暂不可用。请重试3D或使用2D；其他地图图层仍可使用。',
-    count:'个已绘制分片',date:'数据',footprints:'尺寸未知的建筑显示为平面轮廓。',city:'高度：2023年卫星估算。平面轮廓表示无高度数据。',
+    count:'个已绘制分片',date:'数据',footprints:'尺寸未知的建筑显示为平面轮廓。',city:'高度：2023年卫星估算。平面轮廓表示无高度数据。屋顶为绘制。',
+    roofMapped:'屋顶形状来自地图',roofDrawn:'屋顶为绘制，并非测量',
     selected:'建筑',source:'原始来源',
     dun:'州议会：轮廓来自地图，细节依照片绘制。',old:'老店屋：轮廓来自地图，高度为估算；店铺、屋顶和颜色为绘制。',manifest:'覆盖与方法',about:'关于此城市模型',
-    evidence:'有日期的Overture/OSM建筑轮廓提供地理背景。地图记录了高度时采用该高度。其他高度为Google Open Buildings 2.5D的估算值（2023年卫星影像，CC BY 4.0）；此后新建或拆除的建筑会有误差。两者都没有的建筑保持平面：约占三成，多数较小，也有一些大型建筑。手机的远景不显示其中较小的。远处的建筑以简单方块显示。州议会依据地图轮廓和照片绘制，并非测量成果。老店屋按《The Star》（2024、2026年）和维基百科所列街道显示：Main Bazaar、Carpenter、India、Gambier、Ewe Hai、Bishopgate、China、Upper China和Padungan。轮廓来自地图，高度决定两层或三层；店铺分界、立面和颜色（和田三造第246号配色）为绘制。这是按街道选取，并非文物名录。可能有遗漏或错误。建筑模型不代表入住情况、受灾人口或实测洪水深度。移动及放大地图探索，选择建筑查看原始来源。现有河流及排水图层提供独立证据。'}
+    evidence:'有日期的Overture/OSM建筑轮廓提供地理背景。地图记录了高度时采用该高度。其他高度为Google Open Buildings 2.5D的估算值（2023年卫星影像，CC BY 4.0）；此后新建或拆除的建筑会有误差。两者都没有的建筑保持平面：约占三成，多数较小，也有一些大型建筑。手机的远景不显示其中较小的。远处的建筑以带简单屋顶的方块显示；手机上则为平顶。只有约五十个分片的屋顶形状来自地图。其余屋顶按轮廓和高度绘制：低层建筑为双坡或四坡顶，特别大的低层建筑为缓双坡顶；高层、带内院或轮廓不规则的建筑保持平顶。州议会依据地图轮廓和照片绘制，并非测量成果。老店屋按《The Star》（2024、2026年）和维基百科所列街道显示：Main Bazaar、Carpenter、India、Gambier、Ewe Hai、Bishopgate、China、Upper China和Padungan。轮廓来自地图，高度决定两层或三层；店铺分界、立面和颜色（和田三造第246号配色）为绘制。这是按街道选取，并非文物名录。可能有遗漏或错误。建筑模型不代表入住情况、受灾人口或实测洪水深度。移动及放大地图探索，选择建筑查看原始来源。现有河流及排水图层提供独立证据。'}
 };
 export { COPY as REGIONAL_COPY };
 
@@ -114,7 +118,7 @@ export function setupRegionalBuildings({getViewer,getDimension,setDimension,getL
   }
   // A tile's boxes step aside only once its exact footprints are on screen.
   function dropTile(key){
-    for(const suffix of ['/walls','/footprints']){const p=primitives.get(key+suffix);if(p){p.collection.remove(p.primitive);primitives.delete(key+suffix);}}
+    for(const suffix of ['/walls','/roofs','/footprints']){const p=primitives.get(key+suffix);if(p){p.collection.remove(p.primitive);primitives.delete(key+suffix);}}
     for(const id of drawn.get(key)||[])metaById.delete(id);
     drawn.delete(key);overview?.showTile(key,true);
   }
@@ -122,7 +126,7 @@ export function setupRegionalBuildings({getViewer,getDimension,setDimension,getL
     if(!overview||!enabled)return;
     let waiting=false;
     for(const key of drawn.keys()){
-      const ready=['/walls','/footprints'].every(suffix=>primitives.get(key+suffix)?.primitive.ready!==false);
+      const ready=['/walls','/roofs','/footprints'].every(suffix=>primitives.get(key+suffix)?.primitive.ready!==false);
       overview.showTile(key,!ready);waiting||=!ready;
     }
     if(waiting)getViewer().scene.requestRender();
@@ -150,11 +154,34 @@ export function setupRegionalBuildings({getViewer,getDimension,setDimension,getL
       $('regionalAttribution').textContent='© OpenStreetMap contributors, Overture Maps Foundation · Google Open Buildings + 2.5D (CC BY 4.0) · Microsoft ML Buildings';
       return manifest;
   }
+  // The roof is its own flat-shaded mesh sharing the building's id, so a tap on it selects the building.
+  function roofInstance(C, id, roof, origin, z, hex) {
+    const triangles = [...roof.slopes, ...roof.ends], positions = new Float64Array(triangles.length * 9), normals = new Float32Array(triangles.length * 9);
+    triangles.forEach((t, n) => {
+      const p = t.map(([x, y, h]) => C.Cartesian3.fromDegrees(origin.lon + x / origin.kx, origin.lat + y / origin.ky, z + h));
+      const u = [p[1].x - p[0].x, p[1].y - p[0].y, p[1].z - p[0].z], v = [p[2].x - p[0].x, p[2].y - p[0].y, p[2].z - p[0].z];
+      const m = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], len = Math.hypot(...m) || 1;
+      p.forEach((q, i) => { positions.set([q.x, q.y, q.z], n * 9 + i * 3); normals.set([m[0] / len, m[1] / len, m[2] / len], n * 9 + i * 3); });
+    });
+    return new C.GeometryInstance({
+      id,
+      geometry: new C.Geometry({
+        attributes: {
+          position: new C.GeometryAttribute({ componentDatatype: C.ComponentDatatype.DOUBLE, componentsPerAttribute: 3, values: positions }),
+          normal: new C.GeometryAttribute({ componentDatatype: C.ComponentDatatype.FLOAT, componentsPerAttribute: 3, values: normals }),
+        },
+        primitiveType: C.PrimitiveType.TRIANGLES,
+        boundingSphere: C.BoundingSphere.fromVertices(positions),
+      }),
+      attributes: { color: C.ColorGeometryInstanceAttribute.fromColor(C.Color.fromCssColorString(hex)) },
+    });
+  }
   function addTile(key, fc) {
     const C = window.Cesium;
     const scene = getViewer().scene;
     const onGround = scene.groundPrimitives && C.GroundPrimitive?.isSupported(scene);
     const walls = [];
+    const roofs = [];
     const footprints = [];
     const hierarchy = rings => new C.PolygonHierarchy(
       C.Cartesian3.fromDegreesArray(rings[0].slice(0, -1).flat()),
@@ -166,18 +193,32 @@ export function setupRegionalBuildings({getViewer,getDimension,setDimension,getL
       if (overview?.isHeritage?.(key, index)) continue;
       const known = buildingDimensions(feature.properties);
       const satelliteHeight = overview && known.top === null ? overview.height(key, index) : null;
-      const properties = satelliteHeight ? { ...feature.properties, satelliteHeight } : feature.properties;
+      const properties = { ...feature.properties, ...(satelliteHeight ? { satelliteHeight } : {}) };
       const id = 'regional:' + feature.id;
       const base = known.wallTop === null ? 0 : known.base, wallTop = known.wallTop ?? satelliteHeight;
       const hasWalls = wallTop !== null;
       const ring = feature.geometry.coordinates[0], ground = heightAt(...ring[0]);
       const floor = ground && base === 0 ? Math.min(...ring.map(p => heightAt(...p))) - 1 : ground + base;
       ids.push(id);
+      let roof = null, origin = null;
+      if (hasWalls) {
+        const lon0 = ring[0][0], lat0 = ring[0][1], kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 110575;
+        origin = { lon: lon0, lat: lat0, kx, ky };
+        roof = roofFor({
+          ring: ring.map(([lon, lat]) => [(lon - lon0) * kx, (lat - lat0) * ky]), holes: feature.geometry.coordinates.length - 1,
+          shape: feature.properties.roofShape, top: known.top ?? satelliteHeight, base, mappedRise: known.roof,
+          part: feature.properties.kind === 'building-part',
+        });
+        // A mapped roof height with no shape still only sets the eave, as before.
+        if (!roof.slopes.length && known.roof !== null) roof.eave = wallTop;
+        if (roof.slopes.length) roofs.push(roofInstance(C, id, roof, origin, ground + roof.eave, PITCHED));
+        properties.roofDrawn = roof.slopes.length ? (roof.mapped ? 'mapped' : 'drawn') : null;
+      }
       const instance = new C.GeometryInstance({
         id,
         geometry: new C.PolygonGeometry({
           polygonHierarchy: hierarchy(feature.geometry.coordinates),
-          ...(hasWalls ? { height: floor, extrudedHeight: ground + wallTop } : {}),
+          ...(hasWalls ? { height: floor, extrudedHeight: ground + roof.eave } : {}),
           vertexFormat: C.PerInstanceColorAppearance.VERTEX_FORMAT,
         }),
         attributes: {
@@ -201,6 +242,7 @@ export function setupRegionalBuildings({getViewer,getDimension,setDimension,getL
       primitives.set(key + suffix, { collection, primitive });
     }
     add('/walls', walls, false, true);
+    add('/roofs', roofs, false, false);
     add('/footprints', footprints, onGround, false);
   }
   async function refresh(boundsOverride){if(!enabled||getDimension()!=='3d')return;
@@ -280,7 +322,8 @@ export function setupRegionalBuildings({getViewer,getDimension,setDimension,getL
     const p=hit?.id==='assembly'?{buildingId:ASSEMBLY.buildingId,height:83.39,heightSource:'overture-height',roofHeight:37.41,sourceUrl:'https://www.openstreetmap.org/way/1357531465'}:metaById.get(hit?.id),node=$('regionalSelection');node.replaceChildren();node.hidden=!p;if(!p)return;
     const text=c(),description=document.createElement('span'),link=document.createElement('a');
     const name=p.buildingId===ASSEMBLY.buildingId?text.assembly:(p.name||text.selected);
-    description.textContent=`${name} · ${buildingDimensionDescription(p, getLang())}. `;
+    const roofNote=p.roofDrawn?` · ${p.roofDrawn==='mapped'?text.roofMapped:text.roofDrawn}`:'';
+    description.textContent=`${name} · ${buildingDimensionDescription(p, getLang())}${roofNote}. `;
     link.textContent=text.source;link.href=p.sourceUrl;link.target='_blank';link.rel='noopener';node.append(description,link);
   }
   async function activate(target='',{keepScroll=false,keepCamera=false}={}){

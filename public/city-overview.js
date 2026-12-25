@@ -3,6 +3,7 @@
 // Exact footprints replace the boxes near the camera; see regional-buildings.js.
 const version = new URL(import.meta.url).searchParams.get('v') || '';
 const { Mesh, buildGlb, rgb } = await import(`./glb.js?v=${encodeURIComponent(version)}`);
+const { roofKind } = await import(`./roofs.js?v=${encodeURIComponent(version)}`);
 const { heritageModels } = await import(`./heritage.js?v=${encodeURIComponent(version)}`);
 
 export const BAZAAR = Object.freeze({ lon: 110.3465, lat: 1.5584 });
@@ -50,7 +51,11 @@ const speck = b => !b.height && b.length * b.width < 200;
 
 // Boxes stand on the ground: the floor sits just under the lowest corner, the roof is
 // measured from the ground at the centre, so a slope never leaves a gap below a wall.
-export function instancesFor(city, tile, origin, lite = false, ground = () => 0, drawn = []) {
+// Which of the three far shapes a box takes. A shed reads as a gable from this far.
+export const boxShape = b => { const { kind } = roofKind({ height: b.height, area: b.length * b.width, length: b.length, width: b.width });
+  return kind === 'flat' ? 'flat' : kind === 'hip' ? 'hip' : 'gable'; };
+
+export function instancesFor(city, tile, origin, lite = false, ground = () => 0, drawn = [], shape = null) {
   const translation = [], rotation = [], scale = [], kx = mLon(origin.lat);
   for (let i = 0; i < tile.count; i++) {
     if (drawn.includes(i)) continue; // an old shophouse row, drawn by heritage.js
@@ -58,6 +63,7 @@ export function instancesFor(city, tile, origin, lite = false, ground = () => 0,
     // The Assembly has its own model.
     if (Math.hypot((b.lon - ASSEMBLY.lon) * mLon(b.lat), (b.lat - ASSEMBLY.lat) * M_LAT) < 47) continue;
     if (lite && speck(b)) continue;
+    if (shape && boxShape(b) !== shape) continue;
     const x = (b.lon - origin.lon) * kx, y = (b.lat - origin.lat) * M_LAT;
     const c = Math.cos(b.angle), s = Math.sin(b.angle), g = ground(b.lon, b.lat);
     let floor = g;
@@ -71,11 +77,17 @@ export function instancesFor(city, tile, origin, lite = false, ground = () => 0,
   return { translation: Float32Array.from(translation), rotation: Float32Array.from(rotation), scale: Float32Array.from(scale) };
 }
 
-function unitBox() {
-  const m = new Mesh(), low = rgb('#6f6c66'), high = rgb('#c9c4b9'), roof = rgb('#d8d3c8');
+export const PITCHED = '#968a7e'; // one quiet roof tone, near and far; no severity colour
+// A box one metre each way, ridge along x. The roof takes the top quarter of whatever height it is given.
+export function unitShape(shape) {
+  const m = new Mesh(), low = rgb('#6f6c66'), high = rgb('#c9c4b9'), top = shape === 'flat' ? 1 : .75;
   const c = [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]];
-  c.forEach((p, i) => { const q = c[(i + 1) % 4]; m.quad([...p, 0], [...q, 0], [...q, 1], [...p, 1], low, high); });
-  m.quad(...c.map(p => [...p, 1]), roof);
+  c.forEach((p, i) => { const q = c[(i + 1) % 4]; m.quad([...p, 0], [...q, 0], [...q, top], [...p, top], low, high); });
+  if (shape === 'flat') { m.quad(...c.map(p => [...p, 1]), rgb('#d8d3c8')); return m; }
+  const [a, b, d, e] = c.map(p => [...p, top]), roof = rgb(PITCHED), r = shape === 'gable' ? .5 : .22;
+  const west = [-r, 0, 1], east = [r, 0, 1], end = shape === 'gable' ? high : roof;
+  m.quad(a, b, east, west, roof); m.quad(d, e, west, east, roof);
+  m.tri(b, d, east, end); m.tri(e, a, west, end);
   return m;
 }
 
@@ -106,7 +118,7 @@ export async function createOverview({ C, scene, manifest, base, signal, ground 
   if (heritage?.release !== manifest.release) heritage = null; // its record numbers belong to one release
   const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', buffer))].map(b => b.toString(16).padStart(2, '0')).join('');
   if (meta.release !== manifest.release || digest !== meta.sha256) throw Error('City file does not match the footprints');
-  const city = parseCity(buffer, manifest), mesh = unitBox(), models = [], nodes = new Map();
+  const city = parseCity(buffer, manifest), shapes = { flat: unitShape('flat'), gable: unitShape('gable'), hip: unitShape('hip') }, models = [], nodes = new Map();
   const lite = matchMedia('(max-width: 720px)').matches;
   let visible = true, landmark = 'loading', shown = manifest.fragmentCount;
   if (lite) for (const t of city.tiles.values()) for (let i = 0; i < t.count; i++) if (speck(city.box(t, i))) shown--;
@@ -137,10 +149,12 @@ export async function createOverview({ C, scene, manifest, base, signal, ground 
       add(await C.Model.fromGltfAsync(modelOptions(C, name, place(C, BAZAAR.lon, BAZAAR.lat), { gltf: glb, id: 'heritage', imageBasedLighting: light })));
     for (const { id, tiles, origin } of groups) {
       if (signal.aborted) return;
-      const list = tiles.map(t => ({ name: t.key, instances: instancesFor(city, t, origin, lite, ground, heritage?.pieces[t.key]) })).filter(n => n.instances.translation.length);
+      // Phones keep plain boxes in the far view: a third of the draw calls.
+      const list = tiles.flatMap(t => (lite ? ['flat'] : Object.keys(shapes)).map(shape => ({ name: `${t.key}/${shape}`, tile: t.key, mesh: shapes[shape],
+        instances: instancesFor(city, t, origin, lite, ground, heritage?.pieces[t.key], lite ? null : shape) }))).filter(n => n.instances.translation.length);
       if (!list.length) continue;
-      const model = add(await C.Model.fromGltfAsync(modelOptions(C, id, place(C, origin.lon, origin.lat), { gltf: buildGlb(mesh, list), allowPicking: false, imageBasedLighting: light })));
-      model.readyEvent.addEventListener(() => { for (const { name } of list) nodes.set(name, model.getNode(name)); scene.requestRender(); });
+      const model = add(await C.Model.fromGltfAsync(modelOptions(C, id, place(C, origin.lon, origin.lat), { gltf: buildGlb(shapes.flat, list), allowPicking: false, imageBasedLighting: light })));
+      model.readyEvent.addEventListener(() => { for (const { name, tile } of list) nodes.set(tile, [...(nodes.get(tile) || []), model.getNode(name)]); scene.requestRender(); });
       await new Promise(r => setTimeout(r)); // let the page breathe between groups
     }
   };
@@ -151,7 +165,7 @@ export async function createOverview({ C, scene, manifest, base, signal, ground 
     isHeritage: (key, i) => !!heritage?.pieces[key]?.includes(i), loaded: load(),
     get landmark() { return landmark; },
     retry() { if (landmark === 'failed') loadLandmark(); },
-    showTile(key, on) { const n = nodes.get(key); if (n && n.show !== on) { n.show = on; scene.requestRender(); } },
+    showTile(key, on) { for (const n of nodes.get(key) || []) if (n.show !== on) { n.show = on; scene.requestRender(); } },
     set visible(on) { visible = on; for (const m of models) m.show = on; scene.requestRender(); },
   };
 }

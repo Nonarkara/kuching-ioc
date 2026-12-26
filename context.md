@@ -100,7 +100,7 @@ The board now predicts and detects change, not just reports the present.
 - **Served via:** server `loadAlphaEarth()` reads newest `public/data/alphaearth/growth-*.json` sidecar → `payload.alphaEarth` → client `toggleAlphaEarthOverlay()` (Leaflet imageOverlay). Degrades to "Growth (pending)" until the raster exists.
 - **ONE-TIME HANDOFF (Dr Non — interactive Google login required):**
   ```bash
-  cd "Padawan Municipality Kuching Dashboard"
+  cd /Volumes/Data/Projects/Studio-Operations/Kuching
   scripts/alphaearth/.venv/bin/python -m ee.cli.eecli authenticate   # browser OAuth
   export EE_PROJECT=<your-earth-engine-project-id>                   # an EE-enabled GCP project
   scripts/alphaearth/.venv/bin/python scripts/alphaearth/fetch_embeddings.py --aoi kuching_padawan --years 2017 2024
@@ -128,16 +128,24 @@ GitHub's cron (`13 */4 * * *`) fires about twice a day, with 9-15 h gaps. A laun
 live `/health.json` bake is over 100 min old and no run is in flight. It uses the Mac's `gh` login and
 stores no secret. Log: `~/Library/Logs/kuching-refresh.log`.
 
-## Moving to the Mac Studio (21 Dec 2026)
-The public site is on Cloudflare Pages and does not depend on either Mac. What moves is the clone and the timer.
-Studio clone: `/Volumes/Data/Projects/Padawan Municipality Kuching Dashboard`. Run there, in order:
+## Home on the Mac Studio (26 Dec 2026)
+The one checkout for work is `/Volumes/Data/Projects/Studio-Operations/Kuching`. The public site is on
+Cloudflare Pages and does not depend on any Mac.
+
 ```bash
-git fetch origin --tags --force && git reset --hard origin/main   # history was rewritten again on 25 Dec 2026 to remove phone numbers and a key. Never merge or push an older clone
-npm run check                                   # slop scan + all tests; there are no packages to install
-gh auth login                                   # the Studio's GitHub login had expired
-bash scripts/install-refresh-timer.sh           # start the 2-hourly refresh here
+npm run check                              # slop scan + all tests; there are no packages to install
+bash scripts/spatial/measure-frozen.sh     # spatial gate; needs Google Chrome
+PORT=3010 node server.mjs                  # live server, only if wanted; binds to 127.0.0.1
 ```
-Then stop the MacBook's copy: `launchctl bootout gui/$(id -u)/com.kuching.refresh`.
-Live server, only if wanted: `PORT=3010 node server.mjs` (3000-3002 and 8787 are common on that machine). It binds to 127.0.0.1;
-set `HOST` on purpose to expose it. All keys are optional (see Deploy in CLAUDE.md).
-Not in git, so copy by hand if needed: `_private/` and the Python venvs under `scripts/forecast` and `scripts/alphaearth`.
+
+**Refresh timer: installed on the Studio on 26 December 2026** (log: `~/Library/Logs/kuching-refresh.log`).
+After changing `scripts/refresh-pages.sh`, re-run `bash scripts/install-refresh-timer.sh`. Once the log shows a
+`re-bake triggered` line from the Studio, stop the MacBook's copy: `launchctl bootout gui/$(id -u)/com.kuching.refresh`.
+
+**The older folder `/Volumes/Data/Projects/Padawan Municipality Kuching Dashboard` is not for work, and not
+yet safe to delete.** Its history predates the rewrite of 25 December 2026, so never push from it. It still
+holds files that git does not: `_private/` and `scripts/alphaearth/raw/`.
+
+Neither folder has the Python environments for the TimesFM and AlphaEarth pipelines. The board runs without
+them; build them from each `requirements.txt` before refreshing a forecast or satellite layer. All keys are
+optional (see Deploy in CLAUDE.md).

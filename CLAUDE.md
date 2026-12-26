@@ -203,6 +203,17 @@ the regional extract and bounded loader described here. Do not build the propose
 - Colours are Sanzo Wada plate 246 from Palette, three walls and one roof. Add no fourth wall colour.
 - The file holds record numbers of one Overture release. After re-baking the regional tiles, run `bake-heights.py`, then this.
 
+**26 December 2026: roofs.** The owner asked for roof types and building shapes.
+
+- `public/roofs.js` (pure) decides and builds every roof. A mapped `roofShape` wins (about 50 pieces). Otherwise the roof is
+  drawn from outline and height: gable or hip for low buildings, one per wing on L/T/U outlines, a shallow gable on big low
+  sheds, flat for tall ones, building parts, courtyards and ragged outlines. No roof rectangle may reach over 3 m past its walls. The known height stays the highest point.
+- **No height, no roof.** Drawn roofs are labelled drawn: status line, tap note and "About this city model", in three languages
+  (the Malay and Chinese wording awaits a native reader).
+- Far view uses three box shapes (flat, gable, hip); phones keep flat boxes there for draw calls.
+- Cesium stops rendering altogether on a triangle with no area or a zero normal. Node tests cannot see that: look at 3D in a
+  real browser after changing geometry.
+
 **Historical proposal, retained for rationale:**
 
 Greater Kuching bounds: south 1.30 / west 110.10 / north 1.75 / east 110.60 — about 2,750 km² of bounding rectangle (~1,415 km² of council area). One pre-baked GeoJSON of every building in that rectangle is too large to ship: Overture z=14 alone would be ~570 tiles, ~50-200 MB. The on-demand loader is the right architecture.
@@ -285,7 +296,8 @@ git push                     # .github/workflows/cloudflare-pages.yml → wrangl
 
 Optional env (unset → documented fallback, never a crash): `AQICN_TOKEN`, `FIRMS_MAP_KEY`, `CITY_REPORTER_SUPABASE_URL`, `CITY_REPORTER_SUPABASE_KEY`, `GOOGLE_SHEETS_ID`, `GOOGLE_SERVICE_ACCOUNT_JSON`, `GCP_PROJECT_ID`, `PADAWAN_ZONING_KML_URL`, `PAGES_PUBLIC_URL`, `LIVE_IOC_URL`. Secrets live in GitHub repo settings, never in source. Do not bake `FIRMS_MAP_KEY` into `public/api/`.
 
-Local nightly refresh (TimesFM, AlphaEarth) is on the M5 Max only — never CI. Runbook in `tasks/todo.md`.
+Local nightly refresh (TimesFM, AlphaEarth) runs by hand on one M5 Max, never CI. Runbook in `tasks/todo.md`; the Studio
+checkout has no Python environments yet (`context.md`, "Home on the Mac Studio").
 
 ---
 

@@ -6,7 +6,8 @@
 # Refresh the fixture on purpose: cp public/api/{dashboard,build-manifest}.json design/measure-fixture/
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+# The copy of public/ stays beside the clone (tmp/ is gitignored), not on the system disk.
+mkdir -p tmp; TMP="$(mktemp -d "$PWD/tmp/frozen.XXXXXX")"; trap 'rm -rf "$TMP"' EXIT
 cp -R public "$TMP/site"
 cp design/measure-fixture/dashboard.json design/measure-fixture/build-manifest.json "$TMP/site/api/"
 node --input-type=module - "$TMP/site" <<'JS'

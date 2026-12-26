@@ -1,6 +1,7 @@
 import http from "node:http";
-import { HYDRO_BANDS, classifyHydroBand, findCuratedHydro, keepLastReadings, mergeHydro, parseIhydroMapMarkers, parseIhydroWlTable } from "./hydro.mjs";
+import { HYDRO_BANDS, classifyHydroBand, findCuratedHydro, keepLastReadings, withPreviousReadings, mergeHydro, parseIhydroMapMarkers, parseIhydroWlTable } from "./hydro.mjs";
 import { floodActionRule, summariseDischarge } from "./flood-action.mjs";
+import { isLocalHeadline, LOCAL_NEWS_RE } from "./news-local.mjs";
 import { parseStationModelRain } from "./public/station-rain.js";
 import { reliefCentrePayload, reliefCentreSourceSummary } from "./relief-centres.mjs";
 import { buildWaterwayNetwork, connectedWaterways } from "./public/waterway-context.js";
@@ -346,7 +347,6 @@ const GOOGLE_TRENDS_FEED = {
   url: "https://trends.google.com/trending/rss?geo=MY",
 };
 
-const LOCAL_NEWS_RE = /kuching|padawan|batu kawa|petra jaya|siburan|stutong|penrissen|sarawak|3rd mile|古晋|砂拉越|巴达旺|峇都加瓦|石角/i;
 const BAD_NEWS_RE =
   /ontario|newmarket|aurora|nipissing|fedeli|rural ontario|dawn gallagher|billy denault|toronto|scarborough/i;
 const LOCAL_TRENDS_RE = /kuching|padawan|batu kawa|petra jaya|siburan|sarawak|borneo|kch|wbgg/i;
@@ -809,7 +809,7 @@ function sanitizeNewsItem(item) {
   if (!item?.title || !item?.link) return null;
   const merged = `${item.title} ${item.source} ${item.link}`;
   if (BAD_NEWS_RE.test(merged)) return null;
-  if (item.isOfficial !== true && !LOCAL_NEWS_RE.test(merged)) return null;
+  if (!isLocalHeadline(item)) return null;
 
   const language = item.language || detectNewsLanguage(`${item.title} ${item.source}`);
 
@@ -1995,15 +1995,20 @@ async function loadInfobanjir() {
       }
     }
 
+    // The last published board: kept readings when DID is silent, and the reading before this one.
+    let last = null;
+    try {
+      last = await fetchJson(`${process.env.PAGES_PUBLIC_URL || "https://kuching.nonarkara.org"}/api/dashboard.json`, 15000);
+    } catch { /* first build or offline: no trend, nothing kept */ }
+
     if (feedStatus !== "live") {
       try {
-        const last = await fetchJson(`${process.env.PAGES_PUBLIC_URL || "https://kuching.nonarkara.org"}/api/dashboard.json`, 15000);
         const kept = keepLastReadings(liveStations, last?.infobanjir?.stations);
         if (kept.some((s) => s.kept)) { liveStations = kept; feedStatus = "stale"; }
       } catch { /* nothing kept: the board says there is no reading */ }
     }
 
-    const stations = liveStations.map((station) => {
+    const stations = withPreviousReadings(liveStations, last?.infobanjir?.stations).map((station) => {
       const rain = rainByStation.get(station.id) ?? null;
       return {
         ...station,

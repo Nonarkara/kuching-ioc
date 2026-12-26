@@ -105,7 +105,9 @@ export function mountRelief(map, L, ground) {
   const pane = map.createPane('relief'); pane.style.zIndex = 250; pane.style.pointerEvents = 'none';
   for (const { g, url } of reliefPictures(ground)) L.imageOverlay(url, [[g.south, g.west], [g.north, g.east]], { pane: 'relief', interactive: false,
     attribution: g === ground.fine ? 'Terrain: Copernicus DEM &copy; DLR, Airbus, ESA' : '' }).addTo(map);
-  for (const p of PEAKS) L.marker([p.lat, p.lon], { interactive: false, keyboard: false,
+  // Hill names sit under the drawn lines and gauges: they orient, the rivers inform.
+  const names = map.createPane('peaks'); names.style.zIndex = 350; names.style.pointerEvents = 'none';
+  for (const p of PEAKS) L.marker([p.lat, p.lon], { pane: 'peaks', interactive: false, keyboard: false,
     icon: L.divIcon({ className: 'peak-label', html: `<span>▲ ${p.name} <em>${p.m} m</em></span>`, iconSize: [0, 0] }) }).addTo(map);
   // Up close the shading is only blur; the picture itself shows the slope.
   const fade = () => { pane.style.opacity = map.getZoom() >= 16 ? 0 : map.getZoom() >= 14 ? .5 : 1; };

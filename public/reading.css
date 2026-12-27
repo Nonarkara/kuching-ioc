@@ -1683,3 +1683,42 @@ body::before { display: none !important; }
 .fa-ladder { margin: 2px 0 6px; }
 /* On a phone, names east of the city open westwards so the edge does not cut them. */
 @media (max-width: 700px) { .gauge-label > span[data-side="left"] { transform: translateX(calc(-100% - 18px)); border-left: 0; border-right: 3px solid #e8590c; } .gauge-label > span[data-side="left"][data-band="danger"] { border-right-color: #d00036; } }
+
+/* Panels under the map, 28 Dec 2026. */
+.dashboard-shell .tray-pane { position: relative; } /* keeps hidden absolute labels from stretching the page */
+@media (min-width: 1041px) {
+  /* As tall as what it holds, never past half the column: short tabs leave the map alone. */
+  .dashboard-shell .col-map:not(.hero-map-active) .deep-tray.tall { flex: 0 1 auto; max-height: 52%; }
+  .dashboard-shell .col-map:not(.hero-map-active) .deep-tray.tall .tray-pane { flex: 0 1 auto; }
+  /* River and tide lead side by side; a wind source that did not answer no longer holds the front row. */
+  .dashboard-shell .tray-pane[data-pane="outlook"] > .outlook-grid { order: -2; grid-column: 1 / 3; padding-inline: 12px; }
+  .dashboard-shell .tray-pane[data-pane="outlook"] > .tide-panel { order: -1; grid-column: 3; }
+}
+.dashboard-shell .river-days { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; margin: 6px 0 2px; padding: 0; list-style: none; max-width: 640px; text-align: center; }
+.dashboard-shell .river-days b { font-size: var(--t-body); }
+.dashboard-shell .river-days small { font-size: var(--t-micro); color: var(--soft); line-height: 1.25; display: block; }
+.dashboard-shell .rd-bar { display: block; position: relative; height: 56px; border-bottom: 1px solid var(--line-strong); }
+.dashboard-shell .rd-bar i { position: absolute; bottom: 0; left: 18%; right: 18%; }
+.dashboard-shell .rd-wet { border: 1px solid var(--soft); border-bottom: 0; }
+.dashboard-shell .river-days li.warn .rd-main { background: var(--amber); opacity: 1; }
+.dashboard-shell .rd-main { background: var(--ink); opacity: .55; }
+/* One locality, one line: the fifth cell used to wrap and double every row. */
+.dashboard-shell .locality-row { grid-template-columns: 44px minmax(0, 1fr) 13em 9em 9em; /* fixed, so rows line up */ }
+.dashboard-shell .locality-evidence-open { margin-block: 0; }
+.dashboard-shell #econBand { flex-wrap: wrap; }
+.dashboard-shell .flood-reaches { max-width: 640px; }
+@media (max-width: 1040px) {
+  .dashboard-shell .tray-pane[data-pane="outlook"]:not([hidden]) { display: flex; flex-direction: column; }
+  .dashboard-shell .tray-pane[data-pane="outlook"] > .outlook-grid { order: -2; }
+  .dashboard-shell .tray-pane[data-pane="outlook"] > .tide-panel { order: -1; }
+}
+@media (max-width: 720px) {
+  /* Names read whole on a phone; the seat sits under them. */
+  .dashboard-shell .locality-row { grid-template-columns: 40px minmax(0, 1fr) max-content; grid-template-areas: "code name open" "code seat open"; row-gap: 0; }
+  .dashboard-shell .locality-row .locality-code { grid-area: code; }
+  .dashboard-shell .locality-row .locality-name { grid-area: name; white-space: normal; }
+  .dashboard-shell .locality-row .locality-const { grid-area: seat; }
+  .dashboard-shell .locality-row .locality-evidence-open { grid-area: open; }
+  .dashboard-shell .locality-row .locality-counts { display: none; }
+}
+@media (min-width: 721px) { .dashboard-shell .locality-row:not(:has(.locality-counts > span)) { grid-template-columns: 44px minmax(0, 1fr) 13em max-content; } .dashboard-shell .locality-row:not(:has(.locality-counts > span)) .locality-counts { display: none; } }

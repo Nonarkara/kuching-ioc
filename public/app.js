@@ -2897,7 +2897,7 @@ function renderResearch(payload) {
 
   el.innerHTML = `
     <div class="rp-record">
-      <span><b>${escapeHtml(record.assetVersion || "—")}</b></span>
+      <span title="${escapeHtml(record.assetVersion || "")}">${escapeHtml(boardText("Build", "Binaan", "版本"))} <b>${escapeHtml(String(record.assetVersion || "—").slice(0, 8))}</b></span>
       <span>${escapeHtml(record.mode)}</span>
       <span>${escapeHtml(tFill("researchBuilt", { at: formatShortStamp(record.builtAt) }))}</span>
       <span><b>${record.live}/${record.total}</b> ${escapeHtml(t("researchSourcesLive"))}</span>
@@ -3017,7 +3017,9 @@ function reliefStatusText(centres) {
 }
 
 function renderSourceList(payload) {
-  $("sourceList").innerHTML = (payload.sources || []).map(s=>`
+  const rank = { offline: 0, degraded: 1, live: 2, official: 3 };
+  const byTrouble = [...(payload.sources || [])].sort((x, y) => rank[sourceStatusBucket(x.status)] - rank[sourceStatusBucket(y.status)]);
+  $("sourceList").innerHTML = byTrouble.map(s=>`
       <div class="source-item">
         <div class="source-copy">
           <span class="source-name">${escapeHtml(s.name)}</span>
@@ -3042,7 +3044,8 @@ function renderSourceMatrix(payload) {
     counts[sourceStatusBucket(source.status)] += 1;
   });
 
-  const degraded = sources.filter((source) => ["fallback", "offline", "reference", "curated", "partial", "unavailable", "unconfigured", "retained"].includes(source.status)).slice(0, 4);
+  const degraded = sources.filter((source) => ["fallback", "offline", "reference", "curated", "partial", "unavailable", "unconfigured", "retained"].includes(source.status))
+    .sort((x, y) => (sourceStatusBucket(y.status) === "offline") - (sourceStatusBucket(x.status) === "offline")).slice(0, 4);
   const degradedMarkup = degraded.length
     ? degraded.map((source) => `<span class="source-chip" data-status="${escapeHtml(source.status)}">${escapeHtml(source.name)} · ${escapeHtml(sourceStatusText(source.status))}</span>`).join("")
     : `<span class="source-chip" data-status="live">${escapeHtml(boardText("No source is missing", "Tiada sumber yang hilang", "没有缺失的来源"))}</span>`;
@@ -3123,7 +3126,7 @@ function renderEconBand(exchange) {
   const el = $("econBand");
   if (!el) return;
   const data = exchange ?? noRates();
-  const fxPairs = (data.pairs ?? []).filter(p => ["USD","SGD","GBP","EUR"].includes(p.code));
+  const fxPairs = data.pairs ?? [];
   // Macro pills only when the payload carries a sourced macro block. The old
   // hard-coded GDP/CPI figures were shown permanently with official-looking
   // periods and no source (audit 29 Sep 2026).
@@ -3677,31 +3680,17 @@ function renderFloodForecast(floodForecast) {
     ? (floodForecast?.todayCms ?? null)
     : (floodForecast.todayCms ?? (floodForecast.forecast?.[0]?.dischargeCms ?? null));
   const peak = floodForecast?.peakCms;
-  const next4 = (floodForecast?.forecast ?? []).slice(1, 5);
   const warnPeak = peak != null && peak >= 270;
-  // Sparkline across the full 10-day horizon. The band (min→max) shows how
-  // confident the 50-member ensemble is — a tight band is a steady forecast,
-  // a wide band means the model is hedging on real uncertainty.
+  // Ten days as columns from zero: solid is the main run, the outline reaches the wettest of 50 runs.
   const series = (floodForecast?.forecast ?? []).filter((d) => d.dischargeCms != null);
-  const W = 240, H = 36, P = 2;
-  let spark = "";
-  if (series.length >= 2) {
-    const vals = series.flatMap((d) => [d.minCms, d.maxCms, d.dischargeCms]).filter((v) => v != null);
-    const lo = Math.min(...vals), hi = Math.max(...vals);
-    const span = hi - lo || 1;
-    const x = (i) => P + (i / (series.length - 1)) * (W - 2 * P);
-    const y = (v) => H - P - ((v - lo) / span) * (H - 2 * P);
-    const bandPath = series.map((d, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(d.maxCms ?? lo).toFixed(1)}`).join(" ")
-      + " " + series.slice().reverse().map((d, i) => `L${x(series.length - 1 - i).toFixed(1)},${y(d.minCms ?? lo).toFixed(1)}`).join(" ")
-      + " Z";
-    const linePath = series.map((d, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(d.dischargeCms).toFixed(1)}`).join(" ");
-    const todayX = x(0).toFixed(1);
-    spark = `<svg class="flood-spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="River discharge 10-day forecast with ensemble band">
-      <path class="flood-spark-band" d="${bandPath}"/>
-      <line class="flood-spark-today" x1="${todayX}" x2="${todayX}" y1="0" y2="${H}"/>
-      <path class="flood-spark-line" d="${linePath}" fill="none"/>
-    </svg>`;
-  }
+  const top = Math.max(270, ...series.map((d) => Math.max(d.dischargeCms, d.maxCms ?? 0)));
+  const pct = (v) => Math.max(0, (v / top) * 100).toFixed(1);
+  const locale = state.lang === "zh" ? "zh-CN" : state.lang === "ms" ? "ms-MY" : "en-MY";
+  const chart = series.length < 2 ? "" : `<ol class="river-days">${series.map((d) => {
+    const day = new Date(`${d.date}T12:00:00+08:00`).toLocaleDateString(locale, { timeZone: "Asia/Kuching", weekday: "short", day: "numeric" });
+    const wet = d.maxCms; // a gap in the ensemble draws no outline
+    return `<li${d.dischargeCms >= 270 ? ' class="warn"' : ""} title="${escapeHtml(`${d.date}: ${d.dischargeCms} m³/s${wet == null ? "" : `, max ${wet} m³/s`}`)}"><b>${Math.round(d.dischargeCms)}</b><span class="rd-bar">${wet == null ? "" : `<i class="rd-wet" style="height:${pct(wet)}%"></i>`}<i class="rd-main" style="height:${pct(d.dischargeCms)}%"></i></span><small>${escapeHtml(day)}</small></li>`;
+  }).join("")}</ol><div class="flood-model">${escapeHtml(boardText(`Solid: main forecast. Outline: wettest of 50 runs. Amber: 270 or more. Top of scale ${Math.round(top)} m³/s.`, `Padat: ramalan utama. Garis luar: larian paling basah daripada 50. Jingga: 270 atau lebih. Skala atas ${Math.round(top)} m³/s.`, `实心：主预报。轮廓：50 次模拟中最高值。琥珀色：270 及以上。刻度上限 ${Math.round(top)} m³/s。`))}</div>`;
   const reaches = (floodForecast?.reaches || []).map((r) => {
     const spread = r.spreadCms != null && r.spreadCms > 50 ? "flood-spread-wide" : "";
     return `<div class="flood-day" title="${escapeHtml(r.label)}">
@@ -3719,17 +3708,7 @@ function renderFloodForecast(floodForecast) {
       <span class="flood-unit">m³/s · ${escapeHtml(floodForecast?.forecast?.[0]?.date || "—")}</span>
     </div>
     <div class="flood-model">${escapeHtml(riverOutlookText(floodForecast))}</div>
-    ${spark}
-    <div class="flood-days">
-      ${next4.map(d => {
-        const label = d.date && d.date !== "—" ? new Date(d.date).toLocaleDateString("en-MY", { weekday: "short" }) : "—";
-        const warn = d.dischargeCms != null && d.dischargeCms >= 270;
-        return `<div class="flood-day">
-          <span class="flood-day-label">${label}</span>
-          <span class="flood-day-val ${warn ? "warn" : ""}">${d.dischargeCms ?? "—"}</span>
-        </div>`;
-      }).join("")}
-    </div>
+    ${chart}
     ${reaches ? `<div class="flood-days flood-reaches" style="margin-top:4px">${reaches}</div>` : ""}
     ${missing.length ? `<div class="flood-model flood-missing">${escapeHtml(boardText(`${reachCount} of ${reachCount + missing.length} river points answered. No forecast for ${missing.join(", ")}`, `${reachCount} daripada ${reachCount + missing.length} titik sungai menjawab. Tiada ramalan untuk ${missing.join(", ")}`, `${reachCount + missing.length} 个河段中有 ${reachCount} 个返回数据。缺少预测：${missing.join("、")}`))}</div>` : ""}
     <div class="flood-model">${isFallback ? boardText("River model did not answer. No forecast shown.", "Model sungai tidak menjawab. Tiada ramalan dipaparkan.", "河流模型无响应，未显示预测。") : boardText("River model: GloFAS, via Open-Meteo", "Model sungai: GloFAS, melalui Open-Meteo", "河流模型：GloFAS，经 Open-Meteo")}</div>`;
@@ -4116,11 +4095,11 @@ function renderLocalityFilters(payload) {
 
   const wardOpts = `<option value="">${t("allWards")}</option>` +
     wards.map(c => `<option value="${c}" ${f.ward === c ? "selected" : ""}>${c}</option>`).join("");
-  const stateOpts = `<option value="">${t("allConstituencies")} (${t("stateConstituency")})</option>` +
+  const stateOpts = `<option value="">${t("stateConstituency")}: ${t("allConstituencies")}</option>` +
     Object.entries(stateSeats).sort().map(([code, v]) =>
       `<option value="${code}" ${f.stateCode === code ? "selected" : ""}>${code} ${escapeHtml(v.name)} (${v.count})</option>`
     ).join("");
-  const parlOpts = `<option value="">${t("allConstituencies")} (${t("parliamentConstituency")})</option>` +
+  const parlOpts = `<option value="">${t("parliamentConstituency")}: ${t("allConstituencies")}</option>` +
     Object.entries(parlSeats).sort().map(([code, v]) =>
       `<option value="${code}" ${f.parliamentCode === code ? "selected" : ""}>${code} ${escapeHtml(v.name)} (${v.count})</option>`
     ).join("");
@@ -6693,20 +6672,26 @@ function setupDeepTray() {
     if (name === "sources") tray.querySelector(".source-panel")?.classList.add("operator-revealed");
   };
   const tabs = [...tray.querySelectorAll(".tray-tab")];
+  // A tab the reader picks opens tall; picking it again gives the height back to the map.
+  const pick = (tab, byPointer) => {
+    const again = byPointer && tab.getAttribute("aria-selected") === "true" && tray.classList.contains("tall") && !state.heroMapMode;
+    show(tab.dataset.pane);
+    tray.classList.toggle("tall", !again);
+  };
   tabs.forEach((tab, i) => {
     const pane = tray.querySelector(`.tray-pane[data-pane="${tab.dataset.pane}"]`);
     if (pane) { pane.id ||= `pane-${tab.dataset.pane}`; tab.setAttribute("aria-controls", pane.id); }
-    tab.addEventListener("click", () => show(tab.dataset.pane));
+    tab.addEventListener("click", (e) => pick(tab, e.detail > 0)); // Enter only opens; the arrow button closes
     tab.addEventListener("keydown", (e) => {
       const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
       if (!step) return;
       const next = tabs[(i + step + tabs.length) % tabs.length];
-      next.focus(); show(next.dataset.pane); e.preventDefault();
+      next.focus(); show(next.dataset.pane); tray.classList.add("tall"); e.preventDefault();
     });
   });
   tray.addEventListener("tray:show", (event) => {
     const pane = event.target.closest(".tray-pane");
-    if (pane) show(pane.dataset.pane);
+    if (pane) { show(pane.dataset.pane); tray.classList.add("tall"); }
   });
 }
 

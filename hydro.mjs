@@ -211,3 +211,14 @@ export function keepLastReadings(stations, previous, now = Date.now()) {
     ...[...last.values()].filter((s) => !known.has(s.id)).map(pick),
   ];
 }
+
+// Each reading remembers the one published before it, so the board can say rising or falling.
+export function withPreviousReadings(stations, published) {
+  const last = new Map((published || []).map((s) => [s.id, s]));
+  return stations.map((s) => {
+    const p = last.get(s.id);
+    if (!p || !Number.isFinite(p.waterLevelM)) return s;
+    const previous = p.observedAt === s.observedAt ? p.previous : { levelM: p.waterLevelM, observedAt: p.observedAt };
+    return previous ? { ...s, previous } : s;
+  });
+}

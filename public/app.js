@@ -44,6 +44,7 @@ const briefModule = await import(`./morning-brief.js?v=${encodeURIComponent(__AS
 const morningBrief = (p, lang, scope, at = Date.now()) => briefModule.morningBrief(p, lang, scope, at);
 const { classifyRainRegime, summariseOpenMeteo, RAIN_REGIME_OPEN_METEO_URL } = await import(`./rain-regime.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { gridUrl, backTrajectory, firesAlongPath, originSector } = await import(`./air-path.js?v=${encodeURIComponent(__ASSET_VER__)}`);
+const { riverLadder, riverChange } = await import(`./river-ladder.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { summariseTide, TIDE_URL } = await import(`./tide.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { buildWaterwayNetwork, connectedWaterways } = await import(`./waterway-context.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { stationModelRain } = await import(`./station-rain.js?v=${encodeURIComponent(__ASSET_VER__)}`);
@@ -1347,7 +1348,7 @@ function renderMap(payload) {
     state.map = window.L.map(mc, {
       // Attribution on: OSM, Esri and RainViewer all require a visible credit.
       zoomControl: false, attributionControl: true, fadeAnimation: false,
-      zoomSnap: UI > 1 ? 0.25 : 1, // so the wards fill a large frame
+      zoomSnap: 0.25, // so the wards fill the frame
       // preferCanvas: draw vectors on a single <canvas> instead of one SVG element
       // per feature. On large GeoJSON layers (transit 1MB, drainage 600KB) this
       // eliminates the zoom/pan stutter that was caused by the browser repainting
@@ -1452,7 +1453,8 @@ function renderMap(payload) {
   // set in buildMapScene() / loadInfobanjir().)
   const allHydroStations = payload.mapScene?.hydroStations || payload.infobanjir?.stations || [];
   const hydroStations = isPadawanScope()
-    ? allHydroStations.filter(s => s.focus === "padawan" || s.council === "MPP")
+    // A river over its alert line is on the map in every scope: the headline may name it.
+    ? allHydroStations.filter(s => s.focus === "padawan" || s.council === "MPP" || ["alert", "warning", "danger"].includes(s.band))
     : allHydroStations;
   state.pulseMarkerEls = new Map();
   hydroStations.forEach(s => {
@@ -1478,7 +1480,7 @@ function renderMap(payload) {
         : s.catchment?.status === "unsnapped"
           ? "<br><em>No waterway within 2 km</em>"
           : "";
-    window.L.circleMarker([s.lat, s.lon], {
+    const gauge = window.L.circleMarker([s.lat, s.lon], {
       radius,
       fillColor: color,
       fillOpacity: isLive ? 0.95 : 0.55,
@@ -1502,6 +1504,12 @@ function renderMap(payload) {
       // highlight its connected reach and open the analytical brief.
       .on("click", () => { openWaterPath(s, color); })
       .addTo(state.markerLayerGroup);
+    // Warning and Danger are named on the map itself, not only on hover.
+    if (isLive && !s.kept && !observationHealth(s).uncertain && (s.band === "warning" || s.band === "danger")) {
+      window.L.marker([s.lat, s.lon], { interactive: false, keyboard: false, zIndexOffset: 500,
+        icon: window.L.divIcon({ className: "gauge-label", iconSize: [0, 0], html: `<span data-band="${s.band}" data-side="${s.lon > 110.32 ? "left" : "right"}">${escapeHtml(s.name)} <b>${s.waterLevelM} m</b></span>` }) })
+        .addTo(state.labelLayerGroup);
+    }
   });
   // Apims ground stations: square-ish markers via different radius/weight to distinguish.
   const apimsStations = payload.apims?.stations || [];
@@ -3348,6 +3356,23 @@ const CONTACT_NAMES = {
 };
 
 // FloodDash-style action card — verb first, then checklist / shelters / hotlines.
+// The level on DID's own scale: how far to the next line, and which way it is moving.
+function ladderHtml(s) {
+  // An old or kept reading gets no bar: a bar reads as "now".
+  const l = s && !s.kept && !observationHealth(s).uncertain && riverLadder(s);
+  if (!l) return "";
+  const line = { alert: t("gaugeAlert"), warning: t("gaugeWarning"), danger: t("gaugeDanger") }[l.band];
+  const gap = l.over
+    ? boardText(`${l.gapM} m above ${line}`, `${l.gapM} m melebihi ${line}`, `超过${line} ${l.gapM} 米`)
+    : boardText(`${l.gapM} m below ${line}`, `${l.gapM} m di bawah ${line}`, `距${line} ${l.gapM} 米`);
+  const c = riverChange(s), since = c ? observedText(c.since) : "";
+  const moved = !c ? "" : c.cm === 0
+    ? boardText(`no change since ${since}`, `tiada perubahan sejak ${since}`, `较 ${since} 无变化`)
+    : `${c.cm > 0 ? "▲" : "▼"} ${Math.abs(c.cm)} cm ${boardText(`since ${since}`, `sejak ${since}`, `（较 ${since}）`)}`;
+  return `<div class="ladder" data-band="${escapeHtml(s.band || "reference")}" aria-hidden="true"><i class="ladder-fill" style="width:${l.fill}%"></i>${l.marks.map((m) => `<i class="ladder-mark" data-band="${m.band}" style="left:${m.at}%"></i>`).join("")}</div>`
+    + `<div class="ladder-says"><span>${escapeHtml(gap)}</span>${moved ? `<span data-way="${c.cm > 0 ? "up" : c.cm < 0 ? "down" : "flat"}">${escapeHtml(moved)}</span>` : ""}</div>`;
+}
+
 function renderFloodAction(payload) {
   const el = $("floodActionCard");
   if (!el) return;
@@ -3395,7 +3420,14 @@ function renderFloodAction(payload) {
   const [reason, caution] = checking ? [coverageWarning, cause] : [cause || coverageWarning, health.uncertain ? coverageWarning : ""];
   // Everything else that could change the picture; the reason line already has the first.
   const others = (fa.drivers || []).filter((driver) => driver !== fa.reason && !/\bMET\b|气象局/.test(driver)).slice(0, 2);
-  const watchFor = [...others, metSummary(warningHealth(payload.metWarnings))].join(" · ");
+  // When the reason names the gauge, its bar belongs there and is not repeated below.
+  const named = pathStation?.name && reason.includes(pathStation.name) ? ladderHtml(pathStation) : "";
+  // A full tide slows the rivers' way out, so the next one is worth knowing while a gauge is up.
+  const high = fa.band !== "normal" && payload.tide?.status === "live"
+    && (payload.tide.highs || []).find((h) => { const wait = Date.parse(h.t) - Date.now(); return wait > 0 && wait < 24 * 3600000; });
+  const when = high ? new Date(high.t).toLocaleString({ ms: "ms-MY", zh: "zh-CN" }[state.lang] || "en-GB", { timeZone: "Asia/Kuching", weekday: "short", hour: "2-digit", minute: "2-digit" }) : "";
+  const tideLine = high ? boardText(`High tide at the river mouth ${when} (model)`, `Air pasang di muara sungai ${when} (model)`, `河口高潮 ${when}（模型）`) : "";
+  const watchFor = [...others, tideLine, metSummary(warningHealth(payload.metWarnings))].filter(Boolean).join(" · ");
   const snapped = pathStation?.catchment?.status === "snapped";
   const pathText = snapped ? boardText(`${pathStation.catchment.totalLengthKm} km of mapped drains and rivers`, `${pathStation.catchment.totalLengthKm} km parit dan sungai dipetakan`, `已绘制的排水道和河流共 ${pathStation.catchment.totalLengthKm} 公里`) : "";
   const traceButton = pathStation && snapped
@@ -3406,10 +3438,11 @@ function renderFloodAction(payload) {
     <div class="fa-kicker">${t("floodAction")}</div>
     <div class="fa-verb"${leads ? ' data-rank="1"' : ""}>${escapeHtml(verb)}</div>
     <div class="fa-reason"${leads ? ' data-rank="2"' : ""}>${escapeHtml(reason)}</div>
+    ${named ? `<div class="fa-ladder">${named}<div class="fa-when">${escapeHtml(observedText(pathStation.observedAt))} · DID</div></div>` : ""}
     ${caution && caution !== reason ? `<div class="fa-caution">${escapeHtml(caution)}</div>` : ""}
     <ul class="fa-checklist">${checklist}</ul>
     <div class="fa-story" aria-label="${escapeHtml(boardText("River situation", "Keadaan sungai", "河流情况"))}">
-      <div class="fa-story-row"><span>${escapeHtml(boardText("River now", "Sungai kini", "当前水位"))}</span><strong>${escapeHtml(pathStation?.name || "—")}</strong><p>${escapeHtml(level)}</p></div>
+      ${named ? "" : `<div class="fa-story-row"><span>${escapeHtml(boardText("River now", "Sungai kini", "当前水位"))}</span><strong>${escapeHtml(pathStation?.name || "—")}</strong><p>${escapeHtml(level)}</p>${ladderHtml(pathStation)}</div>`}
       <div class="fa-story-row"><span>${escapeHtml(boardText("Also watch", "Pantau juga", "另请留意"))}</span><p>${escapeHtml(watchFor)}</p></div>
       ${snapped ? `<div class="fa-story-row fa-story-path"><span>${escapeHtml(boardText("Waterways", "Saluran air", "水道"))}</span><p>${escapeHtml(pathText)}</p>${traceButton}</div>` : ""}
     </div>
@@ -3464,7 +3497,8 @@ function renderHydroGauges(payload) {
       : agoText(observation.ageMinutes);
     const seen = observedText(s.observedAt);
     const timeLabel = seen ? `${seen} · ${age}` : s.waterLevelM == null ? "" : t("observationUnknown");
-    const thr = s.thresholds?.alert != null ? boardText(`Alert from ${s.thresholds.alert} m`, `Waspada dari ${s.thresholds.alert} m`, `${s.thresholds.alert} 米起警戒`) : (s.council || "");
+    const ladder = ladderHtml(s);
+    const thr = ladder ? "" : s.thresholds?.alert != null ? boardText(`Alert from ${s.thresholds.alert} m`, `Waspada dari ${s.thresholds.alert} m`, `${s.thresholds.alert} 米起警戒`) : (s.council || "");
     const level = s.waterLevelM != null ? `${s.waterLevelM} m` : "—";
     const brief = s.humanBrief
       ? `<div class="hg-brief">${gaugeNoteHtml(s)}</div>`
@@ -3472,11 +3506,12 @@ function renderHydroGauges(payload) {
     return `<div class="hg-row" data-station="${escapeHtml(s.id)}" data-band="${escapeHtml(s.band || "reference")}" role="button" tabindex="0">
       <div class="hg-main">
         <div class="hg-name">${escapeHtml(s.name)}<small>${escapeHtml(thr)}</small></div>
-        ${brief}
         <div class="hg-observed" data-status="${observation.status}">${escapeHtml(timeLabel)}${seen && observation.uncertain ? " · " + t("verifyReading") : ""}</div>
       </div>
       <div class="hg-level">${level}</div>
       <div class="hg-band" data-band="${escapeHtml(s.band || "reference")}">${escapeHtml(bandHuman[s.band] || s.bandLabel || s.band || "—")}</div>
+      ${ladder ? `<div class="hg-ladder">${ladder}</div>` : ""}
+      ${brief}
     </div>`;
   };
   const recent = stations.filter((s) => Number.isFinite(s.waterLevelM) && !observationHealth(s).uncertain).length;

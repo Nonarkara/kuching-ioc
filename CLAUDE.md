@@ -55,6 +55,10 @@ FOOTER  source heartbeat · disclaimer · KEYS · SHARE BRIEF                   
 "Get ready". `worstCaseCms` is one ensemble member: it can keep the board at "Keep watching" and is always
 shown under its own name. Never publish it as a peak. `tests/flood-action.test.mjs` replays two false alarms.
 
+**River ladder** (`public/river-ladder.js`): each gauge is drawn on DID's own alert, warning and danger levels, with the gap
+to the next one and the change since the reading published before it (`withPreviousReadings` in `hydro.mjs`, at most 6 h).
+A kept or stale reading gets no bar and no name on the map. State news counts as local by headline only (`news-local.mjs`).
+
 **Catchment Story** is the keystone computed view — click any gauge and one card states the chain: gauge → ground → exposed → next 72h → why → act → last time. Sits as a corner overlay inside the map, never a full-width bar.
 
 ---

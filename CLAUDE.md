@@ -210,6 +210,27 @@ the regional extract and bounded loader described here. Do not build the propose
 - Cesium stops rendering altogether on a triangle with no area or a zero normal. Node tests cannot see that: look at 3D in a
   real browser after changing geometry.
 
+**26 December 2026: flood what-if.** The owner asked for a rain, tide and river simulation on the terrain.
+
+- `public/flood-model.js` (pure): local inertial shallow water (Bates et al. 2010, damped per de Almeida et al. 2012) on
+  a 3 arc-second grid, rain on every cell, mapped waterways cut in by assumed depths, the sea held at a drawn tide, the
+  barrage as a one-way outlet. `flood-worker.js` runs it; `flood-view.js` draws it in 2D and 3D. About a minute for 24 h.
+- It is a scenario. It never touches the verdict, and **no depth in metres is shown**: the terrain is a surface model.
+- Tide heights, river flows, channel depths, roughness, soak-away (4 mm/h) and barrage opening are assumed, not surveyed.
+  Drains smaller than the mapped ones and pumps are absent.
+- Checked 26 Dec against places reported flooded 1–2 Jan 2026: 200 mm reaches Batu Kawa, Taman Malihah, Sg Maong, Desa
+  Wira, Matang Jaya and not Stapok; it also reaches about half of lowland spots. That is weak skill, not a calibration.
+- DeltaDTM v1.1 (CC BY 4.0, tile N01E110) was tried on 26 Dec and **not adopted**: averaged over each cell it reached
+  5 of the 6 reported places at 200 mm but ranked them lower among lowland spots (0.55-0.61 against 0.67-0.71; 0.5 is
+  chance), and reached none at 100 mm. Six places cannot settle it. A mapped flood extent at a flood peak, or DID records with
+  coordinates, is what would. The tile is in `tmp/dtm/`, not in git.
+- Radar flood maps (Copernicus GFM, `tmp/flood-maps/`) were checked on 27 Dec and **cannot test the model**. Passes over
+  Kuching: 26 Jan 2025 (before the peak), 28 Dec 2025 (before) and 9 Jan 2026 (a week after), with under 1 ha marked flooded
+  in each. The radar can judge only about 23% of ground below 10 m. Do not read its blank map as "no flood".
+- The barrage must stay a wall plus a one-way gate. As a mere drain, the river above it followed the sea.
+- Count the flood as the rise above an ordinary morning; never hide a cell because it started wet.
+- Keep the damping: without it deep water sloshes cell to cell and invents floods before any rain.
+
 **Historical proposal, retained for rationale:**
 
 Greater Kuching bounds: south 1.30 / west 110.10 / north 1.75 / east 110.60 — about 2,750 km² of bounding rectangle (~1,415 km² of council area). One pre-baked GeoJSON of every building in that rectangle is too large to ship: Overture z=14 alone would be ~570 tiles, ~50-200 MB. The on-demand loader is the right architecture.

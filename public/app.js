@@ -48,6 +48,7 @@ const { summariseTide, TIDE_URL } = await import(`./tide.js?v=${encodeURICompone
 const { buildWaterwayNetwork, connectedWaterways } = await import(`./waterway-context.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { stationModelRain } = await import(`./station-rain.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { loadGround, terrainProvider, mountRelief, addRelief3D, PEAKS } = await import(`./ground.js?v=${encodeURIComponent(__ASSET_VER__)}`);
+const { setupFloodView } = await import(`./flood-view.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { mountTerrain } = await import(`./terrain-contours.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { hazeState, hazeEvidence, hazeAdvice, API_BANDS, inflowPath } = await import(`./haze.js?v=${encodeURIComponent(__ASSET_VER__)}`);
 const { anchorHourIndex } = await import(`./open-meteo-anchor.js?v=${encodeURIComponent(__ASSET_VER__)}`);
@@ -6832,6 +6833,10 @@ const buildingLayer = setupBuildings3D({
 const regionalBuildings = setupRegionalBuildings({
   getViewer: () => state.cesiumViewer, getDimension: () => state.dimension,
   setDimension, getLang: () => state.lang, getGround: () => state.ground,
+});
+setupFloodView({
+  getViewer: () => state.cesiumViewer, getMap: () => state.map, getDimension: () => state.dimension,
+  getGround: () => state.ground, getLang: () => state.lang,
 });
 boot();
 if (resumeIn3d) regionalBuildings.show({ keepScroll: true });

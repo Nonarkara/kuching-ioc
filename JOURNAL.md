@@ -81,3 +81,16 @@ What: Gave the 3D city roofs: mapped shapes where recorded, otherwise drawn from
 Why: The owner asked for roof types and building shapes; the map names a roof shape for only about 50 of 310,878 pieces.
 Diff: public/roofs.js; public/city-overview.js; public/regional-buildings.js; public/glb.js; tests/roofs.test.mjs.
 Tags: city-model · provenance · 3d
+
+Date: 2026-12-26
+What: Added "Flood what-if": rain, tide and river scenarios run in the browser on the terrain, shown in 2D and 3D with the hour water reaches named places.
+Why: The owner asked to see where flooding would start. It is labelled a scenario and shows no depths, because the height data cannot support them.
+Diff: public/flood-model.js; public/flood-worker.js; public/flood-view.js; tests/flood-model.test.mjs; public/app.js; public/index.template.html; public/reading.css.
+Tags: flood · model · 3d · provenance
+
+## 2026-12-27: radar flood maps checked, no test possible
+
+- Fetched Copernicus GFM layers (stac.eodc.eu) for 26 Jan and 2 Feb 2025, 28 Dec 2025, 4 and 9 Jan 2026 into `tmp/flood-maps/` (not in git).
+- Kuching is covered on 26 Jan, 28 Dec and 9 Jan only. Flooded area recorded: 0, 0.3 and 0.6 ha. No pass falls in either flood.
+- The radar can judge 15% of the model window, 23% of ground below 10 m, 18-40% around the named places.
+- The model was not scored or changed. Still wanted: the DID Sarawak flood record, opened in a browser by a person.
